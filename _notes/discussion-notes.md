@@ -22,7 +22,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   Ctrl+D to "LeanMN: Copy Line Down"); a remap of VS Code's own doesn't carry over (as for its notebooks). The page
   leaves those keys to VS Code (`vscodeHost.ts` lets them through); without a host (the test page) it runs them itself.
   In math being typed, the math is finished first, as by Enter. Not Insert Line Above: its Ctrl+Shift+Enter is the
-  infoview's. His try awaited.
+  infoview's. Confirmed by him.
 - **Session 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
   1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request.
   **At the end of session 30 he paused enhancements:** he's going on through the book with LeanMN, noting anything
@@ -59,7 +59,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      `feedbackRanges.ts`): a suspect for an insertion of lines like those around it.
   6. **MN looked inconsistent in linked files** (session 30, Mathlib's `le_total` and after): a statement stays
      plain if it has any notation the parser lacks, so `(h : ¬b ≤ a) : a < b` drew only the goal. **Done in
-     session 30, his try awaited** (open a Mathlib file, and the book's later chapters). At his request, notation
+     session 30, tried by him in session 31:** much more drawn than before; some Mathlib notation still isn't, as expected. At his request, notation
      was added in 5 runs of `npm run survey` (`scripts/notationSurvey.ts`: what Mathlib's plain statements stop on
      first, and whether drawn lines convert back to the same Lean; results in `_notes/survey/run*.json`).
      Mathlib statements drawn: 16% before, then 43, 50.5, 58.5, 60.2, 61.9%. The book's files: still all drawn.
