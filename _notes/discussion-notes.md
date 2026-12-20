@@ -7,8 +7,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request: his try and the
-  "to decide" list below are next, then item 5.
+  1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request.
+  **At the end of session 30 he paused enhancements:** he's going on through the book with LeanMN, noting anything
+  he spots (item 6 in use, the ✓✓ marks if they show up again). The next session starts from his notes.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
@@ -79,8 +80,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how item 6 looks in use,
-  and go through its "to decide" list with him. Then item 5 (✓✓ marks):
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for the notes he made going
+  through the book (no enhancements were wanted meanwhile), and deal with them first, as with items 1 to 4. Ask how
+  item 6 looks in use, and go through its "to decide" list with him. Then item 5 (✓✓ marks; ask whether he saw it again):
   the plan he's heard is to try to reproduce it in a test (a doc comment added above a finished `example`, the mark
   should stay on the `example` line), with variations of that edit if the first doesn't. After that, the next feature
   below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
