@@ -22,6 +22,14 @@ function shape(e: Expr): string {
       return `[${[e.fn, ...e.args].map(shape).join(' ')}]`
     case 'not':
       return `[¬${shape(e.arg)}]`
+    case 'sqrt':
+      return `[√${shape(e.arg)}]`
+    case 'abs':
+      return `${e.delimiter}${shape(e.body)}${e.delimiter}`
+    case 'tuple':
+      return `(${e.items.map(shape).join(', ')})`
+    case 'typed':
+      return `(${shape(e.body)} : ${shape(e.type)})`
     case 'quantifier': {
       const binders = e.binders.map((b) => {
         const text = [b.names.map(shape).join(' '), b.type && `: ${shape(b.type)}`, b.predicate && `${b.predicate.op} ${shape(b.predicate.bound)}`]
@@ -66,10 +74,18 @@ describe('grouping follows Lean', () => {
     ['p ∧ ∀ x, q x ∧ r', '[p ∧ [∀{x}, [[q x] ∧ r]]]'],
     ['¬∀ x, p x', '[¬[∀{x}, [p x]]]'],
     ['∀ f : ℕ → ℕ, f 0 = 0', '[∀{f : [ℕ → ℕ]}, [[f 0] = 0]]'],
+    ['|x - |y| | ≤ ‖v‖ ^ 2', '[|[x - |y|]| ≤ [‖v‖ ^ 2]]'],
+    ['√x ^ 2 = √(x + 1) * √f y', '[[[√x] ^ 2] = [[√([x + 1])] * [√[f y]]]]'],
+    ['f ∘ g ∘ h = k', '[[f ∘ [g ∘ h]] = k]'],
+    ['s ∩ t ∪ u \\ v ⊆ ∅', '[[[s ∩ t] ∪ [u \\ v]] ⊆ ∅]'],
+    ['x < ∞ ∧ a = ⊤', '[[x < ∞] ∧ [a = ⊤]]'],
+    ['(a, b + 1) = p', '[(a, [b + 1]) = p]'],
+    ['((n : ℤ) : ℝ) ≤ x', '[((n : ℤ) : ℝ) ≤ x]'],
+    ['(x : ℝ≥0) ≤ ∞', '[(x : ℝ≥0) ≤ ∞]'],
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
-test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a →', '∀ x', '∀, p', '∀ x y > 0, p', 'a = ¬b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
+test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a →', '∀ x', '||x| - 1|', '∀, p', '∀ x y > 0, p', 'a = ¬b', 'f |x|', '|x', 'ℓ ^ ∞ (ℕ, ℝ)', '⊥ _ C', '(a, b', '(a : ℝ', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
   'unsupported: %j',
   (text) => expect(() => parseExpr(text)).toThrow(),
 )
@@ -148,6 +164,9 @@ test.each([
   '∃ x ∈ s, ∀ y ∉ s, x ≠ y',
   '(p → q) → r',
   '¬(a ∧ b)',
+  '|x - |y| | ≤ ‖v‖ ^ 2',
+  '√(x + 1) = (a, b)',
+  '((n : ℤ) : ℝ) ≤ x',
 ])('toLean gives back %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
 
 test('toLean brackets a ∀ that something follows', () => {
@@ -164,6 +183,13 @@ describe('toLatex', () => {
   test.each([
     ['¬a ≤ b → b ≤ a', '\\neg a \\le b \\implies b \\le a'],
     ['p ↔ q', 'p \\iff q'],
+    ['|x| + ‖v‖', '\\left|x\\right| + \\left\\Vert v\\right\\Vert'],
+    ['√(x + 1) ^ 2', '\\sqrt{x + 1}^{2}'],
+    ['f ∘ g = h', 'f \\circ g = h'],
+    ['s ∩ t ∪ u \\ v ⊆ ∅', 's \\cap t \\cup u \\setminus v \\subseteq \\emptyset'],
+    ['(a, b) = ((n : ℤ) : ℝ)', '\\left(a, b\\right) = \\left(\\left(n : ℤ\\right) : ℝ\\right)'],
+    ['x < ∞', 'x < \\infty'],
+    ['(x : ℝ≥0) = (y : ℝ≥0∞)', '\\left(x : ℝ_{\\ge 0}\\right) = \\left(y : ℝ_{\\ge 0}^{\\infty}\\right)'],
     ['x ∈ s ∧ a ∣ b', 'x \\in s \\land a \\mid b'],
     ['∀ a b : α, a ≤ b', '\\forall a\\,b : α,\\; a \\le b'],
     ['∀ ε > 0, ∃! δ, δ < ε', '\\forall ε > 0,\\; \\exists! δ,\\; δ < ε'],

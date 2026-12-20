@@ -18,6 +18,8 @@ export interface Token {
 const IDENT_START = 'A-Za-z_\\u0391-\\u039F\\u03A1\\u03A4-\\u03A9\\u03B1-\\u03BA\\u03BC-\\u03C9\\u2100-\\u214F\\u{1D49C}-\\u{1D59F}'
 const IDENT_PART = `[${IDENT_START}][${IDENT_START}0-9'!?\\u2080-\\u2089\\u2090-\\u209C]*`
 const IDENT = new RegExp(`${IDENT_PART}(?:\\.${IDENT_PART})*`, 'uy')
+/** Mathlib's `ℝ≥0`, `ℝ≥0∞` and `ℚ≥0` are names, not relations. */
+const NONNEGATIVE = /[ℝℚ]≥0∞?/y
 const NUMBER = /\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y
 const STRING = /"(?:\\[^]|[^"\\])*"?/y
 /** Multi-character symbols, longest first. Any other character is a symbol on its own. */
@@ -101,7 +103,7 @@ export function tokenize(text: string, comments?: { start: number; end: number }
     let kind: TokenKind
     let value: string | null
     if ((value = matchAt(NUMBER, text, pos))) kind = 'num'
-    else if ((value = matchAt(IDENT, text, pos))) kind = 'ident'
+    else if ((value = matchAt(NONNEGATIVE, text, pos) ?? matchAt(IDENT, text, pos))) kind = 'ident'
     else if ((value = matchAt(STRING, text, pos))) kind = 'string'
     else {
       kind = 'sym'

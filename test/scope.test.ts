@@ -41,3 +41,12 @@ test('the expression gives names too, so that editing it keeps its meaning', () 
   })
   expect(names('example (f g : ℝ → ℝ) : |f * (g + g)| := x')).toEqual({ f: 'unknown', g: 'function' })
 })
+
+test('a term with its type is not a binder, but binders after ∀ and fun are', () => {
+  expect(names('theorem t (x : ℝ≥0) (h : (gcd a b : ℕ) ∣ c) : ∀ (n : ℕ), fun (k : ℤ) => || := x')).toEqual({
+    x: 'value',
+    h: 'proof',
+    n: 'value',
+    k: 'value',
+  })
+})

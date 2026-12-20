@@ -54,7 +54,7 @@ test('comments and strings are not scanned', () => {
 })
 
 test('unsupported math is reported but not parsed', () => {
-  expect(scan('example (h : |x| < 1) : a = 1 ∧ b = 2 := by simp')).toEqual(['!hypothesis: |x| < 1', 'goal: a = 1 ∧ b = 2'])
+  expect(scan('example (h : ↑n < 1) : a = 1 ∧ b = 2 := by simp')).toEqual(['!hypothesis: ↑n < 1', 'goal: a = 1 ∧ b = 2'])
 })
 
 test('logic and quantifiers are drawn, but types with → are not', () => {

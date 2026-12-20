@@ -23,7 +23,9 @@ export const KEYWORDS = new Set(
 )
 
 const RELATIONS = new Set<string>(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣'] satisfies RelationOp[])
-const BINARY = new Set<string>(['+', '-', '*', '/', '^'] satisfies BinaryOp[])
+const BINARY = new Set<string>(['+', '-', '*', '/', '^', '∘', '∩', '∪', '\\'] satisfies BinaryOp[])
+/** Symbols that are names in their own right. */
+export const SYMBOL_NAMES = new Set(['∞', '⊤', '⊥', '∅'])
 const LOGIC = new Set<string>(['∧', '∨', '→', '->', '↔', '<->'] satisfies LogicOp[])
 
 export const isRelation = (t: Token | undefined) => t?.kind === 'sym' && RELATIONS.has(t.text)
@@ -55,8 +57,11 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     throw new UnsupportedError(t ? `unexpected '${t.text}'` : 'unexpected end of expression')
   }
 
-  /** A number, name, `_` or bracketed expression; null if the next token doesn't start one. */
-  function atom(): Expr | null {
+  /**
+   * A number, name, `_`, bracketed expression, `|x|` or `√x`; null if the next token doesn't start one.
+   * A function's argument can't be `|x|`, as the `|` could as well be closing one, nor `√x`, as in Lean.
+   */
+  function atom(isArgument = false): Expr | null {
     const t = tokens[pos]
     if (!t) return null
     const { start, end, text } = t
@@ -68,11 +73,43 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       pos++
       return text === '_' ? { kind: 'hole', start, end } : { kind: 'name', text, start, end }
     }
-    if (isSym('(')) {
+    if (t.kind !== 'sym') return null
+    if (SYMBOL_NAMES.has(text)) {
+      pos++
+      return { kind: 'name', text, start, end }
+    }
+    if (text === '(') {
       pos++
       const body = logic(0)
+      if (isSym(',')) {
+        const items = [body]
+        while (isSym(',')) {
+          pos++
+          items.push(logic(0))
+        }
+        if (!isSym(')')) fail()
+        return { kind: 'tuple', items, start, end: tokens[pos++]!.end }
+      }
+      if (isSym(':')) {
+        pos++
+        const type = logic(0)
+        if (!isSym(')')) fail()
+        return { kind: 'typed', body, type, start, end: tokens[pos++]!.end }
+      }
       if (!isSym(')')) fail()
       return { kind: 'paren', body, start, end: tokens[pos++]!.end }
+    }
+    if (isArgument) return null
+    if (text === '|' || text === '‖') {
+      pos++
+      const body = logic(0)
+      if (!isSym(text)) fail()
+      return { kind: 'abs', delimiter: text, body, start, end: tokens[pos++]!.end }
+    }
+    if (text === '√') {
+      pos++
+      const arg = arithmetic(PREC.sqrt)
+      return { kind: 'sqrt', arg, start, end: arg.end }
     }
     return null
   }
@@ -89,10 +126,10 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
   function application(): Expr {
     const fn = atom() ?? gap() ?? fail()
     const args: Expr[] = []
-    for (let arg = atom(); arg; arg = atom()) args.push(arg)
+    for (let arg = atom(true); arg; arg = atom(true)) args.push(arg)
     if (args.length === 0) return fn
     // `4 n` is an application as far as Lean's grammar goes, but it never means anything useful.
-    if (fn.kind !== 'name') throw new UnsupportedError('only named functions can be applied')
+    if (fn.kind !== 'name' || SYMBOL_NAMES.has(fn.text)) throw new UnsupportedError('only named functions can be applied')
     return { kind: 'app', fn, args, start: fn.start, end: args.at(-1)!.end }
   }
 

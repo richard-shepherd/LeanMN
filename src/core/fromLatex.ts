@@ -60,6 +60,14 @@ const OPERATORS: Record<string, string> = {
   '\\to': '→',
   '\\rightarrow': '→',
   '→': '→',
+  '\\circ': '∘',
+  '∘': '∘',
+  '\\cap': '∩',
+  '∩': '∩',
+  '\\cup': '∪',
+  '∪': '∪',
+  '\\setminus': '\\',
+  '\\backslash': '\\',
   '\\iff': '↔',
   '\\Leftrightarrow': '↔',
   '\\leftrightarrow': '↔',
@@ -68,6 +76,25 @@ const OPERATORS: Record<string, string> = {
 
 const OPERATOR_PREC: Record<string, number> = {
   '+': PREC.add, '-': PREC.add, '*': PREC.mul, '/': PREC.mul, '∧': PREC.and, '∨': PREC.or, '→': PREC.implies, '↔': PREC.iff,
+  '∘': PREC.compose, '∩': PREC.mul, '∪': PREC.add, '\\': PREC.mul,
+}
+
+/** Symbols that are names in their own right. */
+const SYMBOL_NAMES: Record<string, string> = {
+  '\\infty': '∞', '∞': '∞', '\\top': '⊤', '⊤': '⊤', '\\bot': '⊥', '⊥': '⊥', '\\emptyset': '∅', '\\varnothing': '∅', '∅': '∅',
+}
+
+/** `|x|` and `‖x‖`, and whether each delimiter is only for opening or closing. */
+const DELIMITERS: Record<string, { lean: string; side?: 'open' | 'close' }> = {
+  '|': { lean: '|' },
+  '\\vert': { lean: '|' },
+  '\\lvert': { lean: '|', side: 'open' },
+  '\\rvert': { lean: '|', side: 'close' },
+  '‖': { lean: '‖' },
+  '\\|': { lean: '‖' },
+  '\\Vert': { lean: '‖' },
+  '\\lVert': { lean: '‖', side: 'open' },
+  '\\rVert': { lean: '‖', side: 'close' },
 }
 
 const NOT = new Set(['\\neg', '\\lnot', '¬'])
@@ -151,6 +178,10 @@ class Line {
   private space = false
   /** The open brackets. For each, whether it holds a function's argument. */
   private readonly open: boolean[] = []
+  /** What closes each open bracket: `)`, `|` or `‖`. */
+  private readonly closers: string[] = []
+  /** Whether a delimiter comes after `\\left` or `\\right`. */
+  private side: 'open' | 'close' | undefined
   private isBalanced = true
   /**
    * For each `∀` or `∃`, until its comma: the bracket depth there, and whether a bound has started,
@@ -188,8 +219,16 @@ class Line {
       this.tokens.splice(this.pos, 0, ...this.argument())
     } else if (token === '\\left' || token === '\\right') {
       if (this.peek() === '.') this.pos++
-    } else if (token === '(' || token === '\\lparen') this.openBracket()
-    else if (token === ')' || token === '\\rparen') this.closeBracket()
+      else this.side = token === '\\left' ? 'open' : 'close'
+    } else if (token === '(' || token === '\\lparen') this.openBracket('(', ')')
+    else if (token === ')' || token === '\\rparen') this.closeBracket(')')
+    else if (token in DELIMITERS) this.delimiter(DELIMITERS[token]!)
+    else if (token in SYMBOL_NAMES) this.operand({ text: SYMBOL_NAMES[token]!, prec: PREC.atom })
+    else if (token === '\\sqrt') {
+      if (this.peek() === '[') throw new UnsupportedError('no Lean version of roots other than √')
+      const arg = this.box()
+      this.operand(this.withPower({ text: `√${bracketed(arg, PREC.sqrt)}`, prec: PREC.sqrt }))
+    }
     else if (token === '\\frac' || token === '\\dfrac' || token === '\\tfrac') {
       const top = this.box()
       const bottom = this.box()
@@ -209,8 +248,14 @@ class Line {
       }
       this.prefix(`${symbol} `, 0)
       this.quantifiers.push({ depth: this.open.length, isBound: false })
-    } else if (token === ':' && this.binders) this.operator(':')
-    else if ((token === ',' || token === '{,}') && this.binders?.depth === this.open.length) {
+    } else if (token === ':' && (this.binders || this.open.length > 0)) this.operator(':')
+    // In brackets, as in `(a, b)`, unless they hold a `∀` whose comma this is.
+    else if ((token === ',' || token === '{,}') && this.open.length > (this.binders?.depth ?? -1) && this.closers.at(-1) === ')') {
+      this.text = `${this.text.trimEnd()}, `
+      this.last = ','
+      this.space = false
+      this.callable = 'no'
+    } else if ((token === ',' || token === '{,}') && this.binders?.depth === this.open.length) {
       this.text = `${this.text.trimEnd()}, `
       this.quantifiers.pop()
       this.last = ','
@@ -274,13 +319,18 @@ class Line {
       this.pos++
       const subscript = this.argument().filter((t) => !/^[{}\s]/.test(t)).join('').replaceAll('\\_', '_')
       if (!subscript) throw new UnsupportedError('empty box')
-      if (/^\d+$/.test(subscript)) text += subscript.replace(/\d/g, (d) => String.fromCharCode(0x2080 + Number(d)))
+      if ((text === 'ℝ' || text === 'ℚ') && (subscript === '\\ge0' || subscript === '≥0')) text += '≥0'
+      else if (/^\d+$/.test(subscript)) text += subscript.replace(/\d/g, (d) => String.fromCharCode(0x2080 + Number(d)))
       // Typing the name `h_pos` gives a subscript.
       else if (/^[\p{L}\p{N}_']+$/u.test(subscript)) text += `_${subscript}`
       else throw new UnsupportedError('only numbers and names can be subscripts')
     }
     // MathLive may write a prime as a superscript.
-    const power = this.power()
+    let power = this.power()
+    if (text.endsWith('≥0') && (power?.join('') === '\\infty' || power?.join('') === '∞')) {
+      text += '∞'
+      power = null
+    }
     if (power?.length === 0) throw new UnsupportedError('empty box')
     while (power?.[0] === '\\prime' || power?.[0] === '\\doubleprime') {
       text += power.shift() === '\\prime' ? "'" : "''"
@@ -391,17 +441,30 @@ class Line {
     this.callable = 'no'
   }
 
-  private openBracket() {
+  /** `|` or `‖`, which may open or close. */
+  private delimiter({ lean, side }: { lean: string; side?: 'open' | 'close' }) {
+    const isClosing = (side ?? this.side) === 'close' || (!side && !this.side && this.last === 'operand' && this.closers.at(-1) === lean)
+    this.side = undefined
+    if (isClosing) this.closeBracket(lean)
+    else this.openBracket(lean, lean)
+  }
+
+  private openBracket(symbol: string, closer: string) {
+    this.side = undefined
     this.open.push(this.beforeOperand(true))
-    this.text += '('
+    this.closers.push(closer)
+    // `||` is one token, Lean's "or".
+    this.text += symbol === '|' && this.text.endsWith('|') ? ` ${symbol}` : symbol
     this.last = '('
     this.callable = 'no'
   }
 
-  private closeBracket() {
+  private closeBracket(closer: string) {
+    this.side = undefined
     const isArgument = this.open.pop()
-    if (isArgument === undefined) this.isBalanced = false
-    this.text = `${this.text.trimEnd()})`
+    if (isArgument === undefined || this.closers.pop() !== closer) this.isBalanced = false
+    const before = this.text.trimEnd()
+    this.text = `${before}${closer === '|' && before.endsWith('|') ? ' ' : ''}${closer}`
     this.last = 'operand'
     this.space = false
     // After `f (x)`, another argument needs a space: `f (x) (y + 1)` with none is a product.

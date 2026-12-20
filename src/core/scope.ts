@@ -9,12 +9,14 @@ import { STATEMENTS } from './scanner.ts'
 export type NameKind = 'value' | 'function' | 'proof' | 'unknown'
 export type Names = ReadonlyMap<string, NameKind>
 
-const NUMBER_TYPES = new Set(['ℕ', 'ℤ', 'ℚ', 'ℝ', 'ℂ'])
+const NUMBER_TYPES = new Set(['ℕ', 'ℤ', 'ℚ', 'ℝ', 'ℂ', 'ℝ≥0', 'ℝ≥0∞', 'ℚ≥0'])
 const PROOF_SYMBOLS = new Set(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∧', '∨', '¬', '∣', '∈', '↔'])
 const OPENERS = new Set(['(', '{', '[', '⦃', '⟨'])
 const CLOSERS = new Set([')', '}', ']', '⦄', '⟩'])
 /** Tactics followed by the names or patterns they introduce. */
 const INTRODUCERS = new Set(['intro', 'intros', 'rintro', 'obtain'])
+/** What can come just before binders in brackets, besides a statement and its name. */
+const BINDER_STARTS = new Set(['∀', '∃', '!', 'fun', 'λ', 'variable'])
 
 /**
  * Keeps track of the names declared in a Lean file, by visiting its tokens in order. Like the
@@ -34,7 +36,7 @@ export class Scope {
   visit(i: number) {
     const { kind, text, col, firstOnLine } = this.tokens[i]!
     if (kind === 'sym') {
-      if (text === '(' || text === '{' || text === '⦃') this.group(i + 1, 'must have a type')
+      if ((text === '(' || text === '{' || text === '⦃') && this.isBinderPlace(i)) this.group(i + 1, 'must have a type')
       else if (text === '∀' || text === '∃' || text === 'λ') this.group(i + 1)
       return
     }
@@ -51,6 +53,28 @@ export class Scope {
   }
 
   private is = (i: number, text: string) => this.tokens[i]?.text === text
+
+  /**
+   * Whether a bracket at `i` holds binders, as in `theorem t (a b : ℕ)` or `∀ (x : ℝ)`, rather than
+   * a term with its type, as in `(gcd a b : ℕ) ∣ c`. Goes back over any binders before it.
+   */
+  private isBinderPlace(i: number): boolean {
+    let j = i - 1
+    while (CLOSERS.has(this.tokens[j]?.text ?? '')) {
+      let depth = 0
+      for (; j >= 0; j--) {
+        const { text } = this.tokens[j]!
+        if (CLOSERS.has(text)) depth++
+        else if (OPENERS.has(text) && --depth === 0) break
+      }
+      j--
+    }
+    const before = this.tokens[j]
+    if (!before) return false
+    if (BINDER_STARTS.has(before.text) || STATEMENTS.has(before.text)) return true
+    // The name being declared.
+    return before.kind === 'ident' && STATEMENTS.has(this.tokens[j - 1]?.text ?? '')
+  }
 
   private isName(i: number): boolean {
     const token = this.tokens[i]

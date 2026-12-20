@@ -26,6 +26,10 @@ const LOGIC_LATEX: Record<LogicOp, string> = {
   '<->': '\\iff',
 }
 
+const BINARY_LATEX: Record<string, string> = { '∘': '\\circ', '∩': '\\cap', '∪': '\\cup', '\\': '\\setminus' }
+
+const SYMBOL_LATEX: Record<string, string> = { '∞': '\\infty', '⊤': '\\top', '⊥': '\\bot', '∅': '\\emptyset' }
+
 const QUANTIFIER_LATEX = { '∀': '\\forall', '∃': '\\exists', '∃!': '\\exists!' }
 
 /** Renders a tree as WA-style LaTeX, all on one line. */
@@ -67,6 +71,17 @@ class Renderer {
         return `-${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.neg, 'last')}`
       case 'not':
         return `\\neg ${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.not, 'last')}`
+      // As with fractions, the layout does the grouping, so `√(x + 1)` needs no brackets.
+      case 'sqrt':
+        return `\\sqrt{${this.unwrapped(e.arg, PREC.sqrt)}}`
+      case 'abs': {
+        const [open, close] = e.delimiter === '|' ? ['\\left|', '\\right|'] : ['\\left\\Vert ', '\\right\\Vert']
+        return `${open}${this.breaks(e.start, e.body.start)}${this.latex(e.body)}${this.breaks(e.body.end, e.end)}${close}`
+      }
+      case 'tuple':
+        return `\\left(${e.items.map(toLatex).join(', ')}\\right)`
+      case 'typed':
+        return `\\left(${toLatex(e.body)} : ${typeLatex(e.type)}\\right)`
       case 'relation':
         // A relation on the left without brackets is a chain, as in a = b = c.
         return this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1)
@@ -100,7 +115,7 @@ class Renderer {
           case '*':
             return this.product(e)
           default:
-            return this.infix(e, e.op, prec.left, prec.right)
+            return this.infix(e, BINARY_LATEX[e.op] ?? e.op, prec.left, prec.right)
         }
       }
     }
@@ -206,6 +221,9 @@ const isWord = (e: Expr) => e.kind === 'name' && !isSingleLetter(e.text)
 const isSingleLetter = (name: string) => /^\p{L}[₀-₉]*'*$/u.test(name)
 
 function nameLatex(name: string): string {
+  if (name in SYMBOL_LATEX) return SYMBOL_LATEX[name]!
+  const nonnegative = /^([ℝℚ])≥0(∞?)$/u.exec(name)
+  if (nonnegative) return `${nonnegative[1]}_{\\ge 0}${nonnegative[2] ? '^{\\infty}' : ''}`
   if (!isSingleLetter(name)) return `\\mathrm{${name.replaceAll('_', '\\_')}}`
   const subscript = name.replace(/[^₀-₉]/g, '').replace(/./g, (d) => String(d.charCodeAt(0) - 0x2080))
   const [letter] = name

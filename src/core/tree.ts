@@ -3,7 +3,8 @@
  * `paren` nodes so that they survive a round trip.
  */
 
-export type BinaryOp = '+' | '-' | '*' | '/' | '^'
+/** `∘` is composition, and `∩`, `∪` and `\\` are for sets. */
+export type BinaryOp = '+' | '-' | '*' | '/' | '^' | '∘' | '∩' | '∪' | '\\'
 /** Relations keep the spelling used in the source, so `<=` is not rewritten as `≤`. */
 export type RelationOp = '=' | '≠' | '<' | '>' | '≤' | '≥' | '<=' | '>=' | '∈' | '∉' | '⊆' | '⊂' | '∣'
 
@@ -47,16 +48,24 @@ export type Expr = Span &
     | { kind: 'logic'; op: LogicOp; left: Expr; right: Expr }
     | { kind: 'app'; fn: Expr; args: Expr[] }
     | { kind: 'not'; arg: Expr }
+    /** `|x|` or `‖x‖`. */
+    | { kind: 'abs'; delimiter: '|' | '‖'; body: Expr }
+    | { kind: 'sqrt'; arg: Expr }
+    /** `(a, b)`. */
+    | { kind: 'tuple'; items: Expr[] }
+    /** `(n : ℝ)`. */
+    | { kind: 'typed'; body: Expr; type: Expr }
     /** `∀ x > 0, body`. The body runs on as far as it can, to the end or a closing bracket. */
     | { kind: 'quantifier'; op: QuantifierOp; binders: Binder[]; body: Expr }
   )
 
 /** Lean's precedences. A left-grouping operator needs its right operand one level higher. */
-export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, add: 65, mul: 70, neg: 75, pow: 75, app: 1022, atom: 1024 } as const
+export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, add: 65, mul: 70, neg: 75, pow: 75, compose: 90, sqrt: 100, app: 1022, atom: 1024 } as const
 
 export function binaryPrec(op: BinaryOp): { self: number; left: number; right: number } {
   if (op === '^') return { self: PREC.pow, left: PREC.pow + 1, right: PREC.pow }
-  const self = op === '+' || op === '-' ? PREC.add : PREC.mul
+  if (op === '∘') return { self: PREC.compose, left: PREC.compose + 1, right: PREC.compose }
+  const self = op === '+' || op === '-' || op === '∪' ? PREC.add : PREC.mul
   return { self, left: self, right: self + 1 }
 }
 
@@ -77,7 +86,12 @@ export function precOf(e: Expr): number {
     case 'hole':
     case 'gap':
     case 'paren':
+    case 'abs':
+    case 'tuple':
+    case 'typed':
       return PREC.atom
+    case 'sqrt':
+      return PREC.sqrt
     case 'app':
       return PREC.app
     case 'neg':
@@ -108,6 +122,8 @@ export function isOpenEnded(e: Expr): boolean {
       return precOf(e.arg) >= PREC.not && isOpenEnded(e.arg)
     case 'neg':
       return precOf(e.arg) >= PREC.neg && isOpenEnded(e.arg)
+    case 'sqrt':
+      return precOf(e.arg) >= PREC.sqrt && isOpenEnded(e.arg)
     case 'binary':
     case 'relation':
     case 'logic': {

@@ -134,6 +134,17 @@ describe('logic, quantifiers and sets', () => {
     ['\\forall ε>0,\\;\\exists δ>0,\\; δ<ε', '∀ ε > 0, ∃ δ > 0, δ < ε'],
     ['\\exists f : \\forall a,\\; β\\,a,\\; \\forall x,\\; R\\,x\\,\\left(f\\,x\\right)', '∃ f : ∀ a, β a, ∀ x, R x (f x)'],
     ['\\forall\\left(g : \\forall i,\\; α\\,i\\right)\\,\\left(i : ι\\right),\\; p', '∀ (g : ∀ i, α i) (i : ι), p'],
+    ['\\left|x-\\left|y\\right|\\right|\\le\\left\\Vert v\\right\\Vert^2', '|x - |y| | ≤ ‖v‖ ^ 2'],
+    ['|x|+|y|', '|x| + |y|'],
+    ['2|x|', '2 * |x|'],
+    ['\\lvert x\\rvert', '|x|'],
+    ['\\sqrt{x+1}^2=\\sqrt{x}', '√(x + 1) ^ 2 = √x'],
+    ['f\\circ g', 'f ∘ g'],
+    ['s\\cap t\\cup u\\setminus v\\subseteq\\emptyset', 's ∩ t ∪ u \\ v ⊆ ∅'],
+    ['x<\\infty', 'x < ∞'],
+    ['\\left(x : ℝ_{\\ge 0}\\right)=\\left(y : ℝ_{\\ge 0}^{\\infty}\\right)', '(x : ℝ≥0) = (y : ℝ≥0∞)'],
+    ['\\left(a, b\\right)=\\left(\\left(n : ℤ\\right) : ℝ\\right)', '(a, b) = ((n : ℤ) : ℝ)'],
+    ['\\exists\\left(x : ℕ\\right),\\; \\left(x, x\\right)=p', '∃ (x : ℕ), (x, x) = p'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
   test.each(['a, b', 'a\\neg b'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
@@ -155,7 +166,7 @@ test('converts lines that are only part of an expression', () => {
   expect(convert('')).toBe('')
 })
 
-test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt{x}', '\\frac{(a}{b)}', 'x!', 'x_{n+1}', '|x|', '+^2'])(
+test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt[3]{x}', '\\frac{(a}{b)}', 'x!', 'x_{n+1}', '+^2'])(
   'unsupported: %s',
   (latex) => expect(() => convert(latex)).toThrow(),
 )

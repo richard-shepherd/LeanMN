@@ -19,6 +19,18 @@ export function toLean(e: Expr): string {
     }
     case 'not':
       return `¬${bracketed(e.arg, PREC.not, 'last')}`
+    case 'sqrt':
+      return `√${bracketed(e.arg, PREC.sqrt, 'last')}`
+    case 'abs': {
+      const body = toLean(e.body)
+      // `||` is one token, Lean's "or".
+      const pad = (side: string) => (e.delimiter === '|' && side === '|' ? ' ' : '')
+      return `${e.delimiter}${pad(body[0]!)}${body}${pad(body.at(-1)!)}${e.delimiter}`
+    }
+    case 'tuple':
+      return `(${e.items.map(toLean).join(', ')})`
+    case 'typed':
+      return `(${toLean(e.body)} : ${toLean(e.type)})`
     case 'binary': {
       const prec = binaryPrec(e.op)
       return infix(bracketed(e.left, prec.left), e.op, bracketed(e.right, prec.right, 'last'))
