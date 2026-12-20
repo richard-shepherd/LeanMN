@@ -41,7 +41,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   6. **MN looks inconsistent in linked files** (session 30, Mathlib's `le_total` and the lemmas after it): a
      statement stays plain when it has any notation the parser lacks (`unexpected '¬'`, `'∀'`, and `→`), so
      `(h : ¬b ≤ a) : a < b` draws only the goal. `if hba : b ≤ a then` isn't scanned at all (not a statement
-     position). Proposed: add ¬, → (between statements), ↔, ∀ and ∃ to the parser; awaiting his OK and order.
+     position). **He wants this before item 5.** Survey (scanner over Mathlib, first blocker per plain statement):
+     → 55k, `.` 34k, ∀ 28k, `:` 18k, Type 17k, ∈ 16k, ↔ 15k, fun 15k, ⟶ 14k, … ∃ 6k, ⊆ 4k, ¬ 3k; 73k drawn,
+     377k plain (types included). The book's 6 files: all 609 drawn. Proposed first batch: logic and sets
+     (→ ↔ ¬ ∀ ∃ ∈ ∉ ⊆ and the binders they need), with the survey kept as a script to rerun; awaiting his OK.
   - Answered: LeanMN has no autosave of its own (it's a custom *text* editor, so VS Code's `files.autoSave` applies).
 - **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
   - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
