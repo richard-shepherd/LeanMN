@@ -7,7 +7,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 29 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1 and 3 are confirmed by him; 2 had a gap (below), fixed in session 29 and confirmed in his quick test. 4 is fixed, awaiting his try. Next: 5.
+  1 to 4 are done and confirmed by him (2 and 4 fixed in session 29). **Next session: item 5.**
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
@@ -30,9 +30,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      and fixed on the way:** Reopen as Text and back threw away unsaved changes (closing the old tab reverted the
      document); it now uses VS Code's own internal `reopenActiveEditorWith`.
   4. **The hover covered the cursor** (e.g. moving into a doc comment with the mouse): the box went below the first
-     line of the hovered range, so over the lines after it. **Fixed (session 29), awaiting his try:** as VS Code's,
-     above the mouse's line (below if no room), from the range's start, or the line's if the range starts before it
-     (`hoverPlace` in `feedbackRanges.ts`, used by messages and Lean's hover; math's source was already above).
+     line of the hovered range, so over the lines after it. **Fixed (session 29), confirmed by him** ("doc comments
+     look good, both above and below"): as VS Code's, above the mouse's line (below if no room), from the range's
+     start, or the line's if the range starts before it (`hoverPlace` in `feedbackRanges.ts`, used by messages and Lean's hover; math's source was already above).
      Below, it leaves 3 px for a message's squiggle. The VS Code test's document is too short for "above" to happen.
   5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
      shows it on `calc` rather than the `example` line); Reopen as Text and back fixed it. He couldn't reproduce it.
@@ -55,9 +55,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how item 4's hover placement
-  (session 29) went, then item 5 (✓✓ marks). After those, the
-  next feature below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then item 5 (✓✓ marks):
+  the plan he's heard is to try to reproduce it in a test (a doc comment added above a finished `example`, the mark
+  should stay on the `example` line), with variations of that edit if the first doesn't. After that, the next feature
+  below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
   and build it. Keep asking for notes from the book as he goes.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
@@ -220,9 +221,10 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Settings** (from session 27): read in the extension (`vscode/src/lineNumbers.ts` is the pattern), sent to the
   page as a message on `ready` and on `onDidChangeConfiguration`, and applied while it's open (a `Compartment` for
   extensions, a `<style>` element of CSS variables for looks).
-- **Focus** (session 28, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left nowhere in
-  the page, and on the window's focus coming back; logged to LeanMN's output (`log` message) when it's lost. A click
-  within 500 ms is taken as the reason, and left alone.
+- **Focus** (sessions 28 and 29, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left
+  nowhere in the page, and whenever the page gets the window's focus with it nowhere (even if the editor never had
+  it); logged to LeanMN's output (`log` message) when it's lost.
+  A click within 500 ms is taken as the reason, and left alone.
 - **Keys and VS Code:** VS Code's webview passes each key on to VS Code from the page's window (`did-keydown` /
   `did-keyup`), so stopping a key at the document keeps it from VS Code while the page's own handlers still see it.
   Alt is held back in this way (see session 28 above).
