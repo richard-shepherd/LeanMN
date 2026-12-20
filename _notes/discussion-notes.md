@@ -6,10 +6,8 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 28 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1–3 are built; **his verdict on them: "a lot better, though not 100% right"**, and the loss to the File menu (the
-  main thing) is gone. **Next session: ask him what still isn't right** (which of 1–3, and how to make it happen),
-  and for any lines in **Output → LeanMN**; deal with that, then go on to 4 and 5.
+- **Last session: 29 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
+  1 and 3 are confirmed by him; 2 had a gap (below), fixed in session 29 and **awaiting his try**. Then 4 and 5.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
@@ -19,12 +17,15 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      Also there: `src/editor/focus.ts` gives the keyboard back if it's left nowhere in the page (not within 500 ms
      of a click), and logs to LeanMN's output what had it and the key before; it also logs the page losing the
      window's focus just after a key (with VS Code's window state and active tab), which is how Alt+Tab showed up.
-  2. **The keyboard goes back to the editor on coming back to VS Code** from another window, if it had it
-     (`focus.ts`, on the window's `focus`). It didn't work in his first try, before the Alt fix; probably the same
-     cause, but **unconfirmed**. Not testable in the VS Code tests (needs a real window switch). If it still fails:
-     VS Code's webview (`pre/index.html` in VS Code) only calls `contentWindow.focus()` on the page's frame, and
-     keeps the last focused element per frame.
-  3. **Reopen as Text and back puts the cursor and the line at the top back** (built and tested; **he hasn't said**),
+  2. **The keyboard goes back to the editor on coming back to VS Code** from another window (`focus.ts`, on the
+     window's `focus`). **His try (session 29):** fine once he'd switched tabs and back, but in a fresh session (file
+     restored) Alt+Tab away and back left no cursor until he clicked. **Cause:** it only gave the keyboard back if the
+     editor had it when the window was left, and restoring a file's place doesn't focus it (switching tabs does, by
+     our `focus` message). **Fixed:** whenever the page gets the window's focus with the keyboard nowhere in it (not
+     from a click), the editor takes it, as VS Code's text editor does; logged when the editor hadn't had it. Not
+     testable in the VS Code tests (needs a real window switch). If it still fails: VS Code's webview
+     (`pre/index.html` in VS Code) only calls `contentWindow.focus()` on the page's frame.
+  3. **Reopen as Text and back puts the cursor and the line at the top back** (confirmed by him in session 29),
      kept per file in the workspace's storage (`leanMN.place:<uri>`), as VS Code keeps its text editors'. **Found
      and fixed on the way:** Reopen as Text and back threw away unsaved changes (closing the old tab reverted the
      document); it now uses VS Code's own internal `reopenActiveEditorWith`.
@@ -51,8 +52,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask what's still not right with
-  the focus and cursor fixes (session 28, items 1–3 above), then items 4 (hover) and 5 (✓✓ marks). After those, the
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how item 2's fix (session 29)
+  went, then items 4 (hover) and 5 (✓✓ marks). After those, the
   next feature below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
   and build it. Keep asking for notes from the book as he goes.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):

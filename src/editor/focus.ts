@@ -2,8 +2,9 @@
  * Keeps the keyboard in the editor (its text, a math field, or the Find box) when nothing else should have it:
  * - when the element that had it goes, or gives it up, leaving it nowhere in the page, while the page still has the
  *   window's focus, it's given back, and `log` says what happened, as the cause isn't known yet;
- * - when the page gets the window's focus back (as on coming back to VS Code from another window), and had the
- *   keyboard before, it goes back to where it was, as VS Code's own text editor does.
+ * - when the page gets the window's focus (as on coming back to VS Code from another window) with the keyboard
+ *   nowhere in it, it goes to where it last was in the editor, or the text, as VS Code's own text editor does. That
+ *   includes a page that's never had it, as on a session's start.
  * Clicks are left alone: clicking somewhere that takes no keyboard is the user's choice.
  */
 import type { EditorView } from '@codemirror/view'
@@ -57,10 +58,13 @@ export function keepFocus(view: EditorView, log: (message: string) => void) {
   })
 
   window.addEventListener('focus', () => {
-    if (!hadIt) return
     // After any click that brought it back, which puts the cursor where it was clicked instead.
     setTimeout(() => {
-      if (document.hasFocus() && hasNowhere() && sinceClick() > CLICK_MS) giveBack()
+      if (!document.hasFocus() || !hasNowhere() || sinceClick() < CLICK_MS) return
+      giveBack()
+      // As on a session's start, when the file's place is put back without the keyboard: the editor takes it, as
+      // VS Code's own does whenever it gets the focus.
+      if (!hadIt) log(`The page got the window's focus with the keyboard nowhere in it. It was given to ${describe(document.activeElement)}.`)
     })
   })
 }
