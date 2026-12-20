@@ -178,8 +178,10 @@ class Line {
   private space = false
   /** The open brackets. For each, whether it holds a function's argument. */
   private readonly open: boolean[] = []
-  /** What closes each open bracket: `)`, `|` or `‖`. */
+  /** What closes each open bracket: `)`, `}`, `|` or `‖`. */
   private readonly closers: string[] = []
+  /** For each open bracket, whether it's a set whose `|` has come, as in `{x | p x}`. */
+  private readonly separated: boolean[] = []
   /** Whether a delimiter comes after `\\left` or `\\right`. */
   private side: 'open' | 'close' | undefined
   private isBalanced = true
@@ -222,7 +224,16 @@ class Line {
       else this.side = token === '\\left' ? 'open' : 'close'
     } else if (token === '(' || token === '\\lparen') this.openBracket('(', ')')
     else if (token === ')' || token === '\\rparen') this.closeBracket(')')
-    else if (token in DELIMITERS) this.delimiter(DELIMITERS[token]!)
+    else if (token === '\\{' || token === '\\lbrace') this.openBracket('{', '}')
+    else if (token === '\\}' || token === '\\rbrace') this.closeBracket('}')
+    // The first `∣` in a set is the one in `{x | p x}`.
+    else if (token === '\\mid' && this.closers.at(-1) === '}' && !this.separated.at(-1) && this.binders?.depth !== this.open.length) {
+      this.separated[this.separated.length - 1] = true
+      this.operator('|')
+    } else if (token in DELIMITERS) this.delimiter(DELIMITERS[token]!)
+    else if (token === '\\sum' || token === '\\prod' || token === '∑' || token === '∏') this.bigOp(token === '\\sum' || token === '∑' ? '∑' : '∏')
+    // `(f x).symm`.
+    else if (token === '.' && this.last === 'operand' && /[)}|‖]$/.test(this.text) && isNameStart(this.peek())) this.field()
     else if (token in SYMBOL_NAMES) this.operand({ text: SYMBOL_NAMES[token]!, prec: PREC.atom })
     else if (token === '\\sqrt') {
       if (this.peek() === '[') throw new UnsupportedError('no Lean version of roots other than √')
@@ -249,8 +260,8 @@ class Line {
       this.prefix(`${symbol} `, 0)
       this.quantifiers.push({ depth: this.open.length, isBound: false })
     } else if (token === ':' && (this.binders || this.open.length > 0)) this.operator(':')
-    // In brackets, as in `(a, b)`, unless they hold a `∀` whose comma this is.
-    else if ((token === ',' || token === '{,}') && this.open.length > (this.binders?.depth ?? -1) && this.closers.at(-1) === ')') {
+    // In brackets, as in `(a, b)` or `{a, b}`, unless they hold a `∀` whose comma this is.
+    else if ((token === ',' || token === '{,}') && this.open.length > (this.binders?.depth ?? -1) && /^[)}]$/.test(this.closers.at(-1) ?? '')) {
       this.text = `${this.text.trimEnd()}, `
       this.last = ','
       this.space = false
@@ -441,6 +452,33 @@ class Line {
     this.callable = 'no'
   }
 
+  /** `\\sum_{i \\in s}`, whose subscript is read as the binders of `∑ i ∈ s,`. */
+  private bigOp(symbol: string) {
+    if (this.last === 'operand' && this.text) this.operator('*')
+    this.skipSpaces()
+    if (this.peek() === '\\limits' || this.peek() === '\\nolimits') this.pos++
+    if (this.peek() !== '_') throw new UnsupportedError(`no Lean version of '${symbol}' without a subscript`)
+    this.pos++
+    const binders = this.argument()
+    const next = this.pos
+    if (this.power()) throw new UnsupportedError(`no Lean version of '${symbol}' with limits above and below`)
+    this.pos = next
+    this.tokens.splice(this.pos, 0, ...binders, ',')
+    this.prefix(`${symbol} `, PREC.bigOp)
+    this.quantifiers.push({ depth: this.open.length, isBound: false })
+  }
+
+  /** `.symm` after a bracket. */
+  private field() {
+    const { text, power } = this.namePart(this.tokens[this.pos++]!)
+    this.text += `.${text}`
+    this.callable = 'with a space'
+    if (!power) return
+    this.text += ` ^ ${this.exponentText(power)}`
+    this.lower(PREC.pow)
+    this.callable = 'no'
+  }
+
   /** `|` or `‖`, which may open or close. */
   private delimiter({ lean, side }: { lean: string; side?: 'open' | 'close' }) {
     const isClosing = (side ?? this.side) === 'close' || (!side && !this.side && this.last === 'operand' && this.closers.at(-1) === lean)
@@ -453,6 +491,7 @@ class Line {
     this.side = undefined
     this.open.push(this.beforeOperand(true))
     this.closers.push(closer)
+    this.separated.push(false)
     // `||` is one token, Lean's "or".
     this.text += symbol === '|' && this.text.endsWith('|') ? ` ${symbol}` : symbol
     this.last = '('
@@ -462,6 +501,7 @@ class Line {
   private closeBracket(closer: string) {
     this.side = undefined
     const isArgument = this.open.pop()
+    this.separated.pop()
     if (isArgument === undefined || this.closers.pop() !== closer) this.isBalanced = false
     const before = this.text.trimEnd()
     this.text = `${before}${closer === '|' && before.endsWith('|') ? ' ' : ''}${closer}`

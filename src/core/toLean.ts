@@ -1,4 +1,4 @@
-import { PREC, binaryPrec, isOpenEnded, logicPrec, precOf, type Binder, type Expr } from './tree.ts'
+import { PREC, binaryPrec, logicPrec, needsBrackets, type Binder, type Expr } from './tree.ts'
 
 /** Prints a tree as Lean in Mathlib style, adding brackets only where precedence needs them. */
 export function toLean(e: Expr): string {
@@ -31,15 +31,23 @@ export function toLean(e: Expr): string {
       return `(${e.items.map(toLean).join(', ')})`
     case 'typed':
       return `(${toLean(e.body)} : ${toLean(e.type)})`
+    case 'field':
+      return `${bracketed(e.obj, PREC.atom)}.${e.name}`
+    case 'set':
+      return `{${e.items.map(toLean).join(', ')}}`
+    case 'setOf':
+      return `{${binderLean(e.binder)} | ${toLean(e.body)}}`
+    case 'bigOp':
+      return `${e.op} ${e.binders.map(binderLean).join(' ')}, ${bracketed(e.body, PREC.bigOp, 'last')}`
     case 'binary': {
       const prec = binaryPrec(e.op)
-      return infix(bracketed(e.left, prec.left), e.op, bracketed(e.right, prec.right, 'last'))
+      return infix(bracketed(e.left, prec.left, prec.self), e.op, bracketed(e.right, prec.right, 'last'))
     }
     case 'relation':
-      return infix(bracketed(e.left, PREC.relation), e.op, bracketed(e.right, PREC.relation + 1, 'last'))
+      return infix(bracketed(e.left, PREC.relation, PREC.relation), e.op, bracketed(e.right, PREC.relation + 1, 'last'))
     case 'logic': {
       const prec = logicPrec(e.op)
-      return infix(bracketed(e.left, prec.left), e.op, bracketed(e.right, prec.right, 'last'))
+      return infix(bracketed(e.left, prec.left, prec.self), e.op, bracketed(e.right, prec.right, 'last'))
     }
     case 'app':
       return [e.fn, ...e.args].map((part) => bracketed(part, PREC.atom)).join(' ')
@@ -58,7 +66,10 @@ function binderLean(b: Binder): string {
 /** A side can be empty, as in `≤ 1` (a `gap`). */
 const infix = (left: string, op: string, right: string) => [left, op, right].filter(Boolean).join(' ')
 
-/** `last` is for a part that nothing follows, so it can end with a `∀` that runs on. */
-function bracketed(e: Expr, minPrec: number, place?: 'last'): string {
-  return precOf(e) < minPrec || (place !== 'last' && isOpenEnded(e)) ? `(${toLean(e)})` : toLean(e)
+/**
+ * `next` is the precedence of the operator that follows, if any, or `last` if nothing does. Something
+ * follows a part that runs on, such as `∀ x, p x`, only if it can't take in what follows.
+ */
+function bracketed(e: Expr, minPrec: number, next: number | 'last' = PREC.atom): string {
+  return needsBrackets(e, minPrec, next) ? `(${toLean(e)})` : toLean(e)
 }

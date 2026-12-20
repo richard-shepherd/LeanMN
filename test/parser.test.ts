@@ -2,7 +2,12 @@ import { describe, expect, test } from 'vitest'
 import { parseExpr } from '../src/core/parser.ts'
 import { toLean } from '../src/core/toLean.ts'
 import { toLatex, toLatexLines } from '../src/core/toLatex.ts'
-import type { Expr } from '../src/core/tree.ts'
+import type { Binder, Expr } from '../src/core/tree.ts'
+
+function binderShape(b: Binder): string {
+  const text = [b.names.map(shape).join(' '), b.type && `: ${shape(b.type)}`, b.predicate && `${b.predicate.op} ${shape(b.predicate.bound)}`]
+  return `{${text.filter(Boolean).join(' ')}}`
+}
 
 /** Shows the grouping of a tree, e.g. `[a + [b * c]]`. Source brackets stay as `(…)`. */
 function shape(e: Expr): string {
@@ -30,13 +35,16 @@ function shape(e: Expr): string {
       return `(${e.items.map(shape).join(', ')})`
     case 'typed':
       return `(${shape(e.body)} : ${shape(e.type)})`
-    case 'quantifier': {
-      const binders = e.binders.map((b) => {
-        const text = [b.names.map(shape).join(' '), b.type && `: ${shape(b.type)}`, b.predicate && `${b.predicate.op} ${shape(b.predicate.bound)}`]
-        return `{${text.filter(Boolean).join(' ')}}`
-      })
-      return `[${e.op}${binders.join('')}, ${shape(e.body)}]`
-    }
+    case 'field':
+      return `${shape(e.obj)}.${e.name}`
+    case 'set':
+      return `{${e.items.map(shape).join(', ')}}`
+    case 'setOf':
+      return `{${binderShape(e.binder)} | ${shape(e.body)}}`
+    case 'bigOp':
+      return `[${e.op}${e.binders.map(binderShape).join('')}, ${shape(e.body)}]`
+    case 'quantifier':
+      return `[${e.op}${e.binders.map(binderShape).join('')}, ${shape(e.body)}]`
     default:
       return `[${shape(e.left)} ${e.op} ${shape(e.right)}]`
   }
@@ -82,6 +90,11 @@ describe('grouping follows Lean', () => {
     ['(a, b + 1) = p', '[(a, [b + 1]) = p]'],
     ['((n : ℤ) : ℝ) ≤ x', '[((n : ℤ) : ℝ) ≤ x]'],
     ['(x : ℝ≥0) ≤ ∞', '[(x : ℝ≥0) ≤ ∞]'],
+    ['(S.comap f).map f = S', '[[([S.comap f]).map f] = S]'],
+    ['{a, b} ⊆ {x : ℤ | Odd x}', '[{a, b} ⊆ {{x : ℤ} | [Odd x]}]'],
+    ['{n | n ∣ 6} = {x ∈ s | |x| < 1}', '[{{n} | [n ∣ 6]} = {{x ∈ s} | [|x| < 1]}]'],
+    ['∑ i ∈ range n, f i + 1 = 2 * ∑ i, f i * 2', '[[[∑{i ∈ [range n]}, [f i]] + 1] = [2 * [∑{i}, [[f i] * 2]]]]'],
+    ['∏ (i : ι) (j : κ), f i j = 1', '[[∏{i : ι}{j : κ}, [f i j]] = 1]'],
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
@@ -167,6 +180,8 @@ test.each([
   '|x - |y| | ≤ ‖v‖ ^ 2',
   '√(x + 1) = (a, b)',
   '((n : ℤ) : ℝ) ≤ x',
+  '(∑ i, f i) * 2 = ∑ i, f i + 1',
+  '{x : ℤ | ∃ k, x = 2 * k} = {(a, b)}',
 ])('toLean gives back %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
 
 test('toLean brackets a ∀ that something follows', () => {
@@ -177,6 +192,11 @@ test('toLean brackets a ∀ that something follows', () => {
   expect(toLean(and(p, all))).toBe('p ∧ ∀ p, p')
   expect(toLean(and(all, p))).toBe('(∀ p, p) ∧ p')
   expect(toLean({ kind: 'logic', op: '∨', left: and(p, all), right: p, ...at })).toBe('(p ∧ ∀ p, p) ∨ p')
+  // `¬` takes in `= c`, but not `∧ c`.
+  const eq = (left: Expr, right: Expr): Expr => ({ kind: 'relation', op: '=', left, right, ...at })
+  const notP: Expr = { kind: 'not', arg: p, ...at }
+  expect(toLean(eq(eq(p, notP), p))).toBe('(p = ¬p) = p')
+  expect(toLean(and(eq(p, notP), p))).toBe('p = ¬p ∧ p')
 })
 
 describe('toLatex', () => {
@@ -189,6 +209,10 @@ describe('toLatex', () => {
     ['s ∩ t ∪ u \\ v ⊆ ∅', 's \\cap t \\cup u \\setminus v \\subseteq \\emptyset'],
     ['(a, b) = ((n : ℤ) : ℝ)', '\\left(a, b\\right) = \\left(\\left(n : ℤ\\right) : ℝ\\right)'],
     ['x < ∞', 'x < \\infty'],
+    ['(S.comap f).map f', '\\left(\\mathrm{S.comap}\\,f\\right).\\mathrm{map}\\,f'],
+    ['{a, b} ⊆ {x : ℤ | Odd x}', '\\left\\{a, b\\right\\} \\subseteq \\left\\{x : ℤ \\mid \\mathrm{Odd}\\,x\\right\\}'],
+    ['∑ i ∈ s, f i + 1', '\\sum_{i \\in s} f\\,i + 1'],
+    ['2 * ∏ i, (f i + 1)', '2 \\prod_{i} \\left(f\\,i + 1\\right)'],
     ['(x : ℝ≥0) = (y : ℝ≥0∞)', '\\left(x : ℝ_{\\ge 0}\\right) = \\left(y : ℝ_{\\ge 0}^{\\infty}\\right)'],
     ['x ∈ s ∧ a ∣ b', 'x \\in s \\land a \\mid b'],
     ['∀ a b : α, a ≤ b', '\\forall a\\,b : α,\\; a \\le b'],

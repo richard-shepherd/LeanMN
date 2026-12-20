@@ -1,4 +1,4 @@
-import { PREC, binaryPrec, isOpenEnded, isStatement, logicPrec, precOf, type Binder, type Expr, type LogicOp, type RelationOp } from './tree.ts'
+import { PREC, binaryPrec, isStatement, logicPrec, needsBrackets, precOf, type Binder, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -82,13 +82,25 @@ class Renderer {
         return `\\left(${e.items.map(toLatex).join(', ')}\\right)`
       case 'typed':
         return `\\left(${toLatex(e.body)} : ${typeLatex(e.type)}\\right)`
+      case 'field':
+        return `${this.bracketed(e.obj, PREC.atom)}.${nameLatex(e.name)}`
+      case 'set':
+        return `\\left\\{${e.items.map(toLatex).join(', ')}\\right\\}`
+      case 'setOf':
+        return `\\left\\{${binderLatex(e.binder)} \\mid ${toLatex(e.body)}\\right\\}`
+      case 'bigOp': {
+        const binders = e.binders.map(binderLatex).join('\\,')
+        const last = e.binders.at(-1)!
+        const body = this.bracketed(e.body, PREC.bigOp, 'last')
+        return `${e.op === '∑' ? '\\sum' : '\\prod'}_{${binders}} ${this.breaks(last.end, e.body.start)}${body}`
+      }
       case 'relation':
         // A relation on the left without brackets is a chain, as in a = b = c.
-        return this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1)
+        return this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1, PREC.relation)
       case 'logic': {
         const prec = logicPrec(e.op)
         const symbol = (e.op === '→' || e.op === '->') && !isStatement(e) ? '\\to' : LOGIC_LATEX[e.op]
-        return this.infix(e, symbol, prec.left, prec.right)
+        return this.infix(e, symbol, prec.left, prec.right, prec.self)
       }
       case 'quantifier': {
         const binders = e.binders.map(binderLatex).join('\\,')
@@ -109,13 +121,13 @@ class Renderer {
             return `\\frac{${this.unwrapped(e.left, prec.left)}}{${this.unwrapped(e.right, prec.right)}}`
           case '^': {
             // Without brackets, (f x)² would be drawn like f applied to x².
-            const base = e.left.kind === 'app' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left)
+            const base = e.left.kind === 'app' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
             return `${base}^{${this.unwrapped(e.right, prec.right)}}`
           }
           case '*':
             return this.product(e)
           default:
-            return this.infix(e, BINARY_LATEX[e.op] ?? e.op, prec.left, prec.right)
+            return this.infix(e, BINARY_LATEX[e.op] ?? e.op, prec.left, prec.right, prec.self)
         }
       }
     }
@@ -126,8 +138,8 @@ class Renderer {
     return '\n'.repeat(countBreaks(this.source.slice(from, to)))
   }
 
-  private infix(e: InfixExpr, symbol: string, leftPrec: number, rightPrec: number): string {
-    return this.join(e, this.bracketed(e.left, leftPrec), symbol, this.bracketed(e.right, rightPrec, 'last'))
+  private infix(e: InfixExpr, symbol: string, leftPrec: number, rightPrec: number, selfPrec: number): string {
+    return this.join(e, this.bracketed(e.left, leftPrec, selfPrec), symbol, this.bracketed(e.right, rightPrec, 'last'))
   }
 
   private join(e: InfixExpr, left: string, symbol: string, right: string): string {
@@ -141,10 +153,10 @@ class Renderer {
   }
 
   private product(e: InfixExpr): string {
-    const left = this.bracketed(e.left, PREC.mul)
+    const left = this.bracketed(e.left, PREC.mul, PREC.mul)
     // `2 * -1` must not look like 2 − 1.
     const isNegative = e.right.kind === 'neg'
-    const right = isNegative ? brackets(this.latex(e.right)) : this.bracketed(e.right, PREC.mul + 1)
+    const right = isNegative ? brackets(this.latex(e.right)) : this.bracketed(e.right, PREC.mul + 1, 'last')
     // Across a line break, factors aren't next to each other, so they need a visible operator.
     const isSplit = this.breaks(e.left.end, e.right.start) !== ''
     return isNegative || isSplit || needsDot(e.left, e.right)
@@ -154,11 +166,12 @@ class Renderer {
 
   /**
    * For a tree without `paren` nodes where its structure needs them (WA-style input gives these).
-   * `last` is for a part that nothing follows, so it can end with a `∀` that runs on.
+   * `next` is as in toLean's `bracketed`.
    */
-  private bracketed(e: Expr, minPrec: number, place?: 'last'): string {
-    return precOf(e) < minPrec || (place !== 'last' && isOpenEnded(e)) ? brackets(this.latex(e)) : this.latex(e)
+  private bracketed(e: Expr, minPrec: number, next: number | 'last' = PREC.atom): string {
+    return needsBrackets(e, minPrec, next) ? brackets(this.latex(e)) : this.latex(e)
   }
+
 
   /**
    * For the parts of a fraction and for exponents, where the 2-D layout does the grouping.

@@ -78,27 +78,8 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       pos++
       return { kind: 'name', text, start, end }
     }
-    if (text === '(') {
-      pos++
-      const body = logic(0)
-      if (isSym(',')) {
-        const items = [body]
-        while (isSym(',')) {
-          pos++
-          items.push(logic(0))
-        }
-        if (!isSym(')')) fail()
-        return { kind: 'tuple', items, start, end: tokens[pos++]!.end }
-      }
-      if (isSym(':')) {
-        pos++
-        const type = logic(0)
-        if (!isSym(')')) fail()
-        return { kind: 'typed', body, type, start, end: tokens[pos++]!.end }
-      }
-      if (!isSym(')')) fail()
-      return { kind: 'paren', body, start, end: tokens[pos++]!.end }
-    }
+    if (text === '(') return fields(bracketed())
+    if (text === '{') return braces()
     if (isArgument) return null
     if (text === '|' || text === '‖') {
       pos++
@@ -111,7 +92,74 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       const arg = arithmetic(PREC.sqrt)
       return { kind: 'sqrt', arg, start, end: arg.end }
     }
+    if (text === '∑' || text === '∏') {
+      pos++
+      const binders = binderList()
+      if (!isSym(',')) fail()
+      pos++
+      // `∑ i, f i + 1` is `(∑ i, f i) + 1`.
+      const body = arithmetic(PREC.bigOp)
+      return { kind: 'bigOp', op: text, binders, body, start, end: body.end }
+    }
     return null
+  }
+
+  /** `(a)`, `(a, b)` or `(a : T)`. */
+  function bracketed(): Expr {
+    const { start } = tokens[pos++]!
+    const body = logic(0)
+    if (isSym(',')) {
+      const items = [body]
+      while (isSym(',')) {
+        pos++
+        items.push(logic(0))
+      }
+      if (!isSym(')')) fail()
+      return { kind: 'tuple', items, start, end: tokens[pos++]!.end }
+    }
+    if (isSym(':')) {
+      pos++
+      const type = logic(0)
+      if (!isSym(')')) fail()
+      return { kind: 'typed', body, type, start, end: tokens[pos++]!.end }
+    }
+    if (!isSym(')')) fail()
+    return { kind: 'paren', body, start, end: tokens[pos++]!.end }
+  }
+
+  /** `(f x).symm`: a field written straight after the closing bracket. */
+  function fields(e: Expr): Expr {
+    while (isSym('.') && tokens[pos]!.start === e.end && tokens[pos + 1]?.kind === 'ident' && tokens[pos + 1]!.start === tokens[pos]!.end) {
+      const name = tokens[pos + 1]!
+      pos += 2
+      e = { kind: 'field', obj: e, name: name.text, start: e.start, end: name.end }
+    }
+    return e
+  }
+
+  /** `{a, b}`, `{x | p x}`, `{x : T | p x}` or `{x ∈ s | p x}`. */
+  function braces(): Expr {
+    const { start } = tokens[pos++]!
+    const before = pos
+    try {
+      const binder = binderGroup(tokens[pos]?.start ?? 0)
+      if (isSym('|')) {
+        pos++
+        const body = logic(0)
+        if (!isSym('}')) fail()
+        return { kind: 'setOf', binder, body, start, end: tokens[pos++]!.end }
+      }
+    } catch (e) {
+      if (!(e instanceof UnsupportedError)) throw e
+    }
+    pos = before
+    const items = [logic(0)]
+    while (isSym(',')) {
+      pos++
+      items.push(logic(0))
+    }
+    if (!isSym('}')) fail()
+    return { kind: 'set', items, start, end: tokens[pos++]!.end }
   }
 
   /** The missing side of an operator at the start or the end, if that's allowed here. */
@@ -129,7 +177,7 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     for (let arg = atom(true); arg; arg = atom(true)) args.push(arg)
     if (args.length === 0) return fn
     // `4 n` is an application as far as Lean's grammar goes, but it never means anything useful.
-    if (fn.kind !== 'name' || SYMBOL_NAMES.has(fn.text)) throw new UnsupportedError('only named functions can be applied')
+    if ((fn.kind !== 'name' && fn.kind !== 'field') || (fn.kind === 'name' && SYMBOL_NAMES.has(fn.text))) throw new UnsupportedError('only named functions can be applied')
     return { kind: 'app', fn, args, start: fn.start, end: args.at(-1)!.end }
   }
 

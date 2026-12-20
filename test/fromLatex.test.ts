@@ -145,9 +145,15 @@ describe('logic, quantifiers and sets', () => {
     ['\\left(x : ℝ_{\\ge 0}\\right)=\\left(y : ℝ_{\\ge 0}^{\\infty}\\right)', '(x : ℝ≥0) = (y : ℝ≥0∞)'],
     ['\\left(a, b\\right)=\\left(\\left(n : ℤ\\right) : ℝ\\right)', '(a, b) = ((n : ℤ) : ℝ)'],
     ['\\exists\\left(x : ℕ\\right),\\; \\left(x, x\\right)=p', '∃ (x : ℕ), (x, x) = p'],
+    ['\\left(\\mathrm{S.comap}\\,f\\right).\\mathrm{map}\\,f', '(S.comap f).map f'],
+    ['\\left\\{a, b\\right\\}\\subseteq\\left\\{x : ℤ\\mid\\mathrm{Odd}\\,x\\right\\}', '{a, b} ⊆ {x : ℤ | Odd x}'],
+    ['\\left\\{n\\mid n\\mid 6\\right\\}', '{n | n ∣ 6}'],
+    ['\\sum_{i\\in s}f\\,i+1', '∑ i ∈ s, f i + 1'],
+    ['2\\prod_{i}\\left(f\\,i+1\\right)', '2 * ∏ i, (f i + 1)'],
+    ['\\sum_{\\left(i : ι\\right)\\,\\left(j : κ\\right)}f\\,i\\,j', '∑ (i : ι) (j : κ), f i j'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
-  test.each(['a, b', 'a\\neg b'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
+  test.each(['a, b', 'a\\neg b', '\\sum_{i=0}^{n}i', '\\sum i'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
 
   test('keeps the spelling of -> and <->', () => {
     expect(matchSpelling('p → q ↔ r', 'p -> q <-> r')).toBe('p -> q <-> r')

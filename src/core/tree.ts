@@ -55,12 +55,20 @@ export type Expr = Span &
     | { kind: 'tuple'; items: Expr[] }
     /** `(n : ℝ)`. */
     | { kind: 'typed'; body: Expr; type: Expr }
+    /** `(f x).symm`. A field of a name, as in `x.symm`, is part of the name. */
+    | { kind: 'field'; obj: Expr; name: string }
+    /** `{a, b}`. */
+    | { kind: 'set'; items: Expr[] }
+    /** `{x : ℤ | p x}` or `{x ∈ s | p x}`. */
+    | { kind: 'setOf'; binder: Binder; body: Expr }
+    /** `∑ i ∈ s, f i`. The body runs on as far as `*`, but not `+`. */
+    | { kind: 'bigOp'; op: '∑' | '∏'; binders: Binder[]; body: Expr }
     /** `∀ x > 0, body`. The body runs on as far as it can, to the end or a closing bracket. */
     | { kind: 'quantifier'; op: QuantifierOp; binders: Binder[]; body: Expr }
   )
 
 /** Lean's precedences. A left-grouping operator needs its right operand one level higher. */
-export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, add: 65, mul: 70, neg: 75, pow: 75, compose: 90, sqrt: 100, app: 1022, atom: 1024 } as const
+export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, add: 65, bigOp: 67, mul: 70, neg: 75, pow: 75, compose: 90, sqrt: 100, app: 1022, atom: 1024 } as const
 
 export function binaryPrec(op: BinaryOp): { self: number; left: number; right: number } {
   if (op === '^') return { self: PREC.pow, left: PREC.pow + 1, right: PREC.pow }
@@ -89,7 +97,12 @@ export function precOf(e: Expr): number {
     case 'abs':
     case 'tuple':
     case 'typed':
+    case 'field':
+    case 'set':
+    case 'setOf':
       return PREC.atom
+    case 'bigOp':
+      return PREC.bigOp
     case 'sqrt':
       return PREC.sqrt
     case 'app':
@@ -104,36 +117,52 @@ export function precOf(e: Expr): number {
       return logicPrec(e.op).self
     case 'not':
       return PREC.not
-    // `∀` can be anything's operand except a function's argument, but see `isOpenEnded`.
+    // It can come last almost anywhere, as `lastPrec` says.
     case 'quantifier':
-      return PREC.app
+      return 0
   }
 }
 
 /**
- * Whether an expression ends with a `∀` or `∃` whose body would take in anything after it, so that
- * it needs brackets unless it comes last. Parts that are printed in brackets don't count.
+ * How far an expression's last part runs on: it takes in any operator after it that binds at least
+ * this tightly. `∀ x, p` takes in everything (0), `¬p` takes in `= b` but not `∧ b` (40), and
+ * `∑ i, f i` takes in `* 2` but not `+ 2` (67). Parts that are printed in brackets don't count.
  */
-export function isOpenEnded(e: Expr): boolean {
+export function openLevel(e: Expr): number {
+  // These parts come last, so they're printed bare if `lastPrec` allows.
+  const bare = (arg: Expr, minPrec: number) => (lastPrec(arg) >= minPrec ? openLevel(arg) : Infinity)
   switch (e.kind) {
     case 'quantifier':
-      return true
+      return 0
     case 'not':
-      return precOf(e.arg) >= PREC.not && isOpenEnded(e.arg)
+      return Math.min(PREC.not, bare(e.arg, PREC.not))
+    case 'bigOp':
+      return Math.min(PREC.bigOp, bare(e.body, PREC.bigOp))
     case 'neg':
-      return precOf(e.arg) >= PREC.neg && isOpenEnded(e.arg)
+      return Math.min(PREC.neg, bare(e.arg, PREC.neg))
     case 'sqrt':
-      return precOf(e.arg) >= PREC.sqrt && isOpenEnded(e.arg)
+      return Math.min(PREC.sqrt, bare(e.arg, PREC.sqrt))
     case 'binary':
+      return bare(e.right, binaryPrec(e.op).right)
     case 'relation':
-    case 'logic': {
-      const right = e.kind === 'binary' ? binaryPrec(e.op).right : e.kind === 'relation' ? PREC.relation + 1 : logicPrec(e.op).right
-      return precOf(e.right) >= right && isOpenEnded(e.right)
-    }
+      return bare(e.right, PREC.relation + 1)
+    case 'logic':
+      return bare(e.right, logicPrec(e.op).right)
     default:
-      return false
+      return Infinity
   }
 }
+
+/**
+ * The lowest level at which an expression can stand where nothing follows it. `¬`, `∀` and `∑` can
+ * stand anywhere but in a function's argument, as in `a = ¬b` or `2 * ∑ i, f i`.
+ */
+export const lastPrec = (e: Expr): number =>
+  e.kind === 'not' || e.kind === 'quantifier' || e.kind === 'bigOp' ? PREC.app : precOf(e)
+
+/** Whether a part needs brackets, if it must be at `minPrec` and `next` (as in `toLean`) follows. */
+export const needsBrackets = (e: Expr, minPrec: number, next: number | 'last'): boolean =>
+  next === 'last' ? lastPrec(e) < minPrec : precOf(e) < minPrec || openLevel(e) <= next
 
 /** Whether an expression is a statement, something that can be true or false, rather than a number or a type. */
 export function isStatement(e: Expr): boolean {
