@@ -23,10 +23,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   leaves those keys to VS Code (`vscodeHost.ts` lets them through); without a host (the test page) it runs them itself.
   In math being typed, the math is finished first, as by Enter. Not Insert Line Above: its Ctrl+Shift+Enter is the
   infoview's. Confirmed by him.
-- **Session 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request.
-  **At the end of session 30 he paused enhancements:** he's going on through the book with LeanMN, noting anything
-  he spots (item 6 in use, the ✓✓ marks if they show up again). The next session starts from his notes.
+- **Parked at his request (session 31), not forgotten:** item 5 below (✓✓ marks in the wrong place: he's seen it
+  once; he'll watch for it, and bring more about it if it comes back) and item 6's "to decide" list ("notation is
+  good for now"). Back on track with the editor features meanwhile.
+- **Session 30 (2026-12-20): his notes from the book.** 1 to 4 and 6 are done and confirmed by him; 5 is parked.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
@@ -53,10 +53,12 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      look good, both above and below"): as VS Code's, above the mouse's line (below if no room), from the range's
      start, or the line's if the range starts before it (`hoverPlace` in `feedbackRanges.ts`, used by messages and Lean's hover; math's source was already above).
      Below, it leaves 3 px for a message's squiggle. The VS Code test's document is too short for "above" to happen.
-  5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
+  5. **Parked. ✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
      shows it on `calc` rather than the `example` line); Reopen as Text and back fixed it. He couldn't reproduce it.
      Feedback positions are moved through edits by diffing Lean's text against the page's (`changesFrom` in
-     `feedbackRanges.ts`): a suspect for an insertion of lines like those around it.
+     `feedbackRanges.ts`): a suspect for an insertion of lines like those around it. When taken up: try to reproduce
+     it in a test (a doc comment added above a finished `example`; the mark should stay on the `example` line), with
+     variations of that edit if the first doesn't.
   6. **MN looked inconsistent in linked files** (session 30, Mathlib's `le_total` and after): a statement stays
      plain if it has any notation the parser lacks, so `(h : ¬b ≤ a) : a < b` drew only the goal. **Done in
      session 30, tried by him in session 31:** much more drawn than before; some Mathlib notation still isn't, as expected. At his request, notation
@@ -69,7 +71,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      - Run 4: `a ≡ b [ZMOD n]` as `a ≡ b (mod n)`, `%` as mod, `sᶜ`, ⊔ ⊓, ⋃ ⋂.
      - Run 5: `n !`, `#s`, `⟨a, b⟩`, `(f ∘ g) x`.
      - Fixed on the way: the scope read `(gcd a b : ℕ)` as binders (now only in headers and after ∀/∃/fun).
-     - **To decide with him** (he asked to review these after): (a) `¬a ≤ b` is drawn as written; could be
+     - **Parked: to decide with him later** (the quick choices first, then mock-ups of the bigger ones): (a) `¬a ≤ b` is drawn as written; could be
        `a ≰ b`, or `¬(a ≤ b)`. (b) Types in ascriptions and binders shown as written (`(n : ℝ)`, `∀ x : ℝ,`): hide,
        lighten, or `∈ ℝ`? (c) `(f x).symm` shown as written. (d) `{x | p}` uses ∣, also divides (the first ∣ in a set
        is the separator). (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they
@@ -97,13 +99,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for the notes he made going
-  through the book (no enhancements were wanted meanwhile), and deal with them first, as with items 1 to 4. Ask how
-  item 6 looks in use, and go through its "to decide" list with him. Then item 5 (✓✓ marks; ask whether he saw it again):
-  the plan he's heard is to try to reproduce it in a test (a doc comment added above a finished `example`, the mark
-  should stay on the `example` line), with variations of that edit if the first doesn't. After that, the next feature
-  below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
-  and build it. Keep asking for notes from the book as he goes.
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for any new notes from the
+  book, and deal with them first. Then the next feature below, **autocompletion**: summarise it (see
+  `extension-plan.md`, "Before E4", item 3), get his OK, and build it. Ask whether the ✓✓ marks (item 5) came back.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
   2. ~~Find and Replace~~ (built, session 26).
@@ -117,7 +115,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   preview, the infoview's key as a setting (`vscode/src/keys.ts`), and checking the key bindings again with the
   `.vsix`. Ctrl+M and Ctrl+L are already remappable (session 25).
 - **Other candidates, when choosing what's next:**
-  - **More notation:** see item 6's "to decide" list; rerun `npm run survey` after each batch. Also check how
+  - **More notation** (parked): see item 6's "to decide" list; rerun `npm run survey` after each batch. Also check how
     MathLive gives `\sin`/`\log`, `\forall`, `\iff` etc. when typed (not tried in the editor yet).
   - Multi-line input: Shift+Enter to split a line (playground plan, M3 step 4).
   - Adding the checks in `typing-checks.md` to the browser test (M3 step 6).
