@@ -6,8 +6,9 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 29 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1 to 4 are done and confirmed by him (2 and 4 fixed in session 29). **Next session: item 5.**
+- **Last session: 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
+  1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request: his try and the
+  "to decide" list below are next, then item 5.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
@@ -38,13 +39,29 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      shows it on `calc` rather than the `example` line); Reopen as Text and back fixed it. He couldn't reproduce it.
      Feedback positions are moved through edits by diffing Lean's text against the page's (`changesFrom` in
      `feedbackRanges.ts`): a suspect for an insertion of lines like those around it.
-  6. **MN looks inconsistent in linked files** (session 30, Mathlib's `le_total` and the lemmas after it): a
-     statement stays plain when it has any notation the parser lacks (`unexpected '¬'`, `'∀'`, and `→`), so
-     `(h : ¬b ≤ a) : a < b` draws only the goal. `if hba : b ≤ a then` isn't scanned at all (not a statement
-     position). **He wants this before item 5.** Survey (scanner over Mathlib, first blocker per plain statement):
-     → 55k, `.` 34k, ∀ 28k, `:` 18k, Type 17k, ∈ 16k, ↔ 15k, fun 15k, ⟶ 14k, … ∃ 6k, ⊆ 4k, ¬ 3k; 73k drawn,
-     377k plain (types included). The book's 6 files: all 609 drawn. Proposed first batch: logic and sets
-     (→ ↔ ¬ ∀ ∃ ∈ ∉ ⊆ and the binders they need), with the survey kept as a script to rerun; awaiting his OK.
+  6. **MN looked inconsistent in linked files** (session 30, Mathlib's `le_total` and after): a statement stays
+     plain if it has any notation the parser lacks, so `(h : ¬b ≤ a) : a < b` drew only the goal. **Done in
+     session 30, his try awaited** (open a Mathlib file, and the book's later chapters). At his request, notation
+     was added in 5 runs of `npm run survey` (`scripts/notationSurvey.ts`: what Mathlib's plain statements stop on
+     first, and whether drawn lines convert back to the same Lean; results in `_notes/survey/run*.json`).
+     Mathlib statements drawn: 16% before, then 43, 50.5, 58.5, 60.2, 61.9%. The book's files: still all drawn.
+     - Run 1: ¬, → (⟹ between statements, → in types), ↔ (⟺, wider, as he asked), ∀/∃/∃! with binders, ∈ ∉ ⊆ ⊂ ∣.
+     - Run 2: `|x|`, `‖x‖`, √, ∘ ∩ ∪ `\`, ∞ ⊤ ⊥ ∅, pairs, `(n : ℝ)` as written; `ℝ≥0` is a name.
+     - Run 3: `(f x).symm`, `{a, b}`, `{x : T | p x}` (drawn with ∣), ∑ and ∏ (`\sum_{i \in s}`).
+     - Run 4: `a ≡ b [ZMOD n]` as `a ≡ b (mod n)`, `%` as mod, `sᶜ`, ⊔ ⊓, ⋃ ⋂.
+     - Run 5: `n !`, `#s`, `⟨a, b⟩`, `(f ∘ g) x`.
+     - Fixed on the way: the scope read `(gcd a b : ℕ)` as binders (now only in headers and after ∀/∃/fun).
+     - **To decide with him** (he asked to review these after): (a) `¬a ≤ b` is drawn as written; could be
+       `a ≰ b`, or `¬(a ≤ b)`. (b) Types in ascriptions and binders shown as written (`(n : ℝ)`, `∀ x : ℝ,`): hide,
+       lighten, or `∈ ℝ`? (c) `(f x).symm` shown as written. (d) `{x | p}` uses ∣, also divides (the first ∣ in a set
+       is the separator). (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they
+       can't be told apart. (f) Not done, as how they should look is a choice: `fun x => e` (13k in Mathlib;
+       `x ↦ e`?), `•` (7k), `x⁻¹` (5k; `x^{-1}` is `x ^ -1` already), `↑n` (4k; hide?), `f '' s` and `f ⁻¹' s`,
+       `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `if … then … else` (his `if hba : b ≤ a then` isn't scanned
+       either), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
+       (g) Older, ~1% of drawn Mathlib lines convert back differently when edited: `f x ^ 2` comes back as
+       `(f x) ^ 2` (drawn with brackets); names the scope takes for numbers get a `*` (`ringExpChar R`); `s / ⋃ i, t i`
+       gets brackets. Unedited lines are never changed.
   - Answered: LeanMN has no autosave of its own (it's a custom *text* editor, so VS Code's `files.autoSave` applies).
 - **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
   - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
@@ -62,7 +79,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then item 5 (✓✓ marks):
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how item 6 looks in use,
+  and go through its "to decide" list with him. Then item 5 (✓✓ marks):
   the plan he's heard is to try to reproduce it in a test (a doc comment added above a finished `example`, the mark
   should stay on the `example` line), with variations of that edit if the first doesn't. After that, the next feature
   below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
@@ -80,9 +98,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   preview, the infoview's key as a setting (`vscode/src/keys.ts`), and checking the key bindings again with the
   `.vsix`. Ctrl+M and Ctrl+L are already remappable (session 25).
 - **Other candidates, when choosing what's next:**
-  - **Notation with no Lean version yet:** √, `|x|`, ∈, →, ∀, ∃, ∣, ¬, ↔, Σ, `!`, `\equiv`, coercions. These get "Not
-    saved yet". ∈ may come first, as the user writes "n ∈ ℕ" in comments. Also check how MathLive gives `\sin`/`\log`
-    when typed, though `sin`/`log` are in `FUNCTIONS` in `fromLatex.ts`. The book will show what's needed first.
+  - **More notation:** see item 6's "to decide" list; rerun `npm run survey` after each batch. Also check how
+    MathLive gives `\sin`/`\log`, `\forall`, `\iff` etc. when typed (not tried in the editor yet).
   - Multi-line input: Shift+Enter to split a line (playground plan, M3 step 4).
   - Adding the checks in `typing-checks.md` to the browser test (M3 step 6).
   - Lining up comments that are lined up in the file (see the open questions). The user isn't sure about this one.
