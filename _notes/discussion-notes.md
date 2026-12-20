@@ -100,8 +100,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for any new notes from the
-  book, and deal with them first. Then the next feature below, **autocompletion**: summarise it (see
-  `extension-plan.md`, "Before E4", item 3), get his OK, and build it. Ask whether the ✓✓ marks (item 5) came back.
+  book, and deal with them first. Ask whether the ✓✓ marks (item 5) came back. Then **autocompletion**: its summary
+  was given at the end of session 31 (in `extension-plan.md`, "Before E4", item 3); **his OK and his choice of when
+  the list appears are awaited**: (a) as you type, after a short pause (VS Code's default; recommended, with a
+  setting for (b) if it's noisy) or (b) only on Ctrl+Space and after `.`. Recap it briefly, get his answer, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
   2. ~~Find and Replace~~ (built, session 26).

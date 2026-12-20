@@ -319,6 +319,15 @@ Each one ends with something the user can try.
   3. **Autocompletion** of lemma and tactic names: Ctrl+Space and as you type, in the text (maybe in math
      fields later). `@codemirror/autocomplete`, fed by `vscode.executeCompletionItemProvider`. Probably the
      biggest gap for someone learning Mathlib's names. Medium.
+     **Summarised to him at the end of session 31 (his OK awaited):** in the text only (math fields keep MathLive's
+     popup; Lean names in math later). Lean's suggestions through the extension (`executeCompletionItemProvider` at
+     the cursor, as VS Code's editor gets them); Lean asked again only after `.` or at a new word, the list narrowed
+     in the page meanwhile; accepting applies the item's edit. Looks like VS Code's: kind icon, name with the typed
+     part bold, type beside it, documentation panel for the highlighted item (resolved as you move). Keys: ↑/↓,
+     Enter or Tab to accept, Escape; Ctrl+Space as a remappable LeanMN command. **His choice:** (a) the list as you
+     type, after a short pause (recommended), or (b) only on Ctrl+Space and after `.`. Built in steps (list and keys,
+     then the documentation panel). Tests: browser test with stand-in suggestions; VS Code test with a stand-in
+     provider for `.lean` (no Lean extension there); `test:lean` against real Lean.
   4. **Quick fixes: Ctrl+. and a lightbulb.** `vscode.executeCodeActionProvider`, then apply the action's
      edit (or run its command). Lean and Mathlib offer some, including "Try this" suggestions. Small to medium.
   5. Then, if the user wants them (each small once 1 is done; agreed in session 26: summarised together, and the ones he picks built as one batch, with multiple cursors): **highlighting other uses of the name under
