@@ -11,6 +11,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). His try awaited.
   Offered, not done: the popup could list Lean's abbreviations (as in the text) rather than MathLive's LaTeX names.
   Not wanted: Space taking the option (`\or` is a prefix of `\oplus`).
+  **Then, at his request: Ctrl+K Ctrl+L** reopens the file as text, and in VS Code's text editor (`.lean` files)
+  with LeanMN: bound to the two existing commands, so the title bar buttons' tooltips show the key by themselves.
+  It replaces VS Code's Toggle Fold in `.lean` text files only (he doesn't use it); remappable as usual. Not
+  Ctrl+K Ctrl+M: that's VS Code's Maximize, which he uses. His try awaited.
 - **Session 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
   1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request.
   **At the end of session 30 he paused enhancements:** he's going on through the book with LeanMN, noting anything

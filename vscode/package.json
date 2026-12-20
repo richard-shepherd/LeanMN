@@ -150,6 +150,18 @@
         "key": "ctrl+k ctrl+n",
         "mac": "cmd+k cmd+n",
         "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.reopenAsText",
+        "key": "ctrl+k ctrl+l",
+        "mac": "cmd+k cmd+l",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.reopenWithLeanMN",
+        "key": "ctrl+k ctrl+l",
+        "mac": "cmd+k cmd+l",
+        "when": "resourceExtname == .lean && activeEditor == workbench.editors.files.textFileEditor"
       }
     ],
     "menus": {

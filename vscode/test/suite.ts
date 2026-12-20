@@ -594,6 +594,39 @@ test('reopening as text and with our editor, which keeps unsaved changes, and pu
   await documentIs(long.replace('-- Line 61', '-- Lxine 61'))
 })
 
+test("Ctrl+K Ctrl+L reopens as text, and with our editor from VS Code's, and the buttons' tooltips show it", async () => {
+  const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
+  /** What a title bar button says about itself, its key included. */
+  const button = (name: string) =>
+    workbench.evaluate((name) => {
+      const action = [...document.querySelectorAll<HTMLElement>('.editor-actions .action-label')].find((a) => a.getAttribute('aria-label')?.startsWith(name))
+      return action ? `${action.getAttribute('aria-label')} ${action.title}` : undefined
+    }, name)
+  await setDocument(START)
+  const frame = await editor()
+  if (infoviewTabs().length) {
+    await vscode.commands.executeCommand('leanMN.toggleInfoview')
+    await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
+  }
+  try {
+    await waitFor('the key in Reopen as Text', () => button('Reopen as Text'), (label) => label.includes('Ctrl+K Ctrl+L'))
+    await frame.locator('.cm-line').first().click()
+    await press('Control+K')
+    await press('Control+L')
+    await waitFor('a text editor', kind, (input) => input instanceof vscode.TabInputText)
+    await waitFor('the key in Reopen with LeanMN', () => button('Reopen with LeanMN'), (label) => label.includes('Ctrl+K Ctrl+L'))
+    await waitFor('the text editor to have the keyboard', () => vscode.window.activeTextEditor?.document.uri.toString(), (u) => u === uri.toString())
+    await press('Control+K')
+    await press('Control+L')
+    await waitFor('our editor', kind, (input) => input instanceof vscode.TabInputCustom)
+    await editor()
+    // Neither key went further: nothing typed, nothing folded.
+    await documentIs(START)
+  } finally {
+    if (!infoviewTabs().length) await vscode.commands.executeCommand('leanMN.toggleInfoview')
+  }
+})
+
 test('F12 goes to a definition in the same file in the page, and to one elsewhere in another LeanMN tab; Alt+← comes back', async () => {
   await setDocument(START)
   const frame = await editor()
