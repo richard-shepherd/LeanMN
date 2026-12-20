@@ -6,8 +6,18 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 27 (2026-12-19).** He's now using LeanMN for *The Mechanics of Proof*, noting anything he spots.
-  **Next session: start by asking for those notes**, and deal with them (or plan them) before going on.
+- **Session 28 (2026-12-20): his notes from the book**, to deal with before autocompletion, in this order
+  (agreed order pending his OK):
+  1. **The editor loses the focus while typing** (e.g. Enter after `right`, or a new line after `by` then
+     Backspace, with the infoview shown or hidden). Once, the arrow keys then moved through VS Code's File menu.
+     Worst one: find how to reproduce it first.
+  2. **The focus isn't given back** on coming back to VS Code from another window (e.g. Chrome): he has to click.
+  3. **Reopen as Text, then with LeanMN, puts the cursor at the top.** VS Code's text editor keeps its own place.
+  4. **The hover covers the cursor** (e.g. moving into a doc comment with the mouse): the tooltip sits below the
+     mouse. VS Code's goes above and to the right, or below and right if there's no room, never over the point.
+  5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example`; Reopen as Text
+     and back fixed it. Not reproduced yet: suspect marks not mapped through edits, or a stale set from Lean.
+  - Answered: LeanMN has no autosave of its own (it's a custom *text* editor, so VS Code's `files.autoSave` applies).
 - **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
   - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
     Settings `leanMN.lineNumbers.show` (`on`/`off`/`relative`/`interval`, as VS Code's `editor.lineNumbers`),
