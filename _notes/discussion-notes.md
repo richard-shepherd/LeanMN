@@ -7,7 +7,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 29 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1 and 3 are confirmed by him; 2 had a gap (below), fixed in session 29 and **awaiting his try**. Then 4 and 5.
+  1 and 3 are confirmed by him; 2 had a gap (below), fixed in session 29 and confirmed in his quick test. Next: 4 and 5.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
