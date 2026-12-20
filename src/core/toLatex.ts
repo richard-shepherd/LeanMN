@@ -1,4 +1,4 @@
-import { PREC, binaryPrec, logicPrec, precOf, type Expr, type RelationOp } from './tree.ts'
+import { PREC, binaryPrec, isOpenEnded, isStatement, logicPrec, precOf, type Binder, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -9,7 +9,24 @@ const RELATION_LATEX: Record<RelationOp, string> = {
   '<=': '\\le',
   '≥': '\\ge',
   '>=': '\\ge',
+  '∈': '\\in',
+  '∉': '\\notin',
+  '⊆': '\\subseteq',
+  '⊂': '\\subset',
+  '∣': '\\mid',
 }
+
+/** `→` between statements is drawn as ⟹, but between types, as in `ℕ → ℕ`, as →. */
+const LOGIC_LATEX: Record<LogicOp, string> = {
+  '∧': '\\land',
+  '∨': '\\lor',
+  '→': '\\implies',
+  '->': '\\implies',
+  '↔': '\\iff',
+  '<->': '\\iff',
+}
+
+const QUANTIFIER_LATEX = { '∀': '\\forall', '∃': '\\exists', '∃!': '\\exists!' }
 
 /** Renders a tree as WA-style LaTeX, all on one line. */
 export const toLatex = (e: Expr): string => new Renderer('').latex(e).trim()
@@ -47,12 +64,22 @@ class Renderer {
       case 'paren':
         return brackets(this.breaks(e.start, e.body.start) + this.latex(e.body) + this.breaks(e.body.end, e.end))
       case 'neg':
-        return `-${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.neg)}`
+        return `-${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.neg, 'last')}`
+      case 'not':
+        return `\\neg ${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.not, 'last')}`
       case 'relation':
         // A relation on the left without brackets is a chain, as in a = b = c.
         return this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1)
-      case 'logic':
-        return this.infix(e, e.op === '∧' ? '\\land' : '\\lor', logicPrec(e.op) + 1, logicPrec(e.op))
+      case 'logic': {
+        const prec = logicPrec(e.op)
+        const symbol = (e.op === '→' || e.op === '->') && !isStatement(e) ? '\\to' : LOGIC_LATEX[e.op]
+        return this.infix(e, symbol, prec.left, prec.right)
+      }
+      case 'quantifier': {
+        const binders = e.binders.map(binderLatex).join('\\,')
+        const last = e.binders.at(-1)!
+        return `${QUANTIFIER_LATEX[e.op]} ${binders},\\; ${this.breaks(last.end, e.body.start)}${this.latex(e.body)}`
+      }
       case 'app':
         return [e.fn, ...e.args]
           .map((part, i, parts) => {
@@ -85,7 +112,7 @@ class Renderer {
   }
 
   private infix(e: InfixExpr, symbol: string, leftPrec: number, rightPrec: number): string {
-    return this.join(e, this.bracketed(e.left, leftPrec), symbol, this.bracketed(e.right, rightPrec))
+    return this.join(e, this.bracketed(e.left, leftPrec), symbol, this.bracketed(e.right, rightPrec, 'last'))
   }
 
   private join(e: InfixExpr, left: string, symbol: string, right: string): string {
@@ -110,9 +137,12 @@ class Renderer {
       : `${left} ${right}`
   }
 
-  /** For a tree without `paren` nodes where its structure needs them (WA-style input gives these). */
-  private bracketed(e: Expr, minPrec: number): string {
-    return precOf(e) < minPrec ? brackets(this.latex(e)) : this.latex(e)
+  /**
+   * For a tree without `paren` nodes where its structure needs them (WA-style input gives these).
+   * `last` is for a part that nothing follows, so it can end with a `∀` that runs on.
+   */
+  private bracketed(e: Expr, minPrec: number, place?: 'last'): string {
+    return precOf(e) < minPrec || (place !== 'last' && isOpenEnded(e)) ? brackets(this.latex(e)) : this.latex(e)
   }
 
   /**
@@ -129,6 +159,20 @@ class Renderer {
 }
 
 type InfixExpr = Extract<Expr, { kind: 'binary' | 'relation' | 'logic' }>
+
+/** `a\\,b : α`, `x > 0` or `\\left(a\\,b : α\\right)`, all on one line. */
+function binderLatex(b: Binder): string {
+  let latex = b.names.map(toLatex).join('\\,')
+  if (b.type) latex += ` : ${typeLatex(b.type)}`
+  if (b.predicate) latex += ` ${RELATION_LATEX[b.predicate.op as RelationOp]} ${toLatex(b.predicate.bound)}`
+  return b.bracketed ? `\\left(${latex}\\right)` : latex
+}
+
+/** A type, in which `→` is always drawn as →. */
+const typeLatex = (e: Expr): string =>
+  e.kind === 'logic' && (e.op === '→' || e.op === '->')
+    ? `${typeLatex(e.left)} \\to ${typeLatex(e.right)}`
+    : toLatex(e)
 
 /** Brackets grow to fit their contents, unless those are split over several lines. */
 const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\left(${latex}\\right)`)

@@ -116,6 +116,34 @@ describe('tells functions from products', () => {
   ])('endsWithFunction: %s', (latex, expected) => expect(endsWithFunction(latex, names)).toBe(expected))
 })
 
+describe('logic, quantifiers and sets', () => {
+  test.each([
+    ['\\neg a\\le b\\implies b\\le a', '¬a ≤ b → b ≤ a'],
+    ['p\\iff q', 'p ↔ q'],
+    ['p\\Rightarrow q', 'p → q'],
+    ['x\\in s\\land s\\subseteq t', 'x ∈ s ∧ s ⊆ t'],
+    ['a\\notin s', 'a ∉ s'],
+    ['3\\mid 2n', '3 ∣ 2 * n'],
+    // Bound names next to each other aren't a product, even if they're known numbers.
+    ['\\forall a\\,b : α,\\; a\\le b', '∀ a b : α, a ≤ b'],
+    ['\\forall ab,\\; p', '∀ a b, p'],
+    ['\\forall x > 2n,\\; x\\ne n', '∀ x > 2 * n, x ≠ n'],
+    ['\\exists! x,\\; f\\,x=0', '∃! x, f x = 0'],
+    ['\\forall\\left(x : ℝ\\right)\\,\\left(n : ℕ\\right),\\; x^n\\ge 0', '∀ (x : ℝ) (n : ℕ), x ^ n ≥ 0'],
+    ['\\forall f : ℕ\\to ℕ,\\; f\\,0=0', '∀ f : ℕ → ℕ, f 0 = 0'],
+    ['\\forall ε>0,\\;\\exists δ>0,\\; δ<ε', '∀ ε > 0, ∃ δ > 0, δ < ε'],
+    ['\\exists f : \\forall a,\\; β\\,a,\\; \\forall x,\\; R\\,x\\,\\left(f\\,x\\right)', '∃ f : ∀ a, β a, ∀ x, R x (f x)'],
+    ['\\forall\\left(g : \\forall i,\\; α\\,i\\right)\\,\\left(i : ι\\right),\\; p', '∀ (g : ∀ i, α i) (i : ι), p'],
+  ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
+
+  test.each(['a, b', 'a\\neg b'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
+
+  test('keeps the spelling of -> and <->', () => {
+    expect(matchSpelling('p → q ↔ r', 'p -> q <-> r')).toBe('p -> q <-> r')
+    expect(matchSpelling('p → q', 'p <-> q')).toBe('p → q')
+  })
+})
+
 test('converts lines that are only part of an expression', () => {
   expect(convert('x+')).toBe('x +')
   expect(convert('\\left(x+\\right.')).toBe('(x +')

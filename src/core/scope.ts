@@ -44,8 +44,8 @@ export class Scope {
       this.isLasting = false
       this.names = new Map(this.lasting)
       if (text === 'def' || text === 'abbrev') this.definition(i + 1)
-    } else if (text === 'have') this.declare(i + 1, 'proof')
-    else if (text === 'let' || text === 'set') this.declare(i + 1, this.typeAfter(i + 2))
+    } else if (text === 'have') this.declareName(i + 1, 'proof')
+    else if (text === 'let' || text === 'set') this.declareName(i + 1, this.typeAfter(i + 2))
     else if (text === 'fun') this.group(i + 1)
     else if (INTRODUCERS.has(text)) this.pattern(i + 1)
   }
@@ -57,7 +57,7 @@ export class Scope {
     return token?.kind === 'ident' && !KEYWORDS.has(token.text) && token.text !== '_' && token.text !== 'rfl'
   }
 
-  private declare(i: number, kind: NameKind) {
+  private declareName(i: number, kind: NameKind) {
     if (!this.isName(i)) return
     this.names.set(this.tokens[i]!.text, kind)
     if (this.isLasting) this.lasting.set(this.tokens[i]!.text, kind)
@@ -69,13 +69,13 @@ export class Scope {
     while (this.tokens[end]?.kind === 'ident' && !KEYWORDS.has(this.tokens[end]!.text)) end++
     if (type && !this.is(end, ':')) return
     const kind = this.typeAfter(end)
-    for (let i = from; i < end; i++) this.declare(i, kind)
+    for (let i = from; i < end; i++) this.declareName(i, kind)
   }
 
   private pattern(from: number) {
     for (let i = from; this.isName(i) || ['⟨', '⟩', ',', '_', 'rfl', '|'].includes(this.tokens[i]?.text ?? ''); i++) {
       if (i > from && this.tokens[i]!.firstOnLine) return
-      this.declare(i, 'unknown')
+      this.declareName(i, 'unknown')
     }
   }
 

@@ -57,6 +57,12 @@ test('unsupported math is reported but not parsed', () => {
   expect(scan('example (h : |x| < 1) : a = 1 ∧ b = 2 := by simp')).toEqual(['!hypothesis: |x| < 1', 'goal: a = 1 ∧ b = 2'])
 })
 
+test('logic and quantifiers are drawn, but types with → are not', () => {
+  expect(scan('lemma le_total : ∀ a b : α, a ≤ b ∨ b ≤ a := x')).toEqual(['goal: ∀ a b : α, a ≤ b ∨ b ≤ a'])
+  expect(scan('lemma lt_of_not_ge (h : ¬b ≤ a) : a < b := x')).toEqual(['hypothesis: ¬b ≤ a', 'goal: a < b'])
+  expect(scan('example (f : ℕ → ℕ) (h : a < b → f a < f b) : p ↔ q := x')).toEqual(['hypothesis: a < b → f a < f b', 'goal: p ↔ q'])
+})
+
 test('CRLF gives the same ranges as LF', () => {
   const text = 'example\n    (h : a = b)\n    : a = c :=\n  calc\n    a = b := h\n    _ = c := d'
   const crlf = text.replaceAll('\n', '\r\n')

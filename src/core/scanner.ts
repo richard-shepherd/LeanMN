@@ -1,7 +1,7 @@
 import { tokenize, type Token } from './lexer.ts'
 import { UnsupportedError, isRelation, parseTokens } from './parser.ts'
 import { toLean } from './toLean.ts'
-import type { Expr } from './tree.ts'
+import { isStatement, type Expr } from './tree.ts'
 
 export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc'
 
@@ -57,7 +57,7 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
     const result = tryParse(part)
     // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as math yet.
     // A calc block may start with a bare term, so calc steps don't need a relation.
-    if (include !== 'all' && typeof result !== 'string' && result.kind !== 'relation' && result.kind !== 'logic' && kind !== 'calc') return
+    if (include !== 'all' && typeof result !== 'string' && !isStatement(result) && result.kind !== 'paren' && kind !== 'calc') return
     ranges.push(typeof result === 'string' ? { ...range, expr: null, problem: result } : { ...range, expr: result })
   }
 

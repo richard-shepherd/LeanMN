@@ -20,6 +20,15 @@ function shape(e: Expr): string {
       return `[-${shape(e.arg)}]`
     case 'app':
       return `[${[e.fn, ...e.args].map(shape).join(' ')}]`
+    case 'not':
+      return `[¬${shape(e.arg)}]`
+    case 'quantifier': {
+      const binders = e.binders.map((b) => {
+        const text = [b.names.map(shape).join(' '), b.type && `: ${shape(b.type)}`, b.predicate && `${b.predicate.op} ${shape(b.predicate.bound)}`]
+        return `{${text.filter(Boolean).join(' ')}}`
+      })
+      return `[${e.op}${binders.join('')}, ${shape(e.body)}]`
+    }
     default:
       return `[${shape(e.left)} ${e.op} ${shape(e.right)}]`
   }
@@ -41,10 +50,26 @@ describe('grouping follows Lean', () => {
     ['_= a', '[_ = a]'],
     ['a = b ∧ c ≠ d', '[[a = b] ∧ [c ≠ d]]'],
     ['p ∨ q ∧ r ∧ s ∨ t', '[p ∨ [[q ∧ [r ∧ s]] ∨ t]]'],
+    ['¬a ≤ b → b ≤ a', '[[¬[a ≤ b]] → [b ≤ a]]'],
+    ['¬a = b ∧ c', '[[¬[a = b]] ∧ c]'],
+    ['¬¬p', '[¬[¬p]]'],
+    ['p → q → r', '[p → [q → r]]'],
+    ['p ∧ q ↔ q ∧ p', '[[p ∧ q] ↔ [q ∧ p]]'],
+    ['p ∨ q → r', '[[p ∨ q] → r]'],
+    ['a <-> b', '[a <-> b]'],
+    ['a ∣ b * c', '[a ∣ [b * c]]'],
+    ['x ∈ s ∧ s ⊆ t', '[[x ∈ s] ∧ [s ⊆ t]]'],
+    ['∀ a b : α, a ≤ b ∨ b ≤ a', '[∀{a b : α}, [[a ≤ b] ∨ [b ≤ a]]]'],
+    ['∀ ε > 0, ∃ δ > 0, δ < ε', '[∀{ε > 0}, [∃{δ > 0}, [δ < ε]]]'],
+    ['∀ (x : ℝ) (n : ℕ), x ^ n ≥ 0', '[∀{x : ℝ}{n : ℕ}, [[x ^ n] ≥ 0]]'],
+    ['∃! x, f x = 0', '[∃!{x}, [[f x] = 0]]'],
+    ['p ∧ ∀ x, q x ∧ r', '[p ∧ [∀{x}, [[q x] ∧ r]]]'],
+    ['¬∀ x, p x', '[¬[∀{x}, [p x]]]'],
+    ['∀ f : ℕ → ℕ, f 0 = 0', '[∀{f : [ℕ → ℕ]}, [[f 0] = 0]]'],
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
-test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a → b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
+test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a →', '∀ x', '∀, p', '∀ x y > 0, p', 'a = ¬b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
   'unsupported: %j',
   (text) => expect(() => parseExpr(text)).toThrow(),
 )
@@ -114,8 +139,35 @@ test('toLean adds the brackets that a tree without any needs', () => {
   expect(toLean({ kind: 'app', fn: name('f'), args: [sum], ...at })).toBe('f (a + b)')
 })
 
+test.each([
+  '¬a ≤ b → b ≤ a',
+  '(∀ x, p x) ∧ q',
+  '(¬∀ x, p x) ∨ q',
+  'p ∧ (∀ x, q x) ∧ r',
+  '∀ (x : ℝ) (n : ℕ), x ^ n ≥ 0',
+  '∃ x ∈ s, ∀ y ∉ s, x ≠ y',
+  '(p → q) → r',
+  '¬(a ∧ b)',
+])('toLean gives back %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
+
+test('toLean brackets a ∀ that something follows', () => {
+  const at = { start: 0, end: 0 }
+  const p: Expr = { kind: 'name', text: 'p', ...at }
+  const all: Expr = { kind: 'quantifier', op: '∀', binders: [{ names: [p], bracketed: false, ...at }], body: p, ...at }
+  const and = (left: Expr, right: Expr): Expr => ({ kind: 'logic', op: '∧', left, right, ...at })
+  expect(toLean(and(p, all))).toBe('p ∧ ∀ p, p')
+  expect(toLean(and(all, p))).toBe('(∀ p, p) ∧ p')
+  expect(toLean({ kind: 'logic', op: '∨', left: and(p, all), right: p, ...at })).toBe('(p ∧ ∀ p, p) ∨ p')
+})
+
 describe('toLatex', () => {
   test.each([
+    ['¬a ≤ b → b ≤ a', '\\neg a \\le b \\implies b \\le a'],
+    ['p ↔ q', 'p \\iff q'],
+    ['x ∈ s ∧ a ∣ b', 'x \\in s \\land a \\mid b'],
+    ['∀ a b : α, a ≤ b', '\\forall a\\,b : α,\\; a \\le b'],
+    ['∀ ε > 0, ∃! δ, δ < ε', '\\forall ε > 0,\\; \\exists! δ,\\; δ < ε'],
+    ['∀ (f : ℕ → ℕ) (n : ℕ), f n ≥ 0', '\\forall \\left(f : ℕ \\to ℕ\\right)\\,\\left(n : ℕ\\right),\\; f\\,n \\ge 0'],
     ['n ^ 2 + 4 = 4 * n', 'n^{2} + 4 = 4 n'],
     ['3 * a * b', '3 a b'],
     ['x * (y + 1)', 'x \\left(y + 1\\right)'],
@@ -147,6 +199,8 @@ describe('toLatexLines keeps line breaks', () => {
   test.each<[string, string[] | null]>([
     ['a + b', ['a + b']],
     ['a =\n  b', ['a =', 'b']],
+    ['∀ x,\n  x = x', ['\\forall x,\\;', 'x = x']],
+    ['p ↔\n  ¬q', ['p \\iff', '\\neg q']],
     ['a\n  - b', ['a', '- \\: b']],
     ['a +\n  -b', ['a +', '-b']],
     ['(\n  a +\n  b\n)', ['(', 'a +', 'b', ')']],

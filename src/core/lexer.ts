@@ -21,7 +21,7 @@ const IDENT = new RegExp(`${IDENT_PART}(?:\\.${IDENT_PART})*`, 'uy')
 const NUMBER = /\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y
 const STRING = /"(?:\\[^]|[^"\\])*"?/y
 /** Multi-character symbols, longest first. Any other character is a symbol on its own. */
-const SYMBOL = /<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
+const SYMBOL = /<->|<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
 
 function matchAt(re: RegExp, text: string, pos: number): string | null {
   re.lastIndex = pos

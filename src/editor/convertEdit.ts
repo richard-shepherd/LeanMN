@@ -4,7 +4,7 @@ import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.t
 import { findMathRanges } from '../core/scanner.ts'
 import { namesFor, namesInComment, type Names } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
-import type { Expr } from '../core/tree.ts'
+import { isStatement, type Expr } from '../core/tree.ts'
 import { withoutBackticks, type Piece } from './pieces.ts'
 
 export interface ConvertedEdit {
@@ -72,7 +72,7 @@ function isDrawable(text: string, start: number, end: number): boolean {
   // This doesn't include what follows, which may not have been typed yet, such as `:=`.
   const expr = parse(own)
   if (!expr) return false
-  const isStatement = expr.kind === 'relation' || expr.kind === 'logic' || expr.kind === 'app' || expr.kind === 'paren'
+  const isMath = isStatement(expr) || expr.kind === 'app' || expr.kind === 'paren'
   const isCalc = () => findMathRanges(text, 'all').find((r) => r.start === start)?.kind === 'calc'
-  return (isStatement || isCalc()) && toLatexLines(expr, own) !== null
+  return (isMath || isCalc()) && toLatexLines(expr, own) !== null
 }

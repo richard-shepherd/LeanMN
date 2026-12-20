@@ -34,6 +34,8 @@ export function endsWithFunction(latex: string, names: Names): boolean {
 export function matchSpelling(lean: string, source: string): string {
   if (source.includes('<=') && !source.includes('≤')) lean = lean.replaceAll('≤', '<=')
   if (source.includes('>=') && !source.includes('≥')) lean = lean.replaceAll('≥', '>=')
+  if (source.includes('<->') && !source.includes('↔')) lean = lean.replaceAll('↔', '<->')
+  if (/(?<!<)->/.test(source) && !source.includes('→')) lean = lean.replaceAll('→', '->')
   return lean
 }
 
@@ -53,11 +55,23 @@ const OPERATORS: Record<string, string> = {
   '\\lor': '∨',
   '\\vee': '∨',
   '∨': '∨',
+  '\\implies': '→',
+  '\\Rightarrow': '→',
+  '\\to': '→',
+  '\\rightarrow': '→',
+  '→': '→',
+  '\\iff': '↔',
+  '\\Leftrightarrow': '↔',
+  '\\leftrightarrow': '↔',
+  '↔': '↔',
 }
 
 const OPERATOR_PREC: Record<string, number> = {
-  '+': PREC.add, '-': PREC.add, '*': PREC.mul, '/': PREC.mul, '∧': PREC.and, '∨': PREC.or,
+  '+': PREC.add, '-': PREC.add, '*': PREC.mul, '/': PREC.mul, '∧': PREC.and, '∨': PREC.or, '→': PREC.implies, '↔': PREC.iff,
 }
+
+const NOT = new Set(['\\neg', '\\lnot', '¬'])
+const QUANTIFIERS: Record<string, string> = { '\\forall': '∀', '∀': '∀', '\\exists': '∃', '∃': '∃' }
 
 const RELATIONS: Record<string, string> = {
   '=': '=',
@@ -76,6 +90,16 @@ const RELATIONS: Record<string, string> = {
   '\\geq': '≥',
   '\\geqslant': '≥',
   '≥': '≥',
+  '\\in': '∈',
+  '∈': '∈',
+  '\\notin': '∉',
+  '∉': '∉',
+  '\\subseteq': '⊆',
+  '⊆': '⊆',
+  '\\subset': '⊂',
+  '⊂': '⊂',
+  '\\mid': '∣',
+  '∣': '∣',
 }
 
 const LETTERS: Record<string, string> = {
@@ -128,6 +152,17 @@ class Line {
   /** The open brackets. For each, whether it holds a function's argument. */
   private readonly open: boolean[] = []
   private isBalanced = true
+  /**
+   * For each `∀` or `∃`, until its comma: the bracket depth there, and whether a bound has started,
+   * as in `∀ x > 2n`. Before one, names next to each other are separate names, not a product.
+   * A type can have its own, as in `∀ f : ∀ i, α i, p f`.
+   */
+  private readonly quantifiers: { depth: number; isBound: boolean }[] = []
+
+  /** The innermost `∀` or `∃` whose comma hasn't come yet. */
+  private get binders() {
+    return this.quantifiers.at(-1)
+  }
 
   constructor(tokens: string[], names: Names, previous = '') {
     this.tokens = tokens
@@ -161,7 +196,27 @@ class Line {
       const fraction = { text: `${bracketed(top, PREC.mul)} / ${bracketed(bottom, PREC.mul + 1)}`, prec: PREC.mul }
       this.operand(this.withPower(fraction))
     } else if (token in OPERATORS) this.operator(OPERATORS[token]!)
-    else if (token in RELATIONS) this.operator(RELATIONS[token]!)
+    else if (token in RELATIONS) {
+      if (this.binders?.depth === this.open.length) this.binders.isBound = true
+      this.operator(RELATIONS[token]!)
+    } else if (NOT.has(token)) this.prefix('¬', PREC.not)
+    else if (token in QUANTIFIERS) {
+      let symbol = QUANTIFIERS[token]!
+      this.skipSpaces()
+      if (symbol === '∃' && this.peek() === '!') {
+        this.pos++
+        symbol = '∃!'
+      }
+      this.prefix(`${symbol} `, 0)
+      this.quantifiers.push({ depth: this.open.length, isBound: false })
+    } else if (token === ':' && this.binders) this.operator(':')
+    else if ((token === ',' || token === '{,}') && this.binders?.depth === this.open.length) {
+      this.text = `${this.text.trimEnd()}, `
+      this.quantifiers.pop()
+      this.last = ','
+      this.space = false
+      this.callable = 'no'
+    }
     else if (/^\d$/.test(token)) {
       let text = token
       while (/^\d$/.test(this.peek() ?? '') || (this.peek() === '.' && /^\d$/.test(this.tokens[this.pos + 1] ?? ''))) {
@@ -286,7 +341,8 @@ class Line {
     this.space = false
     // At the start of a line, an operand that follows another is left for the parser to judge.
     if (this.last === 'operand' && this.text) {
-      if (isArgument) {
+      if (this.binders && !this.binders.isBound) this.text += ' '
+      else if (isArgument) {
         this.text += ' '
         this.lower(PREC.app)
       } else this.operator('*')
@@ -323,6 +379,16 @@ class Line {
     this.text = `${before}${before ? ' ' : ''}${symbol} `
     this.lower(OPERATOR_PREC[symbol] ?? PREC.relation)
     this.last = symbol
+  }
+
+  /** `¬`, or `∀` and `∃` before their names. */
+  private prefix(symbol: string, prec: number) {
+    if (this.last === 'operand' && this.text) throw new UnsupportedError(`'${symbol.trim()}' after a value`)
+    this.text += symbol
+    this.lower(prec)
+    this.last = symbol.trim()
+    this.space = false
+    this.callable = 'no'
   }
 
   private openBracket() {
