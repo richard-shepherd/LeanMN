@@ -15,6 +15,14 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   with LeanMN: bound to the two existing commands, so the title bar buttons' tooltips show the key by themselves.
   It replaces VS Code's Toggle Fold in `.lean` text files only (he doesn't use it); remappable as usual. Not
   Ctrl+K Ctrl+M: that's VS Code's Maximize, which he uses. Confirmed by him.
+  **Then, at his request: the line commands** (he'd mapped Ctrl+D to VS Code's Copy Line Down, which didn't work in
+  LeanMN). `lineCommands.ts`: Copy Line Up/Down, Move Line Up/Down, Delete Line, Indent/Outdent Line, Toggle Line
+  Comment, Toggle Block Comment (with no selection, as VS Code's: `/-  -/` with the cursor inside, or the one it's in
+  taken away), Insert Line Below. Each is a LeanMN command with VS Code's default key, so it can be remapped (he adds
+  Ctrl+D to "LeanMN: Copy Line Down"); a remap of VS Code's own doesn't carry over (as for its notebooks). The page
+  leaves those keys to VS Code (`vscodeHost.ts` lets them through); without a host (the test page) it runs them itself.
+  In math being typed, the math is finished first, as by Enter. Not Insert Line Above: its Ctrl+Shift+Enter is the
+  infoview's. His try awaited.
 - **Session 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
   1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request.
   **At the end of session 30 he paused enhancements:** he's going on through the book with LeanMN, noting anything

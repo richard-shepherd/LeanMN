@@ -327,8 +327,9 @@ Each one ends with something the user can try.
      a `WorkspaceEdit`), **Peek Definition** (Alt+F12), **Lean's own commands** that act on the active text
      editor, such as Restart File (also not done in E3's infoview).
   6. Lower: Outline view, breadcrumbs, Go to Symbol in File (Ctrl+Shift+O). Multiple cursors (Ctrl+D,
-     Alt+click) are a small CodeMirror add-on. Already there from CodeMirror's default keys: Alt+↑/↓ (move
-     lines), select line, bracket matching and others.
+     Alt+click) are a small CodeMirror add-on. **Line commands done in session 31** (`lineCommands.ts`): copy, move
+     and delete lines, indent, outdent, line and block comments, insert line below, as LeanMN commands with VS Code's
+     default keys. Still only CodeMirror's fixed keys: select line, bracket matching and others.
 - **E4 — Settings, polish, packaging.**
   - How the math looks becomes VS Code settings (the temporary controls were removed in session 18,
     leaving the user's choices fixed in `style.css`), and so do colours (or the

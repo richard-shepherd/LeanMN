@@ -55,6 +55,7 @@ import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
 import { endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
 import type { Selection } from './host.ts'
+import { lineCommandOf, runLineCommand } from './lineCommands.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
@@ -435,6 +436,15 @@ function createField(view: EditorView, latex: string): MathfieldElement {
         event.preventDefault()
         return
       }
+      // A line command finishes the math, then acts on its line: here, or in the host, which binds its key.
+      const lineCommand = lineCommandOf(event)
+      if (lineCommand) {
+        event.preventDefault()
+        if (view.state.facet(hostBindsKeys)) return
+        event.stopPropagation()
+        runLineCommand(view, lineCommand)
+        return
+      }
       const isUndo = isUndoKey(event)
       if (isUndo || isRedoKey(event)) {
         // The field has its own undo. Past the ends of that, these keys act on the whole file.
@@ -569,6 +579,12 @@ export function selectInText(view: EditorView, pos: number, to = pos, isCentred 
 
 /** Closes the open field, if there is one, keeping its changes, which puts its math's Lean in the text. */
 export const closeField = (view: EditorView) => void keepChanges(view)
+
+/** Finishes the math being typed, if any, as Enter does: its changes kept, and the cursor just after it. */
+export function finishField(view: EditorView) {
+  const current = view.state.field(mathState).editing
+  if (current) stopEditing(view, keepChanges(view).mapPos(current.piece.to, 1))
+}
 
 /** Whether the text from `from` to `to` is all in view, in the window. */
 export function isInView(view: EditorView, from: number, to: number) {

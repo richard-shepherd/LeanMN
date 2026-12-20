@@ -1,3 +1,5 @@
+import type { LineCommand } from './lineCommands.ts'
+
 /**
  * The link between the page (our editor) and whatever hosts it: VS Code, or the browser tests' page.
  * The host decides which file is shown and where its text comes from, and the page tells it about edits.
@@ -62,9 +64,10 @@ export interface LineNumbersLook {
 /**
  * The page's own commands, which a host that binds their keys runs with `Page.run`:
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
- * and `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace.
+ * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, and the line commands
+ * (`lineCommands.ts`, such as `copyLineDown`) act on whole lines, as VS Code's text editor's.
  */
-export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace'
+export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | LineCommand
 
 /** What the page offers its host. */
 export interface Page {

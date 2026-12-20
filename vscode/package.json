@@ -68,6 +68,56 @@
         "command": "leanMN.toggleLineNumbers",
         "title": "Toggle Line Numbers",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.copyLineUp",
+        "title": "Copy Line Up",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.copyLineDown",
+        "title": "Copy Line Down",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.moveLineUp",
+        "title": "Move Line Up",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.moveLineDown",
+        "title": "Move Line Down",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.deleteLine",
+        "title": "Delete Line",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.indentLine",
+        "title": "Indent Line",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.outdentLine",
+        "title": "Outdent Line",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.toggleLineComment",
+        "title": "Toggle Line Comment",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.toggleBlockComment",
+        "title": "Toggle Block Comment",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.insertLineBelow",
+        "title": "Insert Line Below",
+        "category": "LeanMN"
       }
     ],
     "configuration": {
@@ -162,6 +212,66 @@
         "key": "ctrl+k ctrl+l",
         "mac": "cmd+k cmd+l",
         "when": "resourceExtname == .lean && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "leanMN.copyLineUp",
+        "key": "shift+alt+up",
+        "mac": "shift+alt+up",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.copyLineDown",
+        "key": "shift+alt+down",
+        "mac": "shift+alt+down",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.moveLineUp",
+        "key": "alt+up",
+        "mac": "alt+up",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.moveLineDown",
+        "key": "alt+down",
+        "mac": "alt+down",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.deleteLine",
+        "key": "ctrl+shift+k",
+        "mac": "cmd+shift+k",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.indentLine",
+        "key": "ctrl+]",
+        "mac": "cmd+]",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.outdentLine",
+        "key": "ctrl+[",
+        "mac": "cmd+[",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.toggleLineComment",
+        "key": "ctrl+/",
+        "mac": "cmd+/",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.toggleBlockComment",
+        "key": "shift+alt+a",
+        "mac": "shift+alt+a",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.insertLineBelow",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "activeCustomEditorId == leanMN.editor"
       }
     ],
     "menus": {
@@ -209,6 +319,46 @@
         {
           "command": "leanMN.toggleInfoview",
           "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
+        },
+        {
+          "command": "leanMN.copyLineUp",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.copyLineDown",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.moveLineUp",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.moveLineDown",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.deleteLine",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.indentLine",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.outdentLine",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.toggleLineComment",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.toggleBlockComment",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.insertLineBelow",
+          "when": "activeCustomEditorId == leanMN.editor"
         }
       ]
     }

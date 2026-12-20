@@ -12,6 +12,7 @@ import { find, openFind, openReplace } from './find.ts'
 import { keepFocus } from './focus.ts'
 import { goToDefinition } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
+import { lineCommandKeys, lineCommands, runLineCommand, type LineCommand } from './lineCommands.ts'
 import { lineNumbers, setLineNumbersStyle, type LineNumbersShown } from './lineNumbers.ts'
 import { normalise } from './lineEndings.ts'
 import {
@@ -20,12 +21,15 @@ import {
   incomingChange,
   keepFieldIfReplaced,
   math,
+  mathState,
   runMathCommand,
   selectInText,
   selectionInText,
   textWithField,
 } from './math.ts'
 import { textEditing } from './textEditing.ts'
+
+const isLineCommand = (command: string): command is LineCommand => (lineCommands as string[]).includes(command)
 
 /** Marks a change from the host, which a read-only file still takes. */
 const fromHost = Annotation.define<boolean>()
@@ -63,6 +67,7 @@ export function startPage(host: EditorHost) {
         drawSelection(),
         scrollPastEnd(),
         math,
+        lineCommandKeys,
         find,
         hostBindsKeys.of(host.bindsKeys === true),
         textEditing,
@@ -152,7 +157,9 @@ export function startPage(host: EditorHost) {
       if (!shown) return
       if (command === 'find') openFind(view)
       else if (command === 'replace') openReplace(view)
-      else runMathCommand(view, command)
+      else if (command === 'editAsMath' || command === 'editAsLean') runMathCommand(view, command)
+      // Only for the text or math being typed, not elsewhere in the page, such as in Find.
+      else if (isLineCommand(command) && (view.hasFocus || view.state.field(mathState).editing)) runLineCommand(view, command)
     },
   }
 

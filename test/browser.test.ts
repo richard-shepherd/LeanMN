@@ -185,6 +185,50 @@ test('Tab takes the option chosen in the popup of a \\command, as Enter does', {
   await fileIs('example {s t : Set ℕ} : s = t := by\n  sorry\n  have : s ⊆ t\n')
 })
 
+test('line commands, with their VS Code keys, in the text and in math being typed', { timeout: 40_000 }, async () => {
+  const statement = 'example {x : ℝ} : x ^ 2 ≥ 0 := by'
+  const text = `-- one\n${statement}\n  positivity\n-- end\n`
+  await open(text)
+  await page.locator('.cm-line').first().click()
+  await press('End')
+  await press('Shift+Alt+ArrowDown')
+  await fileIs(`-- one\n-- one\n${statement}\n  positivity\n-- end\n`)
+  // The cursor went down with the copy.
+  await press('Alt+ArrowDown')
+  await fileIs(`-- one\n${statement}\n-- one\n  positivity\n-- end\n`)
+  await press('Control+Shift+K')
+  await fileIs(text)
+  // The cursor is now on the next line.
+  await press('Control+/')
+  await fileIs(text.replace('  positivity', '  -- positivity'))
+  await press('Control+/')
+  await fileIs(text)
+  await press('Control+]')
+  await fileIs(text.replace('  positivity', '    positivity'))
+  await press('Control+[')
+  await fileIs(text)
+  // A block comment, with nothing selected, has the cursor put inside, and is taken away again.
+  await press('End')
+  await press('Shift+Alt+A')
+  await type('x')
+  await fileIs(text.replace('positivity', 'positivity/- x -/'))
+  await press('Shift+Alt+A')
+  await fileIs(text.replace('positivity', 'positivityx'))
+  await press('Backspace')
+  await press('Control+Enter')
+  await type('simp')
+  await fileIs(text.replace('positivity', 'positivity\n  simp'))
+  // In math being typed: the math is finished, keeping its changes, before the line is copied up.
+  await openMath(0)
+  await type('+1')
+  await press('Shift+Alt+ArrowUp')
+  const changed = statement.replace('x ^ 2', 'x ^ 2 + 1')
+  await fileIs(`-- one\n${changed}\n${changed}\n  positivity\n  simp\n-- end\n`)
+  // And the keyboard is in the text, on the copy.
+  await press('Control+Shift+K')
+  await fileIs(`-- one\n${changed}\n  positivity\n  simp\n-- end\n`)
+})
+
 test('looking without changing anything never edits', { timeout: 30_000 }, async () => {
   // Untidy, with a space at the end of a line, which an edit would remove.
   const untidy = START.replace('by\n  calc', 'by \n  calc')

@@ -627,6 +627,33 @@ test("Ctrl+K Ctrl+L reopens as text, and with our editor from VS Code's, and the
   }
 })
 
+test("line commands are VS Code's, with its keys, so they can be remapped, and each acts once", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  await press('End')
+  await vscode.commands.executeCommand('leanMN.copyLineDown')
+  await documentIs(START.replace('-- A comment\n', '-- A comment\n-- A comment\n'))
+  await press('Control+Shift+K')
+  await documentIs(START)
+  await frame.locator('.cm-line').first().click()
+  await press('Shift+Alt+ArrowDown')
+  await documentIs(START.replace('-- A comment\n', '-- A comment\n-- A comment\n'))
+  // The cursor went down with the copy, which now moves below the next line.
+  await press('Alt+ArrowDown')
+  await documentIs(START.replace('\n  simp', '\n-- A comment\n  simp'))
+  await press('Control+Shift+K')
+  await documentIs(START)
+  // The cursor is now on the next line.
+  await vscode.commands.executeCommand('leanMN.toggleLineComment')
+  await documentIs(START.replace('  simp', '  -- simp'))
+  await press('Control+/')
+  await documentIs(START)
+  // The keyboard is still in the page, and Alt didn't take it to the menu bar.
+  await type('!')
+  await waitFor('the ! typed', documentText, (text) => text.length === START.length + 1 && text.includes('!'))
+})
+
 test('F12 goes to a definition in the same file in the page, and to one elsewhere in another LeanMN tab; Alt+← comes back', async () => {
   await setDocument(START)
   const frame = await editor()

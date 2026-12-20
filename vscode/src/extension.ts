@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
 import type { GutterLook, PageCommand, Severity } from '../../src/editor/host.ts'
+import type { LineCommand } from '../../src/editor/lineCommands.ts'
 import { Definitions, isReadOnly } from './definitions.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
@@ -20,6 +21,12 @@ import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.t
 import type { FromPage, ToPage } from './messages.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
 import { cursorText, goToLineTarget, offsetsIn, type LinePosition } from './positions.ts'
+
+/** The page's line commands (`lineCommands.ts`), each bound to VS Code's key for it in `package.json`. */
+const LINE_COMMANDS: LineCommand[] = [
+  'copyLineUp', 'copyLineDown', 'moveLineUp', 'moveLineDown', 'deleteLine',
+  'indentLine', 'outdentLine', 'toggleLineComment', 'toggleBlockComment', 'insertLineBelow',
+]
 
 export const VIEW_TYPE = 'leanMN.editor'
 
@@ -111,6 +118,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.find', () => provider.runInPage('find')),
     vscode.commands.registerCommand('leanMN.replace', () => provider.runInPage('replace')),
     vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
+    ...LINE_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
