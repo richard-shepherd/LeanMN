@@ -43,6 +43,7 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
   cursor's line, or every 10th line, `interval`, as VS Code's `editor.lineNumbers`), their size as a fraction of the text's, and
   their colours, as CSS colours or VS Code theme colours such as `editorLineNumber.foreground`.
 - You can scroll past the end of the file, to type at a comfortable height.
+- Each file opens where you left it in LeanMN, with the same cursor and the same line at the top of the window.
 
 ## Running it
 Needs Node 24 or later, VS Code, and Microsoft Edge for the tests.

@@ -6,22 +6,28 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Session 28 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order:
-  1–3, **built, awaiting his try** (2 and 3 untried; 2 failed before the Alt fix, likely the same cause):
+- **Last session: 28 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
+  1–3 are built; **his verdict on them: "a lot better, though not 100% right"**, and the loss to the File menu (the
+  main thing) is gone. **Next session: ask him what still isn't right** (which of 1–3, and how to make it happen),
+  and for any lines in **Output → LeanMN**; deal with that, then go on to 4 and 5.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
-     menu bar. Now `vscodeHost.ts` holds Alt back, and passes it on (a stand-in keydown just before the real keyup)
-     only when it was pressed and released on its own in the page, so a lone Alt still reaches the menu bar.
-     Also kept: `src/editor/focus.ts` gives the keyboard back if it's left nowhere in the page (not after a click),
-     and logs to LeanMN's output what had it and the key before; it logs a loss of the window's focus just after
-     a key too. Ask him for any such lines if it happens again.
-  2. **The keyboard goes back to the editor on coming back to VS Code** from another window, if it had it (same
-     file). Not testable in the VS Code tests (needs a real window switch): he checks it.
-  3. **Reopen as Text and back puts the cursor and the line at the top back**, kept per file in the workspace's
-     storage (`leanMN.place:<uri>`), as VS Code keeps its text editors'. **Found and fixed on the way:** Reopen as
-     Text and back threw away unsaved changes (closing the old tab reverted the document); it now uses VS Code's
-     own internal `reopenActiveEditorWith`.
+     menu bar. **Fixed:** `vscodeHost.ts` holds Alt back, and passes it on (a stand-in keydown just before the real
+     keyup) only when it was pressed and released on its own in the page, so a lone Alt still reaches the menu bar.
+     A VS Code test covers it (fails without the fix). He no longer sees the File menu.
+     Also there: `src/editor/focus.ts` gives the keyboard back if it's left nowhere in the page (not within 500 ms
+     of a click), and logs to LeanMN's output what had it and the key before; it also logs the page losing the
+     window's focus just after a key (with VS Code's window state and active tab), which is how Alt+Tab showed up.
+  2. **The keyboard goes back to the editor on coming back to VS Code** from another window, if it had it
+     (`focus.ts`, on the window's `focus`). It didn't work in his first try, before the Alt fix; probably the same
+     cause, but **unconfirmed**. Not testable in the VS Code tests (needs a real window switch). If it still fails:
+     VS Code's webview (`pre/index.html` in VS Code) only calls `contentWindow.focus()` on the page's frame, and
+     keeps the last focused element per frame.
+  3. **Reopen as Text and back puts the cursor and the line at the top back** (built and tested; **he hasn't said**),
+     kept per file in the workspace's storage (`leanMN.place:<uri>`), as VS Code keeps its text editors'. **Found
+     and fixed on the way:** Reopen as Text and back threw away unsaved changes (closing the old tab reverted the
+     document); it now uses VS Code's own internal `reopenActiveEditorWith`.
   4. **The hover covers the cursor** (e.g. moving into a doc comment with the mouse): the tooltip sits below the
      mouse. VS Code's goes above and to the right, or below and right if there's no room, never over the point.
   5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
@@ -45,9 +51,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for his notes from using it
-  with the book. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4",
-  item 3), get his OK, and build it.
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask what's still not right with
+  the focus and cursor fixes (session 28, items 1–3 above), then items 4 (hover) and 5 (✓✓ marks). After those, the
+  next feature below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
+  and build it. Keep asking for notes from the book as he goes.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
   2. ~~Find and Replace~~ (built, session 26).
@@ -90,7 +97,10 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
-- **Tests:** 466 unit tests and browser tests on a minimal test page (`npm test`), 30 in a real VS Code
+- **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
+  file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
+  Reopen as Text / with LeanMN keep unsaved changes.
+- **Tests:** 466 unit tests and browser tests on a minimal test page (`npm test`), 31 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions
