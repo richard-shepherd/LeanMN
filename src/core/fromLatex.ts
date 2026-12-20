@@ -245,7 +245,19 @@ class Line {
       else this.side = token === '\\left' ? 'open' : 'close'
     } else if (token === '(' || token === '\\lparen') this.openBracket('(', ')')
     else if (token === ')' || token === '\\rparen') this.closeBracket(')')
-    else if (token === '\\{' || token === '\\lbrace') this.openBracket('{', '}')
+    else if (token === '\\langle') this.openBracket('⟨', '⟩')
+    else if (token === '\\rangle') this.closeBracket('⟩')
+    else if (token === '!' && this.last === 'operand') {
+      // `n!` would be a name.
+      this.text += /[\p{L}\p{N}_'!?]$/u.test(this.text) ? ' !' : '!'
+      this.callable = 'no'
+    } else if (token === '\\#') {
+      if (this.last === 'operand' && this.text) this.operator('*')
+      this.text += '#'
+      this.last = '#'
+      this.space = false
+      this.callable = 'no'
+    } else if (token === '\\{' || token === '\\lbrace') this.openBracket('{', '}')
     else if (token === '\\}' || token === '\\rbrace') this.closeBracket('}')
     // The first `∣` in a set is the one in `{x | p x}`.
     else if (token === '\\mid' && this.closers.at(-1) === '}' && !this.separated.at(-1) && this.binders?.depth !== this.open.length) {
@@ -288,8 +300,8 @@ class Line {
       this.prefix(`${symbol} `, 0)
       this.quantifiers.push({ depth: this.open.length, isBound: false })
     } else if (token === ':' && (this.binders || this.open.length > 0)) this.operator(':')
-    // In brackets, as in `(a, b)` or `{a, b}`, unless they hold a `∀` whose comma this is.
-    else if ((token === ',' || token === '{,}') && this.open.length > (this.binders?.depth ?? -1) && /^[)}]$/.test(this.closers.at(-1) ?? '')) {
+    // In brackets, as in `(a, b)`, `{a, b}` or `⟨a, b⟩`, unless they hold a `∀` whose comma this is.
+    else if ((token === ',' || token === '{,}') && this.open.length > (this.binders?.depth ?? -1) && /^[)}⟩]$/.test(this.closers.at(-1) ?? '')) {
       this.text = `${this.text.trimEnd()}, `
       this.last = ','
       this.space = false
@@ -350,7 +362,7 @@ class Line {
       if (token === '\\mathbb') text = LETTERS[text] ?? ''
     } else if (token === '\\placeholder') throw new UnsupportedError('empty box')
     else text = token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token
-    if (!/^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}'`)
+    if (!/^[\p{L}_][\p{L}\p{N}_'.!?]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}'`)
 
     while (/^\d$/.test(this.peek() ?? '')) text += this.tokens[this.pos++]
     this.skipSpaces()
@@ -536,7 +548,8 @@ class Line {
     this.last = 'operand'
     this.space = false
     // After `f (x)`, another argument needs a space: `f (x) (y + 1)` with none is a product.
-    this.callable = isArgument ? 'with a space' : 'no'
+    // So does an argument after a bracketed function, as in `(f ∘ g) x`.
+    this.callable = isArgument || closer === ')' ? 'with a space' : 'no'
     const power = this.power()
     if (!power) return
     // For a function's argument, this is the power of the whole application, as in Lean.

@@ -153,6 +153,10 @@ describe('logic, quantifiers and sets', () => {
     ['-5\\equiv 1\\pmod{n+1}\\land p', '-5 ≡ 1 [ZMOD n + 1] ∧ p'],
     ['n\\bmod 2=1', 'n % 2 = 1'],
     ['a^{\\complement\\complement}=a', 'aᶜᶜ = a'],
+    ['\\left(n+1\\right)!=n!\\cdot\\#s', '(n + 1)! = n ! * #s'],
+    ['\\left(f\\circ g\\right)\\,x=\\left\\langle a, b\\right\\rangle', '(f ∘ g) x = ⟨a, b⟩'],
+    ['\\left(a+b\\right)c', '(a + b) * c'],
+    ['\\mathrm{s.get?}\\,n=\\mathrm{l.head!}', 's.get? n = l.head!'],
     ['f\\,\\left\\{x\\right\\}^{\\complement}\\,x', 'f {x}ᶜ x'],
     ['s^{\\complement}\\subseteq\\left(t\\cup u\\right)^{\\complement}', 'sᶜ ⊆ (t ∪ u)ᶜ'],
     ['\\bigcup_{i}f\\,i=a\\sqcup b\\sqcap c', '⋃ i, f i = a ⊔ b ⊓ c'],
@@ -185,7 +189,7 @@ test('converts lines that are only part of an expression', () => {
   expect(convert('')).toBe('')
 })
 
-test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt[3]{x}', '\\frac{(a}{b)}', 'x!', 'x_{n+1}', '+^2'])(
+test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt[3]{x}', '\\frac{(a}{b)}', '!x', 'x_{n+1}', '+^2'])(
   'unsupported: %s',
   (latex) => expect(() => convert(latex)).toThrow(),
 )

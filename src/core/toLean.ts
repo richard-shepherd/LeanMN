@@ -49,6 +49,15 @@ export function toLean(e: Expr): string {
     }
     case 'compl':
       return `${bracketed(e.arg, PREC.atom)}ᶜ`
+    case 'factorial': {
+      // `n!` would be a name.
+      const arg = bracketed(e.arg, PREC.atom)
+      return /[\p{L}\p{N}_'!?]$/u.test(arg) ? `${arg} !` : `${arg}!`
+    }
+    case 'card':
+      return `#${bracketed(e.arg, PREC.atom)}`
+    case 'anonymous':
+      return `⟨${e.items.map(toLean).join(', ')}⟩`
     case 'logic': {
       const prec = logicPrec(e.op)
       return infix(bracketed(e.left, prec.left, prec.self), e.op, bracketed(e.right, prec.right, 'last'))

@@ -103,6 +103,12 @@ class Renderer {
           this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1, PREC.relation) +
           (e.modulus ? ` \\pmod{${toLatex(e.modulus.n)}}` : '')
         )
+      case 'factorial':
+        return `${this.bracketed(e.arg, PREC.atom)}!`
+      case 'card':
+        return `\\#${this.bracketed(e.arg, PREC.atom)}`
+      case 'anonymous':
+        return `\\left\\langle ${e.items.map(toLatex).join(', ')}\\right\\rangle`
       case 'compl': {
         // `aᶜᶜ` has one superscript.
         let arg = e.arg
@@ -228,6 +234,8 @@ function needsDot(left: Expr, right: Expr): boolean {
     first.kind === 'num' || // 4·3, not 43
     last.kind === 'app' || // f x · y, not f x y
     first.kind === 'app' ||
+    last.kind === 'factorial' || // n! · m, not n! m
+    first.kind === 'card' ||
     isWord(last) || // hx · y, not hxy
     isWord(first) ||
     isSameVariable(last, first) // t · t, not tt

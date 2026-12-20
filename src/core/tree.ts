@@ -71,6 +71,12 @@ export type Expr = Span &
     | { kind: 'bigOp'; op: BigOp; binders: Binder[]; body: Expr }
     /** `sᶜ`. */
     | { kind: 'compl'; arg: Expr }
+    /** `n !` or `(n + 1)!`. */
+    | { kind: 'factorial'; arg: Expr }
+    /** `#s`, the number of elements. */
+    | { kind: 'card'; arg: Expr }
+    /** `⟨a, b⟩`. */
+    | { kind: 'anonymous'; items: Expr[] }
     /** `∀ x > 0, body`. The body runs on as far as it can, to the end or a closing bracket. */
     | { kind: 'quantifier'; op: QuantifierOp; binders: Binder[]; body: Expr }
   )
@@ -113,6 +119,9 @@ export function precOf(e: Expr): number {
     case 'setOf':
       return PREC.atom
     case 'compl':
+    case 'factorial':
+    case 'card':
+    case 'anonymous':
       return PREC.atom
     case 'bigOp':
       return bigOpPrec(e.op)

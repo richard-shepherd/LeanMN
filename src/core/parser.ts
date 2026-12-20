@@ -64,11 +64,16 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
    * A number, name, `_`, bracketed expression, `|x|` or `√x`; null if the next token doesn't start one.
    * A function's argument can't be `|x|`, as the `|` could as well be closing one, nor `√x`, as in Lean.
    */
-  /** An atom, with any `ᶜ` written straight after it. */
+  /** An atom, with any `ᶜ` written straight after it, or a `!` for a factorial. */
   function atom(isArgument = false): Expr | null {
     let e = plainAtom(isArgument)
-    while (e && isSym('ᶜ') && tokens[pos]!.start === e.end) e = { kind: 'compl', arg: e, start: e.start, end: tokens[pos++]!.end }
-    return e
+    for (;;) {
+      if (!e) return e
+      if (isSym('ᶜ') && tokens[pos]!.start === e.end) e = { kind: 'compl', arg: e, start: e.start, end: tokens[pos++]!.end }
+      // Not `![a, b]`, a vector.
+      else if (isSym('!') && tokens[pos + 1]?.text !== '[') e = { kind: 'factorial', arg: e, start: e.start, end: tokens[pos++]!.end }
+      else return e
+    }
   }
 
   function plainAtom(isArgument: boolean): Expr | null {
@@ -90,12 +95,27 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     }
     if (text === '(') return fields(bracketed())
     if (text === '{') return braces()
+    if (text === '⟨') {
+      pos++
+      const items = [logic(0)]
+      while (isSym(',')) {
+        pos++
+        items.push(logic(0))
+      }
+      if (!isSym('⟩')) fail()
+      return { kind: 'anonymous', items, start, end: tokens[pos++]!.end }
+    }
     if (isArgument) return null
     if (text === '|' || text === '‖') {
       pos++
       const body = logic(0)
       if (!isSym(text)) fail()
       return { kind: 'abs', delimiter: text, body, start, end: tokens[pos++]!.end }
+    }
+    if (text === '#') {
+      pos++
+      const arg = atom(true) ?? fail()
+      return { kind: 'card', arg, start, end: arg.end }
     }
     if (text === '√') {
       pos++
@@ -187,7 +207,8 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     for (let arg = atom(true); arg; arg = atom(true)) args.push(arg)
     if (args.length === 0) return fn
     // `4 n` is an application as far as Lean's grammar goes, but it never means anything useful.
-    if ((fn.kind !== 'name' && fn.kind !== 'field') || (fn.kind === 'name' && SYMBOL_NAMES.has(fn.text))) throw new UnsupportedError('only named functions can be applied')
+    // `(f ∘ g) x` too.
+    if ((fn.kind !== 'name' && fn.kind !== 'field' && fn.kind !== 'paren') || (fn.kind === 'name' && SYMBOL_NAMES.has(fn.text))) throw new UnsupportedError('only named functions can be applied')
     return { kind: 'app', fn, args, start: fn.start, end: args.at(-1)!.end }
   }
 
