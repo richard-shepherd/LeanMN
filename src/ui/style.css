@@ -355,6 +355,11 @@ body {
 }
 
 /* Lean's hover info: a signature in Lean, then documentation, in Markdown. */
+/* Below the text, CodeMirror puts a hover box right under its letters: this leaves a message's squiggle showing. */
+#editor .cm-tooltip-hover.cm-tooltip-below {
+  margin-top: 3px;
+}
+
 #editor .cm-tooltip:has(.lean-hover) {
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--rule);

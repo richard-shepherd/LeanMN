@@ -7,7 +7,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 29 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
-  1 and 3 are confirmed by him; 2 had a gap (below), fixed in session 29 and confirmed in his quick test. Next: 4 and 5.
+  1 and 3 are confirmed by him; 2 had a gap (below), fixed in session 29 and confirmed in his quick test. 4 is fixed, awaiting his try. Next: 5.
   1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
      (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
      Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
@@ -29,8 +29,11 @@ building each step. `playground-plan.md` is history, apart from the parts its he
      kept per file in the workspace's storage (`leanMN.place:<uri>`), as VS Code keeps its text editors'. **Found
      and fixed on the way:** Reopen as Text and back threw away unsaved changes (closing the old tab reverted the
      document); it now uses VS Code's own internal `reopenActiveEditorWith`.
-  4. **The hover covers the cursor** (e.g. moving into a doc comment with the mouse): the tooltip sits below the
-     mouse. VS Code's goes above and to the right, or below and right if there's no room, never over the point.
+  4. **The hover covered the cursor** (e.g. moving into a doc comment with the mouse): the box went below the first
+     line of the hovered range, so over the lines after it. **Fixed (session 29), awaiting his try:** as VS Code's,
+     above the mouse's line (below if no room), from the range's start, or the line's if the range starts before it
+     (`hoverPlace` in `feedbackRanges.ts`, used by messages and Lean's hover; math's source was already above).
+     Below, it leaves 3 px for a message's squiggle. The VS Code test's document is too short for "above" to happen.
   5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
      shows it on `calc` rather than the `example` line); Reopen as Text and back fixed it. He couldn't reproduce it.
      Feedback positions are moved through edits by diffing Lean's text against the page's (`changesFrom` in
@@ -52,8 +55,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how item 2's fix (session 29)
-  went, then items 4 (hover) and 5 (✓✓ marks). After those, the
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how item 4's hover placement
+  (session 29) went, then item 5 (✓✓ marks). After those, the
   next feature below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK,
   and build it. Keep asking for notes from the book as he goes.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):

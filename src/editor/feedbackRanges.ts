@@ -40,3 +40,12 @@ export function shownRange(doc: Text, range: { from: number; to: number }, piece
   }
   return { from, to }
 }
+
+/**
+ * Where a hover tooltip for `from` to `to`, with the mouse at `pos`, goes, as in VS Code: above the mouse's line
+ * (below it if there's no room), from the start of the range, or of that line if the range starts on one before.
+ * So it's never over the text being pointed at, nor, for a range over several lines, over the lines after its first.
+ */
+export function hoverPlace(doc: Text, from: number, to: number, pos: number): { pos: number; end: number; above: boolean } {
+  return { pos: Math.max(from, doc.lineAt(pos).from), end: Math.max(to, pos), above: true }
+}

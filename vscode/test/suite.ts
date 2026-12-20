@@ -359,7 +359,7 @@ test('math being typed keeps the keyboard when the unsolved-goals mark on its li
   await waitFor('the field to close', () => frame.locator('math-field').count(), (n) => n === 0)
 })
 
-test("Lean's hover info shows when the mouse rests on a word, below any message there", async () => {
+test("Lean's hover info shows when the mouse rests on a word, below any message there, and not over the word", async () => {
   await setDocument(START)
   const frame = await editor()
   // Made up, as the tests have no Lean: the word under the mouse, as Lean's hover would give it.
@@ -389,6 +389,13 @@ test("Lean's hover info shows when the mouse rests on a word, below any message 
       .first()
       .evaluate((el) => [...el.querySelectorAll('.lean-messages, .lean-hover')].map((e) => (e.classList.contains('lean-hover') ? 'hover' : 'messages')))
     assert.deepEqual(sections, ['messages', 'hover'])
+    // Never over the word, as in VS Code: above its line if there's room, below it if not.
+    const word = (await frame.locator('.lean-error').boundingBox())!
+    const box = (await frame.locator('.cm-tooltip-hover').first().boundingBox())!
+    assert.ok(box.y + box.height <= word.y + 1 || box.y >= word.y + word.height - 1, `the hover ${JSON.stringify(box)} is over the word ${JSON.stringify(word)}`)
+    // The boxes are in VS Code's window: the room above is from the top of the page.
+    const top = (await frame.locator('body').boundingBox())!.y
+    if (word.y - top > box.height) assert.ok(box.y < word.y, 'the hover is above the word, with room for it')
     await workbench.mouse.move(0, 0)
     // Drawn math shows its Lean source, not Lean's hover info.
     await frame.locator('.math').nth(1).hover()

@@ -1,6 +1,6 @@
 import { ChangeSet, Text } from '@codemirror/state'
 import { describe, expect, test } from 'vitest'
-import { changesFrom, mapRange, shownRange } from '../src/editor/feedbackRanges.ts'
+import { changesFrom, hoverPlace, mapRange, shownRange } from '../src/editor/feedbackRanges.ts'
 
 describe('changesFrom', () => {
   test("moves positions in the text Lean checked to the page's text", () => {
@@ -60,5 +60,20 @@ describe('shownRange', () => {
 
   test('keeps within the text', () => {
     expect(shownRange(doc, { from: 15, to: 99 }, [])).toEqual({ from: 15, to: 21 })
+  })
+})
+
+describe('hoverPlace', () => {
+  const doc = Text.of(['/-- A doc', '  comment -/', 'theorem foo : True := trivial'])
+  const line = (n: number) => doc.line(n).from
+
+  test('goes above, from the start of a range on the line', () => {
+    const start = line(3) + 8
+    expect(hoverPlace(doc, start, start + 3, start + 1)).toEqual({ pos: start, end: start + 3, above: true })
+  })
+
+  test("goes from the start of the mouse's line when the range starts on one before", () => {
+    const pos = line(2) + 4
+    expect(hoverPlace(doc, 0, line(2) + 12, pos)).toEqual({ pos: line(2), end: line(2) + 12, above: true })
   })
 })

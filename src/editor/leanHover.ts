@@ -6,6 +6,7 @@
 import { hoverTooltip } from '@codemirror/view'
 import { hoverHtml } from './hoverHtml.ts'
 import type { HoverInfo } from './host.ts'
+import { hoverPlace } from './feedbackRanges.ts'
 import { fromTextWithField, isInDrawnMath, mathState, toTextWithField } from './math.ts'
 
 /** Lean's answer for a position in the text, or `null` if it has none. */
@@ -25,8 +26,7 @@ export const leanHover = (ask: AskHover) =>
       const from = fromTextWithField(state, info.from)
       const to = fromTextWithField(state, info.to)
       return {
-        pos: Math.min(from, pos),
-        end: Math.max(to, pos),
+        ...hoverPlace(view.state.doc,Math.min(from, pos), to, pos),
         create: () => {
           const dom = document.createElement('div')
           dom.className = 'lean-hover'

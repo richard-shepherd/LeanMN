@@ -7,7 +7,7 @@
 import { RangeSet, StateEffect, StateField, type EditorState, type Extension, type Range, type Text } from '@codemirror/state'
 import { Decoration, EditorView, GutterMarker, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
 import type { Diagnostic, GutterLook, GutterMark, Progress, Severity } from './host.ts'
-import { mapRange, shownRange } from './feedbackRanges.ts'
+import { hoverPlace, mapRange, shownRange } from './feedbackRanges.ts'
 import { gutterIcons, hasLineAbove, hasLineBelow, ICON_NAMES } from './gutterIcons.ts'
 import { mathState } from './math.ts'
 
@@ -73,15 +73,14 @@ const underlines = StateField.define<DecorationSet>({
   provide: (field) => EditorView.outerDecorations.from(field),
 })
 
-/** The messages under the mouse, below the text. The math's Lean source goes above it. */
+/** The messages under the mouse, above the Lean source of math. */
 const messageTooltip = hoverTooltip((view, pos, side) => {
   const found = shownDiagnostics(view.state)
     .filter(({ from, to }) => (from < pos || (from === pos && side > 0)) && (pos < to || (pos === to && side < 0)))
     .reverse()
   if (found.length === 0) return null
   return {
-    pos: Math.min(...found.map((d) => d.from)),
-    end: Math.max(...found.map((d) => d.to)),
+    ...hoverPlace(view.state.doc, Math.min(...found.map((d) => d.from)), Math.max(...found.map((d) => d.to)), pos),
     create: () => {
       const dom = document.createElement('div')
       dom.className = 'lean-messages'
