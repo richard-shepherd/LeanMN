@@ -1,6 +1,6 @@
 import { UnsupportedError } from './parser.ts'
 import type { Names } from './scope.ts'
-import { PREC } from './tree.ts'
+import { PREC, bigOpPrec, type BigOp } from './tree.ts'
 
 /**
  * Converts one line of math, as LaTeX from a MathLive field, to Lean.
@@ -36,6 +36,7 @@ export function matchSpelling(lean: string, source: string): string {
   if (source.includes('>=') && !source.includes('≥')) lean = lean.replaceAll('≥', '>=')
   if (source.includes('<->') && !source.includes('↔')) lean = lean.replaceAll('↔', '<->')
   if (/(?<!<)->/.test(source) && !source.includes('→')) lean = lean.replaceAll('→', '->')
+  for (const kind of ['MOD', 'PMOD']) if (source.includes(`[${kind} `) && !source.includes('[ZMOD ')) lean = lean.replaceAll('[ZMOD ', `[${kind} `)
   return lean
 }
 
@@ -67,6 +68,12 @@ const OPERATORS: Record<string, string> = {
   '\\cup': '∪',
   '∪': '∪',
   '\\setminus': '\\',
+  '\\bmod': '%',
+  '%': '%',
+  '\\sqcup': '⊔',
+  '⊔': '⊔',
+  '\\sqcap': '⊓',
+  '⊓': '⊓',
   '\\backslash': '\\',
   '\\iff': '↔',
   '\\Leftrightarrow': '↔',
@@ -76,7 +83,7 @@ const OPERATORS: Record<string, string> = {
 
 const OPERATOR_PREC: Record<string, number> = {
   '+': PREC.add, '-': PREC.add, '*': PREC.mul, '/': PREC.mul, '∧': PREC.and, '∨': PREC.or, '→': PREC.implies, '↔': PREC.iff,
-  '∘': PREC.compose, '∩': PREC.mul, '∪': PREC.add, '\\': PREC.mul,
+  '∘': PREC.compose, '∩': PREC.mul, '∪': PREC.add, '\\': PREC.mul, '%': PREC.mul, '⊔': PREC.sup, '⊓': PREC.inf,
 }
 
 /** Symbols that are names in their own right. */
@@ -127,6 +134,12 @@ const RELATIONS: Record<string, string> = {
   '⊂': '⊂',
   '\\mid': '∣',
   '∣': '∣',
+  '\\equiv': '≡',
+  '≡': '≡',
+}
+
+const BIG_OPS: Record<string, BigOp> = {
+  '\\sum': '∑', '∑': '∑', '\\prod': '∏', '∏': '∏', '\\bigcup': '⋃', '⋃': '⋃', '\\bigcap': '⋂', '⋂': '⋂',
 }
 
 const LETTERS: Record<string, string> = {
@@ -159,6 +172,14 @@ interface NamePart {
 /** Whether a token can carry on a name that's already started. */
 const isNameStart = (token = '') =>
   NAME_COMMANDS.has(token) || /^[\p{L}]$/u.test(token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token)
+
+/** `s^{\\complement}`, which is `sᶜ`, or `s^{\\complement\\complement}`. */
+const isComplement = (power: string[]) => {
+  const parts = power.filter((t) => t.trim() !== '')
+  return parts.length > 0 && parts.every((t) => t === '\\complement' || t === '∁')
+}
+
+const complementText = (power: string[]) => 'ᶜ'.repeat(power.filter((t) => t.trim() !== '').length)
 
 const bracketed = ({ text, prec }: Lean, minPrec: number) => (prec < minPrec ? `(${text})` : text)
 
@@ -231,7 +252,14 @@ class Line {
       this.separated[this.separated.length - 1] = true
       this.operator('|')
     } else if (token in DELIMITERS) this.delimiter(DELIMITERS[token]!)
-    else if (token === '\\sum' || token === '\\prod' || token === '∑' || token === '∏') this.bigOp(token === '\\sum' || token === '∑' ? '∑' : '∏')
+    else if (token in BIG_OPS) this.bigOp(BIG_OPS[token]!)
+    else if (token === '\\pmod') {
+      // `a ≡ b [ZMOD n]`. matchSpelling makes it MOD or PMOD if the source had that.
+      this.text = `${this.text.trimEnd()} [ZMOD ${this.box().text}]`
+      this.last = 'operand'
+      this.space = false
+      this.callable = 'no'
+    }
     // `(f x).symm`.
     else if (token === '.' && this.last === 'operand' && /[)}|‖]$/.test(this.text) && isNameStart(this.peek())) this.field()
     else if (token in SYMBOL_NAMES) this.operand({ text: SYMBOL_NAMES[token]!, prec: PREC.atom })
@@ -453,7 +481,7 @@ class Line {
   }
 
   /** `\\sum_{i \\in s}`, whose subscript is read as the binders of `∑ i ∈ s,`. */
-  private bigOp(symbol: string) {
+  private bigOp(symbol: BigOp) {
     if (this.last === 'operand' && this.text) this.operator('*')
     this.skipSpaces()
     if (this.peek() === '\\limits' || this.peek() === '\\nolimits') this.pos++
@@ -464,7 +492,7 @@ class Line {
     if (this.power()) throw new UnsupportedError(`no Lean version of '${symbol}' with limits above and below`)
     this.pos = next
     this.tokens.splice(this.pos, 0, ...binders, ',')
-    this.prefix(`${symbol} `, PREC.bigOp)
+    this.prefix(`${symbol} `, bigOpPrec(symbol))
     this.quantifiers.push({ depth: this.open.length, isBound: false })
   }
 
@@ -474,8 +502,8 @@ class Line {
     this.text += `.${text}`
     this.callable = 'with a space'
     if (!power) return
-    this.text += ` ^ ${this.exponentText(power)}`
-    this.lower(PREC.pow)
+    this.text += this.powerText(power)
+    if (!isComplement(power)) this.lower(PREC.pow)
     this.callable = 'no'
   }
 
@@ -512,7 +540,9 @@ class Line {
     const power = this.power()
     if (!power) return
     // For a function's argument, this is the power of the whole application, as in Lean.
-    this.text += ` ^ ${this.exponentText(power)}`
+    this.text += this.powerText(power)
+    // `f {x}ᶜ y`: a complement is still an argument.
+    if (isComplement(power)) return
     this.lower(PREC.pow)
     this.callable = 'no'
   }
@@ -529,8 +559,11 @@ class Line {
 
   private exponentText = (tokens: string[]) => bracketed(this.convertBox(tokens), PREC.pow)
 
-  private raise = (base: Lean, power: string[]): Lean => ({
-    text: `${bracketed(base, PREC.pow + 1)} ^ ${this.exponentText(power)}`,
-    prec: PREC.pow,
-  })
+  /** ` ^ 2`, or `ᶜ` for a complement. */
+  private powerText = (power: string[]) => (isComplement(power) ? complementText(power) : ` ^ ${this.exponentText(power)}`)
+
+  private raise = (base: Lean, power: string[]): Lean =>
+    isComplement(power)
+      ? { text: `${bracketed(base, PREC.atom)}${complementText(power)}`, prec: PREC.atom }
+      : { text: `${bracketed(base, PREC.pow + 1)} ^ ${this.exponentText(power)}`, prec: PREC.pow }
 }

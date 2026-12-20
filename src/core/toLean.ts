@@ -1,4 +1,4 @@
-import { PREC, binaryPrec, logicPrec, needsBrackets, type Binder, type Expr } from './tree.ts'
+import { PREC, bigOpPrec, binaryPrec, logicPrec, needsBrackets, type Binder, type Expr } from './tree.ts'
 
 /** Prints a tree as Lean in Mathlib style, adding brackets only where precedence needs them. */
 export function toLean(e: Expr): string {
@@ -38,13 +38,17 @@ export function toLean(e: Expr): string {
     case 'setOf':
       return `{${binderLean(e.binder)} | ${toLean(e.body)}}`
     case 'bigOp':
-      return `${e.op} ${e.binders.map(binderLean).join(' ')}, ${bracketed(e.body, PREC.bigOp, 'last')}`
+      return `${e.op} ${e.binders.map(binderLean).join(' ')}, ${bracketed(e.body, bigOpPrec(e.op), 'last')}`
     case 'binary': {
       const prec = binaryPrec(e.op)
       return infix(bracketed(e.left, prec.left, prec.self), e.op, bracketed(e.right, prec.right, 'last'))
     }
-    case 'relation':
-      return infix(bracketed(e.left, PREC.relation, PREC.relation), e.op, bracketed(e.right, PREC.relation + 1, 'last'))
+    case 'relation': {
+      const text = infix(bracketed(e.left, PREC.relation, PREC.relation), e.op, bracketed(e.right, PREC.relation + 1, 'last'))
+      return e.modulus ? `${text} [${e.modulus.kind} ${toLean(e.modulus.n)}]` : text
+    }
+    case 'compl':
+      return `${bracketed(e.arg, PREC.atom)}ᶜ`
     case 'logic': {
       const prec = logicPrec(e.op)
       return infix(bracketed(e.left, prec.left, prec.self), e.op, bracketed(e.right, prec.right, 'last'))

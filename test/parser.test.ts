@@ -35,6 +35,8 @@ function shape(e: Expr): string {
       return `(${e.items.map(shape).join(', ')})`
     case 'typed':
       return `(${shape(e.body)} : ${shape(e.type)})`
+    case 'compl':
+      return `${shape(e.arg)}ᶜ`
     case 'field':
       return `${shape(e.obj)}.${e.name}`
     case 'set':
@@ -95,6 +97,10 @@ describe('grouping follows Lean', () => {
     ['{n | n ∣ 6} = {x ∈ s | |x| < 1}', '[{{n} | [n ∣ 6]} = {{x ∈ s} | [|x| < 1]}]'],
     ['∑ i ∈ range n, f i + 1 = 2 * ∑ i, f i * 2', '[[[∑{i ∈ [range n]}, [f i]] + 1] = [2 * [∑{i}, [[f i] * 2]]]]'],
     ['∏ (i : ι) (j : κ), f i j = 1', '[[∏{i : ι}{j : κ}, [f i j]] = 1]'],
+    ['a + 1 ≡ b [ZMOD n + 1] ∧ p', '[[[a + 1] ≡ b] ∧ p]'],
+    ['n % 2 = 1', '[[n % 2] = 1]'],
+    ['sᶜ ∪ (t ∩ u)ᶜ = ⋃ i, f i ∪ g', '[[sᶜ ∪ ([t ∩ u])ᶜ] = [⋃{i}, [[f i] ∪ g]]]'],
+    ['a ⊔ b ⊓ c = a', '[[a ⊔ [b ⊓ c]] = a]'],
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
@@ -181,6 +187,8 @@ test.each([
   '√(x + 1) = (a, b)',
   '((n : ℤ) : ℝ) ≤ x',
   '(∑ i, f i) * 2 = ∑ i, f i + 1',
+  'a ≡ b [ZMOD n] ∧ c ≡ d [MOD 2]',
+  '(⋃ i, f i) ∩ s = ⋂ i ∈ t, g i',
   '{x : ℤ | ∃ k, x = 2 * k} = {(a, b)}',
 ])('toLean gives back %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
 
@@ -212,6 +220,11 @@ describe('toLatex', () => {
     ['(S.comap f).map f', '\\left(\\mathrm{S.comap}\\,f\\right).\\mathrm{map}\\,f'],
     ['{a, b} ⊆ {x : ℤ | Odd x}', '\\left\\{a, b\\right\\} \\subseteq \\left\\{x : ℤ \\mid \\mathrm{Odd}\\,x\\right\\}'],
     ['∑ i ∈ s, f i + 1', '\\sum_{i \\in s} f\\,i + 1'],
+    ['x ^ 2 ≡ 1 [ZMOD 3]', 'x^{2} \\equiv 1 \\pmod{3}'],
+    ['n % 2 = 1', 'n \\bmod 2 = 1'],
+    ['sᶜ ⊆ (t ∪ u)ᶜ', 's^{\\complement} \\subseteq \\left(t \\cup u\\right)^{\\complement}'],
+    ['aᶜᶜ = a', 'a^{\\complement\\complement} = a'],
+    ['⋃ i, f i = a ⊔ b ⊓ c', '\\bigcup_{i} f\\,i = a \\sqcup b \\sqcap c'],
     ['2 * ∏ i, (f i + 1)', '2 \\prod_{i} \\left(f\\,i + 1\\right)'],
     ['(x : ℝ≥0) = (y : ℝ≥0∞)', '\\left(x : ℝ_{\\ge 0}\\right) = \\left(y : ℝ_{\\ge 0}^{\\infty}\\right)'],
     ['x ∈ s ∧ a ∣ b', 'x \\in s \\land a \\mid b'],

@@ -3,10 +3,15 @@
  * `paren` nodes so that they survive a round trip.
  */
 
-/** `∘` is composition, and `∩`, `∪` and `\\` are for sets. */
-export type BinaryOp = '+' | '-' | '*' | '/' | '^' | '∘' | '∩' | '∪' | '\\'
+/** `∘` is composition, `∩`, `∪` and `\\` are for sets, and `⊔` and `⊓` are a lattice's. */
+export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '^' | '∘' | '∩' | '∪' | '\\' | '⊔' | '⊓'
 /** Relations keep the spelling used in the source, so `<=` is not rewritten as `≤`. */
-export type RelationOp = '=' | '≠' | '<' | '>' | '≤' | '≥' | '<=' | '>=' | '∈' | '∉' | '⊆' | '⊂' | '∣'
+export type RelationOp = '=' | '≠' | '<' | '>' | '≤' | '≥' | '<=' | '>=' | '∈' | '∉' | '⊆' | '⊂' | '∣' | '≡'
+
+/** `a ≡ b [ZMOD n]`: for integers, natural numbers, or anything with a `+` (PMOD). */
+export type ModKind = 'ZMOD' | 'MOD' | 'PMOD'
+
+export type BigOp = '∑' | '∏' | '⋃' | '⋂'
 
 /** As with relations, `->` and `<->` keep their ASCII spelling. */
 export type LogicOp = '∧' | '∨' | '→' | '->' | '↔' | '<->'
@@ -44,7 +49,8 @@ export type Expr = Span &
     | { kind: 'paren'; body: Expr }
     | { kind: 'neg'; arg: Expr }
     | { kind: 'binary'; op: BinaryOp; left: Expr; right: Expr }
-    | { kind: 'relation'; op: RelationOp; left: Expr; right: Expr }
+    /** Only `≡` has a `modulus`, which it must have. */
+    | { kind: 'relation'; op: RelationOp; left: Expr; right: Expr; modulus?: { kind: ModKind; n: Expr } }
     | { kind: 'logic'; op: LogicOp; left: Expr; right: Expr }
     | { kind: 'app'; fn: Expr; args: Expr[] }
     | { kind: 'not'; arg: Expr }
@@ -62,20 +68,25 @@ export type Expr = Span &
     /** `{x : ℤ | p x}` or `{x ∈ s | p x}`. */
     | { kind: 'setOf'; binder: Binder; body: Expr }
     /** `∑ i ∈ s, f i`. The body runs on as far as `*`, but not `+`. */
-    | { kind: 'bigOp'; op: '∑' | '∏'; binders: Binder[]; body: Expr }
+    | { kind: 'bigOp'; op: BigOp; binders: Binder[]; body: Expr }
+    /** `sᶜ`. */
+    | { kind: 'compl'; arg: Expr }
     /** `∀ x > 0, body`. The body runs on as far as it can, to the end or a closing bracket. */
     | { kind: 'quantifier'; op: QuantifierOp; binders: Binder[]; body: Expr }
   )
 
 /** Lean's precedences. A left-grouping operator needs its right operand one level higher. */
-export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, add: 65, bigOp: 67, mul: 70, neg: 75, pow: 75, compose: 90, sqrt: 100, app: 1022, atom: 1024 } as const
+export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, neg: 75, pow: 75, compose: 90, sqrt: 100, app: 1022, atom: 1024 } as const
 
 export function binaryPrec(op: BinaryOp): { self: number; left: number; right: number } {
   if (op === '^') return { self: PREC.pow, left: PREC.pow + 1, right: PREC.pow }
   if (op === '∘') return { self: PREC.compose, left: PREC.compose + 1, right: PREC.compose }
-  const self = op === '+' || op === '-' || op === '∪' ? PREC.add : PREC.mul
+  const self = op === '+' || op === '-' || op === '∪' ? PREC.add : op === '⊔' ? PREC.sup : op === '⊓' ? PREC.inf : PREC.mul
   return { self, left: self, right: self + 1 }
 }
+
+/** The level of a big operator's body: `∑ i, f i * 2` takes in the `* 2`, and `⋃ i, s i ∪ t` the `∪ t`. */
+export const bigOpPrec = (op: BigOp): number => (op === '∑' || op === '∏' ? PREC.bigOp : PREC.union)
 
 /**
  * The precedence of a logic operator, and those its operands need. `↔` doesn't group either way,
@@ -101,8 +112,10 @@ export function precOf(e: Expr): number {
     case 'set':
     case 'setOf':
       return PREC.atom
+    case 'compl':
+      return PREC.atom
     case 'bigOp':
-      return PREC.bigOp
+      return bigOpPrec(e.op)
     case 'sqrt':
       return PREC.sqrt
     case 'app':
@@ -137,7 +150,7 @@ export function openLevel(e: Expr): number {
     case 'not':
       return Math.min(PREC.not, bare(e.arg, PREC.not))
     case 'bigOp':
-      return Math.min(PREC.bigOp, bare(e.body, PREC.bigOp))
+      return Math.min(bigOpPrec(e.op), bare(e.body, bigOpPrec(e.op)))
     case 'neg':
       return Math.min(PREC.neg, bare(e.arg, PREC.neg))
     case 'sqrt':
@@ -145,7 +158,7 @@ export function openLevel(e: Expr): number {
     case 'binary':
       return bare(e.right, binaryPrec(e.op).right)
     case 'relation':
-      return bare(e.right, PREC.relation + 1)
+      return e.modulus ? Infinity : bare(e.right, PREC.relation + 1)
     case 'logic':
       return bare(e.right, logicPrec(e.op).right)
     default:

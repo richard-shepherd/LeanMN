@@ -2,12 +2,14 @@ import { tokenize, type Token } from './lexer.ts'
 import {
   BINDER_PREDICATES,
   PREC,
+  bigOpPrec,
   binaryPrec,
   logicPrec,
   type BinaryOp,
   type Binder,
   type Expr,
   type LogicOp,
+  type ModKind,
   type QuantifierOp,
   type RelationOp,
 } from './tree.ts'
@@ -22,8 +24,9 @@ export const KEYWORDS = new Set(
    termination_by try unless using where with`.split(/\s+/),
 )
 
-const RELATIONS = new Set<string>(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣'] satisfies RelationOp[])
-const BINARY = new Set<string>(['+', '-', '*', '/', '^', '∘', '∩', '∪', '\\'] satisfies BinaryOp[])
+const RELATIONS = new Set<string>(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣', '≡'] satisfies RelationOp[])
+const MOD_KINDS = new Set<string>(['ZMOD', 'MOD', 'PMOD'] satisfies ModKind[])
+const BINARY = new Set<string>(['+', '-', '*', '/', '%', '^', '∘', '∩', '∪', '\\', '⊔', '⊓'] satisfies BinaryOp[])
 /** Symbols that are names in their own right. */
 export const SYMBOL_NAMES = new Set(['∞', '⊤', '⊥', '∅'])
 const LOGIC = new Set<string>(['∧', '∨', '→', '->', '↔', '<->'] satisfies LogicOp[])
@@ -61,7 +64,14 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
    * A number, name, `_`, bracketed expression, `|x|` or `√x`; null if the next token doesn't start one.
    * A function's argument can't be `|x|`, as the `|` could as well be closing one, nor `√x`, as in Lean.
    */
+  /** An atom, with any `ᶜ` written straight after it. */
   function atom(isArgument = false): Expr | null {
+    let e = plainAtom(isArgument)
+    while (e && isSym('ᶜ') && tokens[pos]!.start === e.end) e = { kind: 'compl', arg: e, start: e.start, end: tokens[pos++]!.end }
+    return e
+  }
+
+  function plainAtom(isArgument: boolean): Expr | null {
     const t = tokens[pos]
     if (!t) return null
     const { start, end, text } = t
@@ -92,13 +102,13 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       const arg = arithmetic(PREC.sqrt)
       return { kind: 'sqrt', arg, start, end: arg.end }
     }
-    if (text === '∑' || text === '∏') {
+    if (text === '∑' || text === '∏' || text === '⋃' || text === '⋂') {
       pos++
       const binders = binderList()
       if (!isSym(',')) fail()
       pos++
       // `∑ i, f i + 1` is `(∑ i, f i) + 1`.
-      const body = arithmetic(PREC.bigOp)
+      const body = arithmetic(bigOpPrec(text))
       return { kind: 'bigOp', op: text, binders, body, start, end: body.end }
     }
     return null
@@ -213,6 +223,15 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       const op = tokens[pos++]!.text as RelationOp
       const right = arithmetic(0)
       left = { kind: 'relation', op, left, right, start: left.start, end: right.end }
+      if (op === '≡') {
+        // `a ≡ b [ZMOD n]`.
+        if (!isSym('[') || tokens[pos + 1]?.kind !== 'ident' || !MOD_KINDS.has(tokens[pos + 1]!.text)) fail()
+        const kind = tokens[pos + 1]!.text as ModKind
+        pos += 2
+        const n = logic(0)
+        if (!isSym(']')) fail()
+        left = { ...left, modulus: { kind, n }, end: tokens[pos++]!.end }
+      }
     }
     return left
   }

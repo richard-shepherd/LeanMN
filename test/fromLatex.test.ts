@@ -149,11 +149,24 @@ describe('logic, quantifiers and sets', () => {
     ['\\left\\{a, b\\right\\}\\subseteq\\left\\{x : ℤ\\mid\\mathrm{Odd}\\,x\\right\\}', '{a, b} ⊆ {x : ℤ | Odd x}'],
     ['\\left\\{n\\mid n\\mid 6\\right\\}', '{n | n ∣ 6}'],
     ['\\sum_{i\\in s}f\\,i+1', '∑ i ∈ s, f i + 1'],
+    ['x^2\\equiv 1\\pmod{3}', 'x ^ 2 ≡ 1 [ZMOD 3]'],
+    ['-5\\equiv 1\\pmod{n+1}\\land p', '-5 ≡ 1 [ZMOD n + 1] ∧ p'],
+    ['n\\bmod 2=1', 'n % 2 = 1'],
+    ['a^{\\complement\\complement}=a', 'aᶜᶜ = a'],
+    ['f\\,\\left\\{x\\right\\}^{\\complement}\\,x', 'f {x}ᶜ x'],
+    ['s^{\\complement}\\subseteq\\left(t\\cup u\\right)^{\\complement}', 'sᶜ ⊆ (t ∪ u)ᶜ'],
+    ['\\bigcup_{i}f\\,i=a\\sqcup b\\sqcap c', '⋃ i, f i = a ⊔ b ⊓ c'],
     ['2\\prod_{i}\\left(f\\,i+1\\right)', '2 * ∏ i, (f i + 1)'],
     ['\\sum_{\\left(i : ι\\right)\\,\\left(j : κ\\right)}f\\,i\\,j', '∑ (i : ι) (j : κ), f i j'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
   test.each(['a, b', 'a\\neg b', '\\sum_{i=0}^{n}i', '\\sum i'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
+
+  test('keeps MOD and PMOD', () => {
+    expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [MOD n]')).toBe('a ≡ b [MOD n]')
+    expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [PMOD n]')).toBe('a ≡ b [PMOD n]')
+    expect(matchSpelling('a ≡ b [ZMOD n]', 'a = c')).toBe('a ≡ b [ZMOD n]')
+  })
 
   test('keeps the spelling of -> and <->', () => {
     expect(matchSpelling('p → q ↔ r', 'p -> q <-> r')).toBe('p -> q <-> r')

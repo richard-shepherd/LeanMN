@@ -1,4 +1,4 @@
-import { PREC, binaryPrec, isStatement, logicPrec, needsBrackets, precOf, type Binder, type Expr, type LogicOp, type RelationOp } from './tree.ts'
+import { PREC, bigOpPrec, binaryPrec, isStatement, logicPrec, needsBrackets, precOf, type Binder, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -14,6 +14,7 @@ const RELATION_LATEX: Record<RelationOp, string> = {
   '⊆': '\\subseteq',
   '⊂': '\\subset',
   '∣': '\\mid',
+  '≡': '\\equiv',
 }
 
 /** `→` between statements is drawn as ⟹, but between types, as in `ℕ → ℕ`, as →. */
@@ -26,9 +27,11 @@ const LOGIC_LATEX: Record<LogicOp, string> = {
   '<->': '\\iff',
 }
 
-const BINARY_LATEX: Record<string, string> = { '∘': '\\circ', '∩': '\\cap', '∪': '\\cup', '\\': '\\setminus' }
+const BINARY_LATEX: Record<string, string> = { '%': '\\bmod', '⊔': '\\sqcup', '⊓': '\\sqcap', '∘': '\\circ', '∩': '\\cap', '∪': '\\cup', '\\': '\\setminus' }
 
 const SYMBOL_LATEX: Record<string, string> = { '∞': '\\infty', '⊤': '\\top', '⊥': '\\bot', '∅': '\\emptyset' }
+
+const BIG_OP_LATEX = { '∑': '\\sum', '∏': '\\prod', '⋃': '\\bigcup', '⋂': '\\bigcap' }
 
 const QUANTIFIER_LATEX = { '∀': '\\forall', '∃': '\\exists', '∃!': '\\exists!' }
 
@@ -91,12 +94,22 @@ class Renderer {
       case 'bigOp': {
         const binders = e.binders.map(binderLatex).join('\\,')
         const last = e.binders.at(-1)!
-        const body = this.bracketed(e.body, PREC.bigOp, 'last')
-        return `${e.op === '∑' ? '\\sum' : '\\prod'}_{${binders}} ${this.breaks(last.end, e.body.start)}${body}`
+        const body = this.bracketed(e.body, bigOpPrec(e.op), 'last')
+        return `${BIG_OP_LATEX[e.op]}_{${binders}} ${this.breaks(last.end, e.body.start)}${body}`
       }
       case 'relation':
         // A relation on the left without brackets is a chain, as in a = b = c.
-        return this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1, PREC.relation)
+        return (
+          this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1, PREC.relation) +
+          (e.modulus ? ` \\pmod{${toLatex(e.modulus.n)}}` : '')
+        )
+      case 'compl': {
+        // `aᶜᶜ` has one superscript.
+        let arg = e.arg
+        let marks = '\\complement'
+        for (; arg.kind === 'compl'; arg = arg.arg) marks += '\\complement'
+        return `${this.bracketed(arg, PREC.atom)}^{${marks}}`
+      }
       case 'logic': {
         const prec = logicPrec(e.op)
         const symbol = (e.op === '→' || e.op === '->') && !isStatement(e) ? '\\to' : LOGIC_LATEX[e.op]
