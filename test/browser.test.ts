@@ -731,3 +731,19 @@ test('line numbers can be turned off, made relative to the cursor, and sized and
   await press('ArrowDown')
   await vi.waitFor(async () => expect((await numbers()).slice(1, 5)).toEqual(['3', '2', '1', '4']))
 })
+
+test('the editor gets the keyboard back if it loses it to nothing, and says so', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  // Not just after a click, which would be why.
+  await page.waitForTimeout(600)
+  await page.keyboard.press('End')
+  // As when the element with the focus gives it up, leaving it nowhere.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content'))
+  expect(await page.evaluate(() => testHost.logged())).toEqual([
+    expect.stringMatching(/^The editor lost the keyboard from div\.cm-content.*, \d+ ms after the key End\. It was given back to div\.cm-content/),
+  ])
+  await page.keyboard.type('!')
+  await expect.poll(() => page.evaluate(() => testHost.document())).toBe(START.replace('Mathlib', 'Mathlib!'))
+})

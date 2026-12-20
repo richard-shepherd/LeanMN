@@ -529,18 +529,41 @@ test('Ctrl+Shift+Enter in the page toggles our infoview', async () => {
   await documentIs(START)
 })
 
-test('reopening as text and with our editor', async () => {
+test('reopening as text and with our editor, which keeps unsaved changes, and puts the cursor and the top line back as they were', async () => {
   const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
+  const long = START + Array.from({ length: 80 }, (_, i) => `-- Line ${i + 4}\n`).join('')
+  await setDocument(long)
+  const at = { line: 60, character: 4 }
+  api.select(uri, { start: at, end: at })
+  await waitFor('the cursor on line 61', () => api.selection(uri), (s) => isSame(s, { start: at, end: at }))
+  /** The first line that's wholly in the window. */
+  const topLine = async () =>
+    (await editor()).locator('.cm-scroller').evaluate((scroller) => {
+      const top = scroller.getBoundingClientRect().top
+      return [...scroller.querySelectorAll('.cm-line')].find((line) => line.getBoundingClientRect().top >= top - 1)?.textContent
+    })
+  const top = await topLine()
+  assert.notEqual(top, '-- A comment')
+  // The line at the top is reported once scrolling has stopped.
+  await pause(500)
   // The infoview's tab group would otherwise become the active one.
   await vscode.commands.executeCommand('leanMN.toggleInfoview')
   await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
   await vscode.commands.executeCommand('leanMN.reopenAsText')
   await waitFor('a text editor', kind, (input) => input instanceof vscode.TabInputText)
+  // The unsaved changes are kept.
+  assert.equal(documentText(), long)
   await vscode.commands.executeCommand('leanMN.reopenWithLeanMN')
   await waitFor('our editor', kind, (input) => input instanceof vscode.TabInputCustom)
   const tabs = allTabs()
   assert.equal(tabs.length, 1, `Only one tab: ${tabs.map((tab) => tab.label).join(', ')}`)
   await editor()
+  await waitFor('the page to show the unsaved text', () => api.shown(uri), (shown) => shown === long)
+  await waitFor('the cursor back on line 61', () => api.selection(uri), (s) => isSame(s, { start: at, end: at }))
+  await waitFor(`${top} at the top again`, topLine, (line) => line === top)
+  // And the page has the keyboard.
+  await type('x')
+  await documentIs(long.replace('-- Line 61', '-- Lxine 61'))
 })
 
 test('F12 goes to a definition in the same file in the page, and to one elsewhere in another LeanMN tab; Alt+← comes back', async () => {

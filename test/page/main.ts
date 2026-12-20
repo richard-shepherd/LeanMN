@@ -23,6 +23,8 @@ export interface TestHost {
   asked(): string[]
   /** How the line numbers look, as from the settings. */
   setLineNumbers(look: LineNumbersLook): void
+  /** What the page has logged. */
+  logged(): string[]
 }
 
 declare global {
@@ -35,6 +37,7 @@ let page: Page
 let opened: { file: PageFile; sync: DocumentSync; document: { version: number; text: string } } | undefined
 let edits = 0
 const asked: string[] = []
+const logged: string[] = []
 
 /** The name at `pos` in `text`, if any. */
 function nameAt(text: string, pos: number): string | undefined {
@@ -67,6 +70,7 @@ const host: EditorHost = {
     return null
   },
   navigate: (direction) => void asked.push(direction),
+  log: (message) => void logged.push(message),
 }
 
 window.testHost = {
@@ -103,6 +107,7 @@ window.testHost = {
     opened.sync.received(opened.document.version, text)
   },
   setLineNumbers: (look) => page.setLineNumbers(look),
+  logged: () => logged,
 }
 
 startPage(host)

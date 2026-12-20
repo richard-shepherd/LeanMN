@@ -31,6 +31,10 @@ export type FromPage =
   | { type: 'definition'; id: number; position: LinePosition }
   /** Go Back or Go Forward in VS Code's history, as the page has none of its own left. */
   | { type: 'navigate'; direction: 'back' | 'forward' }
+  /** The window has been scrolled: `top` is the line (from 0) at its top. */
+  | { type: 'scrolled'; top: number }
+  /** Something went wrong in the page but was dealt with, for LeanMN's output. */
+  | { type: 'log'; message: string }
 
 /** From the extension. */
 export type ToPage =
@@ -66,5 +70,7 @@ export type ToPage =
    * the window if it isn't in view, as for a definition.
    */
   | { type: 'select'; from: LinePosition; to: LinePosition; isCentred?: boolean }
+  /** Put the cursor back where it was when the file was last left, with the line `top` (from 0) at the top of the window. */
+  | { type: 'restore'; from: LinePosition; to: LinePosition; top: number }
   /** Run one of the page's own commands, whose key is bound in VS Code. */
   | { type: 'run'; command: PageCommand }

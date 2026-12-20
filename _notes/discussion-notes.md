@@ -6,17 +6,27 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Session 28 (2026-12-20): his notes from the book**, to deal with before autocompletion, in this order
-  (agreed order pending his OK):
-  1. **The editor loses the focus while typing** (e.g. Enter after `right`, or a new line after `by` then
-     Backspace, with the infoview shown or hidden). Once, the arrow keys then moved through VS Code's File menu.
-     Worst one: find how to reproduce it first.
-  2. **The focus isn't given back** on coming back to VS Code from another window (e.g. Chrome): he has to click.
-  3. **Reopen as Text, then with LeanMN, puts the cursor at the top.** VS Code's text editor keeps its own place.
+- **Session 28 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order:
+  1–3, **built, awaiting his try** (one version):
+  1. **The editor lost the keyboard while typing** (e.g. Enter after `right`, a new line after `by` then Backspace,
+     with the infoview shown or hidden); once the arrow keys then moved through VS Code's File menu. **Not
+     reproduced** (a probe with real Lean typing his cases kept the focus). Now `src/editor/focus.ts`: if the
+     editor's keyboard goes nowhere while the page has the window's focus, and not just after a click, it's given
+     back, and LeanMN's output says from what and after which key. If the page loses the window's focus just after
+     a key, that's logged too, with whether VS Code's window has the focus and the active tab. **Ask him for any
+     such lines in the LeanMN output** if it happens again: they should show the cause.
+  2. **The keyboard goes back to the editor on coming back to VS Code** from another window, if it had it (same
+     file). Not testable in the VS Code tests (needs a real window switch): he checks it.
+  3. **Reopen as Text and back puts the cursor and the line at the top back**, kept per file in the workspace's
+     storage (`leanMN.place:<uri>`), as VS Code keeps its text editors'. **Found and fixed on the way:** Reopen as
+     Text and back threw away unsaved changes (closing the old tab reverted the document); it now uses VS Code's
+     own internal `reopenActiveEditorWith`.
   4. **The hover covers the cursor** (e.g. moving into a doc comment with the mouse): the tooltip sits below the
      mouse. VS Code's goes above and to the right, or below and right if there's no room, never over the point.
-  5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example`; Reopen as Text
-     and back fixed it. Not reproduced yet: suspect marks not mapped through edits, or a stale set from Lean.
+  5. **✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
+     shows it on `calc` rather than the `example` line); Reopen as Text and back fixed it. He couldn't reproduce it.
+     Feedback positions are moved through edits by diffing Lean's text against the page's (`changesFrom` in
+     `feedbackRanges.ts`): a suspect for an insertion of lines like those around it.
   - Answered: LeanMN has no autosave of its own (it's a custom *text* editor, so VS Code's `files.autoSave` applies).
 - **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
   - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
@@ -79,7 +89,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
-- **Tests:** 465 unit tests and browser tests on a minimal test page (`npm test`), 30 in a real VS Code
+- **Tests:** 466 unit tests and browser tests on a minimal test page (`npm test`), 30 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions
@@ -195,6 +205,12 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Settings** (from session 27): read in the extension (`vscode/src/lineNumbers.ts` is the pattern), sent to the
   page as a message on `ready` and on `onDidChangeConfiguration`, and applied while it's open (a `Compartment` for
   extensions, a `<style>` element of CSS variables for looks).
+- **Focus** (session 28, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left nowhere in
+  the page, and on the window's focus coming back; logged to LeanMN's output (`log` message) when it's lost. A click
+  within 500 ms is taken as the reason, and left alone.
+- **Reopening** uses VS Code's internal command `reopenActiveEditorWith` (what its Reopen Editor With runs), as there
+  is no API for it: opening the other editor and closing ours reverted unsaved changes. Check it after VS Code updates
+  (the VS Code test covers it).
 - **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
   the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
   keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work

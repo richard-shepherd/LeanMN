@@ -9,6 +9,7 @@ import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, setUnsolvedGoals } from './leanFeedback.ts'
 import { find, openFind, openReplace } from './find.ts'
+import { keepFocus } from './focus.ts'
 import { goToDefinition } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
 import { lineNumbers, setLineNumbersStyle, type LineNumbersShown } from './lineNumbers.ts'
@@ -137,6 +138,14 @@ export function startPage(host: EditorHost) {
       selectInText(view, from, to, isCentred)
     },
 
+    restore(file, from, to, top) {
+      if (file !== shown) return
+      selectInText(view, from, to)
+      const { doc } = view.state
+      const line = doc.line(Math.min(top + 1, doc.lines))
+      view.dispatch({ effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 0 }) })
+    },
+
     focus: () => view.focus(),
 
     run(command) {
@@ -172,6 +181,19 @@ export function startPage(host: EditorHost) {
     if (file === shown) view.dispatch({ effects })
     else states.set(file, state.update({ effects }).state)
   }
+
+  // The line at the top of the window, once scrolling has stopped for a moment.
+  let scrollTimer: ReturnType<typeof setTimeout> | undefined
+  view.scrollDOM.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(() => {
+      if (!shown || !host.scrolled) return
+      const block = view.lineBlockAtHeight(view.scrollDOM.getBoundingClientRect().top - view.documentTop)
+      host.scrolled(shown, view.state.doc.lineAt(block.from).number - 1)
+    }, 200)
+  })
+
+  keepFocus(view, (message) => host.log?.(message))
 
   // The math fonts may load after the text is laid out, changing the heights of lines.
   document.fonts.addEventListener('loadingdone', () => view.requestMeasure())

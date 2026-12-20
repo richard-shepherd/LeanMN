@@ -79,7 +79,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const infoview = new Infoview(context, log, errors)
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter)
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter, context.workspaceState)
   let listening: vscode.Disposable[] = []
   const listenToLean = async () => {
     for (const watching of listening.splice(0)) watching.dispose()
@@ -210,9 +210,9 @@ async function reopenWith(viewType: string) {
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab
   const input = tab?.input
   if (!(input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom)) return
-  await vscode.commands.executeCommand('vscode.openWith', input.uri, viewType, tab!.group.viewColumn)
-  // The document stays open in the new editor, so closing the old one loses nothing.
-  if (tab) await vscode.window.tabGroups.close(tab, true)
+  // VS Code's own Reopen Editor With, by the editor's id (an internal command). Opening the new editor and closing
+  // the old one would throw away the document's unsaved changes, which VS Code reverts when its tab is closed.
+  await vscode.commands.executeCommand('reopenActiveEditorWith', viewType)
 }
 
 class LeanMNProvider implements vscode.CustomTextEditorProvider {
@@ -238,6 +238,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly pendingSelections = new Map<string, LspRange>()
   /** Whether the infoview has been opened by itself, which it only does once, as in the Lean extension. */
   private hasOpenedInfoview = false
+  /** Where each file was left (`Place`, by `placeKey`), kept with the workspace, as VS Code keeps its text editors'. */
+  private readonly places: vscode.Memento
 
   constructor(
     extensionUri: vscode.Uri,
@@ -247,6 +249,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     reports: { progress: LeanReports<LeanFileProgress>; messages: LeanReports<LeanDiagnostic> },
     infoview: Infoview,
     starter: LeanStarter,
+    places: vscode.Memento,
   ) {
     this.extensionUri = extensionUri
     this.log = log
@@ -256,6 +259,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.messages = reports.messages
     this.infoview = infoview
     this.starter = starter
+    this.places = places
   }
 
   /**
@@ -433,6 +437,14 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     }
 
     let selection: LspRange = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
+    // Where the file was left, to go back to, and where it's left now, once that's been done.
+    const left = this.places.get<Place>(placeKey(document.uri))
+    let place: Place | undefined
+    const keepPlace = (changed: Partial<Place>) => {
+      if (!place) return
+      place = { ...place, ...changed }
+      void this.places.update(placeKey(document.uri), place)
+    }
     const editor: InfoviewEditor = {
       document,
       panel,
@@ -458,11 +470,14 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           const pending = this.pendingSelections.get(key)
           this.pendingSelections.delete(key)
           if (pending) editor.select(pending, true)
+          else if (left) send({ type: 'restore', from: left.anchor, to: left.head, top: left.top })
+          place = left ?? { anchor: { line: 0, character: 0 }, head: { line: 0, character: 0 }, top: 0 }
           if (panel.active) this.activated(editor)
         } else if (message.type === 'selection') {
           // LSP's range is in the document's order, and the selection's direction is lost, as in VS Code's infoview.
           const [start, end] = isBefore(message.head, message.anchor) ? [message.head, message.anchor] : [message.anchor, message.head]
           selection = { start, end }
+          keepPlace({ anchor: message.anchor, head: message.head })
           this.infoview.cursorMoved(editor)
           const selected = Math.abs(document.offsetAt(toVscode(message.head)) - document.offsetAt(toVscode(message.anchor)))
           this.cursors.set(editor, cursorText(message.head, selected, message.math))
@@ -482,7 +497,16 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
               send({ type: 'definition', id: message.id, range: null })
             },
           )
-        } else if (message.type === 'navigate') this.definitions.navigate(panel, document.uri, message.direction)
+        } else if (message.type === 'scrolled') keepPlace({ top: message.top })
+        else if (message.type === 'log') {
+          // Where VS Code's focus is, once it's settled, for when the page has lost it.
+          setTimeout(() => {
+            const window = vscode.window.state.focused ? 'has' : "doesn't have"
+            const tab = vscode.window.tabGroups.activeTabGroup.activeTab?.label ?? 'none'
+            this.log.appendLine(`${name}: ${message.message} (VS Code's window ${window} the focus; the active tab is ${tab}.)`)
+          }, 100)
+        }
+        else if (message.type === 'navigate') this.definitions.navigate(panel, document.uri, message.direction)
         else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
@@ -537,6 +561,15 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     })
   }
 }
+
+/** Where a file was left in our editor: its cursor or selection, and the line at the top of the window (from 0). */
+interface Place {
+  anchor: LinePosition
+  head: LinePosition
+  top: number
+}
+
+const placeKey = (uri: vscode.Uri) => `leanMN.place:${uri.toString()}`
 
 /**
  * The hover info at `position` from every hover provider for the file, as VS Code's text editor would

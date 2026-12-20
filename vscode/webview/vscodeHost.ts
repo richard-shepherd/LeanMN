@@ -137,6 +137,10 @@ export function vscodeHost(): EditorHost {
       if (!opened) return
       const offsetOf = offsetsIn(page.textOf(opened.file))
       return page.select(opened.file, offsetOf(message.from), offsetOf(message.to), message.isCentred)
+    } else if (message.type === 'restore') {
+      if (!opened) return
+      const offsetOf = offsetsIn(page.textOf(opened.file))
+      return page.restore(opened.file, offsetOf(message.from), offsetOf(message.to), message.top)
     } else if (message.type === 'run') return page.run(message.command)
     passOnFeedback()
     void reportShown()
@@ -168,6 +172,10 @@ export function vscodeHost(): EditorHost {
       return new Promise((resolve) => definitions.set(id, resolve))
     },
     navigate: (direction) => post({ type: 'navigate', direction }),
+    scrolled(file, top) {
+      if (file === opened?.file) post({ type: 'scrolled', top })
+    },
+    log: (message) => post({ type: 'log', message }),
     selectionChanged(file, { anchor, head, math }) {
       if (file !== opened?.file) return
       // Lines are the same in the document, which may only differ in spaces at the ends of lines.

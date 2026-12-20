@@ -96,6 +96,11 @@ export interface Page {
    * `isCentred` puts the selection in the middle of the window if it isn't in view, as for a definition.
    */
   select(file: PageFile, from: number, to: number, isCentred?: boolean): void
+  /**
+   * Puts the cursor back where it was when the file was last left, as `select`, with the line `top` (from 0) at the
+   * top of the window, as it was then.
+   */
+  restore(file: PageFile, from: number, to: number, top: number): void
   /** Gives the page the focus, keeping the cursor where it is. */
   focus(): void
   /** Runs one of the page's own commands, as for its key. */
@@ -126,6 +131,10 @@ export interface EditorHost {
   edited(file: PageFile): void
   /** The cursor or selection has moved in the shown file, or the text around it has changed. */
   selectionChanged?(file: PageFile, selection: Selection): void
+  /** The window has been scrolled in the shown file: `top` is the line (from 0) at its top. */
+  scrolled?(file: PageFile, top: number): void
+  /** Says something that went wrong but was dealt with, for finding out why. */
+  log?(message: string): void
   /** Lean's hover info at `pos` in `textOf` the file, or `null` if it has none. */
   hover?(file: PageFile, pos: number): Promise<HoverInfo | null>
   /**
