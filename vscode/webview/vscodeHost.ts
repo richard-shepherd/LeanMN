@@ -36,6 +36,24 @@ export function vscodeHost(): EditorHost {
       event.stopPropagation()
     }
   })
+  // Alt is held back from VS Code until it's released. VS Code takes Alt pressed and released with no other key
+  // between as moving to its menu bar, and the Alt of Alt+Tab reached it as pressed, and then as released on
+  // coming back to the window, which left the keyboard in the File menu. So Alt goes on only once it has been
+  // pressed and released here on its own: its keydown then, just before its keyup. VS Code's webview passes keys
+  // on from the window, so stopping them at the document leaves the page's own handlers seeing them.
+  let heldAlt: KeyboardEvent | undefined
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Alt' || !event.isTrusted) return void (heldAlt = undefined)
+    heldAlt = event.ctrlKey || event.shiftKey || event.metaKey ? undefined : event
+    event.stopPropagation()
+  })
+  document.addEventListener('keyup', (event) => {
+    if (event.key !== 'Alt') return
+    if (!heldAlt || !document.hasFocus()) event.stopPropagation()
+    else window.dispatchEvent(new KeyboardEvent('keydown', heldAlt))
+    heldAlt = undefined
+  })
+  window.addEventListener('blur', () => (heldAlt = undefined))
   // The infoview's key, caught before the editor and math fields see it. The Lean extension binds the same
   // key to its own infoview, and its binding can win in VS Code, so it's done here, and goes no further.
   document.addEventListener(

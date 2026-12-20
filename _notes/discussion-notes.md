@@ -7,14 +7,15 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Session 28 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order:
-  1–3, **built, awaiting his try** (one version):
-  1. **The editor lost the keyboard while typing** (e.g. Enter after `right`, a new line after `by` then Backspace,
-     with the infoview shown or hidden); once the arrow keys then moved through VS Code's File menu. **Not
-     reproduced** (a probe with real Lean typing his cases kept the focus). Now `src/editor/focus.ts`: if the
-     editor's keyboard goes nowhere while the page has the window's focus, and not just after a click, it's given
-     back, and LeanMN's output says from what and after which key. If the page loses the window's focus just after
-     a key, that's logged too, with whether VS Code's window has the focus and the active tab. **Ask him for any
-     such lines in the LeanMN output** if it happens again: they should show the cause.
+  1–3, **built, awaiting his try** (2 and 3 untried; 2 failed before the Alt fix, likely the same cause):
+  1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
+     (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
+     Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
+     menu bar. Now `vscodeHost.ts` holds Alt back, and passes it on (a stand-in keydown just before the real keyup)
+     only when it was pressed and released on its own in the page, so a lone Alt still reaches the menu bar.
+     Also kept: `src/editor/focus.ts` gives the keyboard back if it's left nowhere in the page (not after a click),
+     and logs to LeanMN's output what had it and the key before; it logs a loss of the window's focus just after
+     a key too. Ask him for any such lines if it happens again.
   2. **The keyboard goes back to the editor on coming back to VS Code** from another window, if it had it (same
      file). Not testable in the VS Code tests (needs a real window switch): he checks it.
   3. **Reopen as Text and back puts the cursor and the line at the top back**, kept per file in the workspace's
@@ -208,6 +209,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Focus** (session 28, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left nowhere in
   the page, and on the window's focus coming back; logged to LeanMN's output (`log` message) when it's lost. A click
   within 500 ms is taken as the reason, and left alone.
+- **Keys and VS Code:** VS Code's webview passes each key on to VS Code from the page's window (`did-keydown` /
+  `did-keyup`), so stopping a key at the document keeps it from VS Code while the page's own handlers still see it.
+  Alt is held back in this way (see session 28 above).
 - **Reopening** uses VS Code's internal command `reopenActiveEditorWith` (what its Reopen Editor With runs), as there
   is no API for it: opening the other editor and closing ours reverted unsaved changes. Check it after VS Code updates
   (the VS Code test covers it).

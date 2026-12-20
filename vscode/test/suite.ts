@@ -529,6 +529,27 @@ test('Ctrl+Shift+Enter in the page toggles our infoview', async () => {
   await documentIs(START)
 })
 
+test("Alt on its own moves to VS Code's menu bar, but not the Alt of Alt+Tab, once back in the window", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  const isInMenuBar = () => workbench.evaluate(() => document.activeElement?.closest('.menubar') !== null && document.activeElement?.closest('.menubar') !== undefined)
+  await frame.locator('.cm-line').first().click()
+  await press('End')
+  await press('Alt')
+  await waitFor('the menu bar to have the keyboard', isInMenuBar, (is) => is)
+  await press('Escape')
+  await frame.locator('.cm-line').first().click()
+  await press('End')
+  // Alt+Tab: Alt goes down in the page, the window loses the focus, and Alt comes up on coming back.
+  await workbench.keyboard.down('Alt')
+  await frame.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await workbench.keyboard.up('Alt')
+  await pause(500)
+  assert.equal(await isInMenuBar(), false)
+  await type('!')
+  await documentIs(START.replace('comment', 'comment!'))
+})
+
 test('reopening as text and with our editor, which keeps unsaved changes, and puts the cursor and the top line back as they were', async () => {
   const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
   const long = START + Array.from({ length: 80 }, (_, i) => `-- Line ${i + 4}\n`).join('')
