@@ -111,7 +111,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   4. **Quick fixes** (Ctrl+. / code actions, which include "Try this").
   - Then, if wanted: highlighting the name under the cursor, Shift+F12 references, F2 rename, Alt+F12 peek, Lean's
     own commands such as Restart File. Lower: Outline, breadcrumbs, Ctrl+Shift+O. Multiple cursors (Ctrl+D,
-    Alt+click) are a small add-on.
+    Alt+click) are a small add-on; **he has Ctrl+D as Copy Line Down**, so ask which key he wants for it.
 - **Then E4:** settings, polish, packaging. Summarise it and get the user's OK first. Noted for it: settings for how
   the math looks (now fixed in `style.css`: `--math-size`, `--math-thickness`), colours, math in comments, the live
   preview, the infoview's key as a setting (`vscode/src/keys.ts`), and checking the key bindings again with the
