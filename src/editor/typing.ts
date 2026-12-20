@@ -80,7 +80,14 @@ const isEmpty = (item: string | undefined) => item === undefined || item.include
  * `names` is only called if it's needed.
  */
 export function handleTyping(field: MathfieldElement, event: KeyboardEvent, names: () => Names): boolean {
-  // While a \command is being typed, MathLive deals with everything.
+  // While a \command is being typed, Tab takes the option chosen in the popup, as Enter does.
+  // MathLive's own Tab only fills in the rest of its name, leaving the command still being typed.
+  const isPlainTab = event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
+  if (field.mode === 'latex' && isPlainTab) {
+    field.executeCommand(['complete', 'accept-all'])
+    return true
+  }
+  // Otherwise, while a \command is being typed, MathLive deals with everything.
   if (field.mode !== 'math' || event.ctrlKey && !event.altKey || event.metaKey || event.isComposing) return false
   const { key } = event
   if (key === 'Tab' && !event.shiftKey) {

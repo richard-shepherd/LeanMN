@@ -173,6 +173,18 @@ test('math can be entered anywhere', { timeout: 30_000 }, async () => {
   await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2 + 1)]\n')
 })
 
+test('Tab takes the option chosen in the popup of a \\command, as Enter does', { timeout: 30_000 }, async () => {
+  await open('example {s t : Set ℕ} : s = t := by\n  sorry')
+  await goToEnd()
+  await type('\nhave : ')
+  await press('Control+m')
+  await type('s \\subsete')
+  await press('Tab')
+  await type('t')
+  await press('Enter')
+  await fileIs('example {s t : Set ℕ} : s = t := by\n  sorry\n  have : s ⊆ t\n')
+})
+
 test('looking without changing anything never edits', { timeout: 30_000 }, async () => {
   // Untidy, with a space at the end of a line, which an edit would remove.
   const untidy = START.replace('by\n  calc', 'by \n  calc')
