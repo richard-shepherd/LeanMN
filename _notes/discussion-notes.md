@@ -6,7 +6,12 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
+- **Last session: 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
+  typed (MathLive's) took its option only with Enter. **Tab now does the same** (`handleTyping` in `typing.ts`;
+  MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). His try awaited.
+  Offered, not done: the popup could list Lean's abbreviations (as in the text) rather than MathLive's LaTeX names.
+  Not wanted: Space taking the option (`\or` is a prefix of `\oplus`).
+- **Session 30 (2026-12-20): his notes from the book**, dealt with before autocompletion, in this agreed order.
   1 to 4 are done and confirmed by him. 6 came in session 30 and was done first, at his request.
   **At the end of session 30 he paused enhancements:** he's going on through the book with LeanMN, noting anything
   he spots (item 6 in use, the ✓✓ marks if they show up again). The next session starts from his notes.
@@ -63,11 +68,6 @@ building each step. `playground-plan.md` is history, apart from the parts its he
        (g) Older, ~1% of drawn Mathlib lines convert back differently when edited: `f x ^ 2` comes back as
        `(f x) ^ 2` (drawn with brackets); names the scope takes for numbers get a `*` (`ringExpChar R`); `s / ⋃ i, t i`
        gets brackets. Unedited lines are never changed.
-- **Session 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
-  typed (MathLive's) took its option only with Enter. **Tab now does the same** (`handleTyping` in `typing.ts`;
-  MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). His try awaited.
-  Offered, not done: the popup could list Lean's abbreviations (as in the text) rather than MathLive's LaTeX names.
-  Not wanted: Space taking the option (`\or` is a prefix of `\oplus`).
   - Answered: LeanMN has no autosave of its own (it's a custom *text* editor, so VS Code's `files.autoSave` applies).
 - **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
   - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
