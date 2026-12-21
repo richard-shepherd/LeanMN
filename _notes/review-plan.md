@@ -1,0 +1,99 @@
+# Plan for the code review's work
+
+The work from `code-review.md`, in priority order. That file has the evidence and details for each finding (A1, B2 and so
+on); this one says what to do, in what order, and what's done. Start at the first step not marked done.
+
+**For each step:**
+- Read the findings it names in `code-review.md`. Line numbers there are from commit `8ffee69`.
+- Give the user a summary and get his OK, as for any sizeable work.
+- Write a failing test first. Nothing was seen going wrong in a real VS Code: the evidence is from simulations, real Lean
+  and reading.
+- Mark the step done here, and put any lasting findings in `technical-notes.md`.
+
+| Step | What | Findings | Status |
+|---|---|---|---|
+| 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3 | To do |
+| 2 | Rename can't stop halfway | A4 | To do |
+| 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | To do |
+| 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
+| 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
+| 6 | Notes and comments, then close the review | F5 to F10, the rest | To do |
+
+Steps 1 to 3 are the ones that matter: they can lose typing, corrupt a file, or save the wrong Lean. New notes from the book
+can come between any two steps.
+
+## Step 1. Edits always reach the document, uncorrupted
+The most serious, as typing can be lost with nothing to show it.
+
+1. **Move the document's half of the sync** (`applyEdit` and the change handler in `extension.ts`) into its own module, without
+   VS Code (E2). Behaviour stays the same. Both halves can then be tested together.
+2. **Add the race simulator as a test** (F3), with a fixed seed: random edits on both sides, and messages in the order the extension
+   really sends them (`text` before `rejected`). Page and document must end the same, with no edits lost unless they
+   overlap. It should fail until A1 is fixed. Correct the test page's stand-in host (`test/page/main.ts`) too.
+3. **A1 and A3: refusals.** Send the document's version and text with every refusal. The page takes them in, then:
+   - if the version isn't the one the edit was based on, it sends its edit again;
+   - if it's the same, VS Code won't edit the file: **don't resend**, as that could loop for ever. Tell the user. Check what
+     becomes of anything waiting on `settled()`, which would otherwise wait for ever.
+4. **A2: half characters.** `minimalChange` mustn't start or end inside a surrogate pair. Test pairs sharing their first unit
+   (`𝓝` → `𝓤`) and their second, and `rebase` and `bringIn`, which use it.
+5. **A5:** hold `edited()` back while `received()` is putting in the new text.
+6. Write the sync's rules at the top of `documentSync.ts` (F6), and correct its comment on when a refused edit is sent again.
+
+**Done when** the simulator loses nothing, and `test:vscode` has a case each for A1 and A2 (warn the user before running it).
+
+## Step 2. Rename can't stop halfway
+1. **Failing tests:** the text changing on both sides of a use while Lean answers, and an error while the changes are made.
+2. If the page's text has changed while waiting, say so and ask to try again, **before** any other file is changed.
+3. Catch errors, and make the box usable again.
+4. Look at making all the changes as one `WorkspaceEdit`, for a single undo. First find out why the page makes its own edits
+   (probably its undo history). Leave it if that would make undo worse in the page.
+
+## Step 3. Math typed as MN gives the right Lean
+B2 changes the meaning with no error; B1 gives errors for correct math. They share a cause, so do them together.
+
+1. **Add `npm run test:syntax`** (F1): have Lean's own parser check what we write, from both `toLean` and `fromLatex`, and how we
+   read it. It should find all of B1 and B2 before anything is fixed.
+2. **One precedence table that matches Lean's** (E1), giving each operator's level and its sides', used by `tree`, `parser`,
+   `toLean`, `toLatex` and `fromLatex`. Check it against Lean with every pair of operators.
+3. **Fix B1 and B2 with it.** Brackets in `fromLatex` come from the last operator's precedence, not a list of symbols.
+   Factorials and nested bars need rules of their own.
+4. **Correct the tests that expect the wrong output:** `fromLatex.test.ts:37` and `:137`, `parser.test.ts:93` and `:195`. Also
+   correct the mention of `x ^ -1` in `parked.md`, in item (f).
+5. **Keep the round-trip fuzzer** as a unit test with a fixed seed (F2).
+6. Add `test:syntax` to `CLAUDE.md`'s testing rules: before committing changes to conversion, and after Mathlib updates.
+
+**Awaiting the user:** whether Lean that we misread (`√f x`, `n ! - 1`) should stay as text. It only affects reading, so it
+doesn't hold up the rest. Until he decides, list these as known differences in `test:syntax`, and leave `parser.test.ts:94`.
+
+## Step 4. Drawing and reading Lean
+1. **C2:** character literals and raw strings, so `'"'` doesn't stop the rest of the file being drawn.
+2. **C3:** letters in names, copied from Lean's own ranges (`xᵢ`), which affects Rename, scope and colouring.
+3. **B3, `1e5`:** leave it as text, or read it whole, so editing the line doesn't change it to `1 * e5`.
+4. **F4:** a test that every operator in `tree.ts` survives each conversion, to name any table that was missed.
+5. **C1: awaiting the user.** How to draw `n % 2 * k`. Skip it until he decides.
+
+## Step 5. Clear logging when a Lean extension update breaks something
+1. **D1:** check everything we rely on in the Lean extension once, at start. Log its version and exactly what's missing, and tell
+   the user only if something is. `test:lean` checks the same list.
+2. Catch and log the failure in `Infoview`'s constructor, and don't keep a failed result until the window is reloaded.
+3. **D3, first point:** take the cursor's place just before sending it, and drop an update once a newer one has begun, so the
+   infoview can't show an older goal.
+
+## Step 6. Notes and comments, then close the review
+1. **`code-map.md`** (F5): correct what it says about `lean.ts`, and add which files to change, in order, to add a notation.
+2. **Short introductions** (F8) to `parser`, `toLatex`, `scanner`, `scope`, `slot` and `pieces`, and the position rules in
+   `math.ts` (F6). Correct the comment at `parser.ts:63-67` (E7).
+3. **`CLAUDE.md`** (F10): comment on why, not what, and check nearby comments when changing code.
+4. **Trim `discussion-notes.md`** to under 16 KB (F7).
+5. **Move what's below to `parked.md`,** then delete `code-review.md` and this file, and remove their mentions.
+
+## Not planned
+To park in step 6, unless they come up first:
+- **When there's a big change there anyway:** splitting `extension.ts` (E3) and `math.ts` (E4), one helper for asking the extension
+  something (E5), and the small duplicates (E7).
+- **If a long file feels slow:** one analysis per text (E6).
+- **Rare or low cost:** the smaller points in A6; `2|n`, and `\pmod` in ℕ (B3); clearing up after restarts (D2); the text tab
+  that `LeanStarter` closes (D3); sending `shown` only in tests (D4).
+- **New notation:** `\sin`, `\log`, `\max` and so on (B3), which is a feature rather than a fix.
+- **A question of look, for the user:** `f (x + 1)` against `a * (b + c)` (C4).
+- **Only if other people will work on the code:** a README section for them (F9).

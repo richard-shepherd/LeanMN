@@ -6,7 +6,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `technical-notes.md`: what was found while building each part. Search it, don't read it all.
 - `extension-plan.md`: the work that's left. `parked.md`: things set aside.
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
-- `code-review.md`: a review of the code, to be judged and then deleted (see "Next").
+- `review-plan.md`: the plan for the code review's work, in priority order. `code-review.md`: its findings in detail.
 
 ## Where we are
 - **Last session: 40 (2026-12-21).** He missed a list when typing `\l` for ← in `rw [...]`: there was one only in math
@@ -21,9 +21,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: fix what `code-review.md` found.** Its main findings were checked and hold up (session 41); nothing's changed yet.
-  Steps proposed, awaiting his OK: (1) protecting the file: A1, A2, A3, A5, and A4 if it fits; (2) correct Lean: B1, B2, one
-  precedence table (E1), `test:syntax` (F1); (3) C1 to C3, D1, and F's notes and comments. Then park the rest and delete it.
+- **Next: work through `review-plan.md`** (session 41: the review's main findings were checked and hold up; nothing's fixed
+  yet). Start at its first step not done, one or so a session, with a summary and his OK before each.
 - **Then:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then
   **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of
   whichever he picks, then E4 (settings, polish, packaging). Details in `extension-plan.md`.

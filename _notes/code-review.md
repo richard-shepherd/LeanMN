@@ -1,7 +1,7 @@
 # Code review, 2026-12-21
 
-For a later session to judge: check each finding, decide with the user what to change, then delete this file (put what
-lasts in `technical-notes.md`). **No code was changed.** Reviewed at commit `8ffee69`; line numbers are from there.
+The findings in detail. **`review-plan.md` says what to do about them, and in what order;** its order replaces the one
+suggested below. **No code was changed.** Reviewed at commit `8ffee69`; line numbers are from there.
 
 How each finding was established:
 - **Run**: seen happening, in our own code or in real Lean. What was run is stated, and what wasn't.
