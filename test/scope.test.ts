@@ -26,12 +26,13 @@ test('names are forgotten at the next statement, except from variable and def', 
 test('names introduced inside a proof', () => {
   const text = `example : foo := by
   intro x y
+  rintro (r : ℝ) q
   obtain ⟨k, hk, rfl⟩ := bar
   have hz : x = 2 := by simp
   let w : ℝ := 2
   have : ∀ t : ℝ, || := later`
   expect(names(text)).toEqual({
-    x: 'unknown', y: 'unknown', k: 'unknown', hk: 'unknown', hz: 'proof', w: 'value', t: 'value',
+    x: 'unknown', y: 'unknown', r: 'value', q: 'unknown', k: 'unknown', hk: 'unknown', hz: 'proof', w: 'value', t: 'value',
   })
 })
 

@@ -97,8 +97,18 @@ export class Scope {
   }
 
   private pattern(from: number) {
-    for (let i = from; this.isName(i) || ['⟨', '⟩', ',', '_', 'rfl', '|'].includes(this.tokens[i]?.text ?? ''); i++) {
+    for (let i = from; this.isName(i) || ['(', '⟨', '⟩', ',', '_', 'rfl', '|'].includes(this.tokens[i]?.text ?? ''); i++) {
       if (i > from && this.tokens[i]!.firstOnLine) return
+      if (this.is(i, '(')) {
+        // `rintro (x : ℝ) y`.
+        this.group(i + 1, 'must have a type')
+        for (let depth = 0; i < this.tokens.length; i++) {
+          const { text } = this.tokens[i]!
+          if (OPENERS.has(text)) depth++
+          else if (CLOSERS.has(text) && --depth === 0) break
+        }
+        continue
+      }
       this.declareName(i, 'unknown')
     }
   }

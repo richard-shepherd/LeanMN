@@ -31,6 +31,12 @@ export function findSlot(text: string, pos: number, key: string): number | null 
   }
 
   if (range.kind === 'calc') return /[\p{L}\p{N}(\\_-]/u.test(key) ? pos : null
+  // A type.
+  if (range.kind === 'let') return null
+  if (range.kind === 'condition') {
+    // A letter could start a name, as in `by_cases h : `, unless it's already a number's.
+    return /[\d(-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
+  }
   if (range.kind === 'goal' && DEFINITIONS.has(before.findLast((t) => STATEMENT.test(t.text))!.text)) return null
   // `{x : …}` is nearly always followed by a type.
   if (range.kind === 'hypothesis' && innermostBracket(before.map((t) => t.text)) !== '(') return null

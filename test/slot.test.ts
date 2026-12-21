@@ -18,6 +18,13 @@ describe('where math opens', () => {
     ['x', 'example :\n    |', 'new'],
     ['x', 'example : a = b := by\n  have h : |\n  simp', 'new'],
     ['x', 'example : a = b := by\n  obtain ⟨x, hx⟩ : |\n  simp', 'new'],
+    ['x', 'example : a = b := by\n  by_cases h : |\n  simp', 'new'],
+    ['2', 'example : a = b := by\n  by_cases |\n  simp', 'new'],
+    ['x', 'example (x : ℝ) : a = b := by\n  suffices |', 'new'],
+    ['x', 'example : a = b := by\n  rintro y (h : |)', 'new'],
+    ['x', 'variable (h : |)', 'new'],
+    ['n', 'def f (n : ℕ) : ℕ := if |', 'new'],
+    ['x', 'def P (x : ℝ) : Prop := |', 'new'],
     ['x', 'example : a = b := by\n  change |\n  simp', 'new'],
     ['x', 'example : a = b := by\n  · show |', 'new'],
     ['a', 'example : a = b := by\n  calc |', 'new'],
@@ -49,6 +56,11 @@ describe('where typing stays as text', () => {
     ['a', 'example : a = b := by\n  change a = b |'], // at h
     ['s', 'example : a = b := by\n  change a = b\n  |'],
     ['x', 'example : 2.(1/3)|'],
+    ['h', 'example : a = b := by\n  by_cases |'],
+    ['h', 'example : a = b := by\n  suffices |'],
+    ['h', 'def f (n : ℕ) : ℕ := if |'],
+    ['x', 'example : a = b := by\n  let y : |'],
+    ['x', 'def f (x : ℝ) : ℝ := |'],
     ['x', '-- example : |'],
   ])('%s in %j', (key, text) => expect(typing(key, text)).toBe('text'))
 })

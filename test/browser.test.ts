@@ -93,6 +93,27 @@ example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
 `)
 })
 
+test('math opens in by_cases, rintro, if and definitions, but not where a name could come first', { timeout: 30_000 }, async () => {
+  await open(START)
+  await goToEnd()
+  // The first Enter after some math finishes it, and the second starts a new line.
+  await type('\ndef P (x : \\R) : Prop := x^2>=1\n\n\ndef f (n : \\N) : \\N := if n^2=4')
+  await press('End')
+  await type(' then 1 else 2\n\nexample {x : \\R} : x=1 := by\n  by_cases h : x^2=1\n\nrintro (g : 2x=1)\nsimp')
+  await fileIs(`${START}
+def P (x : ℝ) : Prop := x ^ 2 ≥ 1
+
+def f (n : ℕ) : ℕ := if n ^ 2 = 4 then 1 else 2
+
+example {x : ℝ} : x = 1 := by
+  by_cases h : x ^ 2 = 1
+  rintro (g : 2 * x = 1)
+  simp
+`)
+  // The example at the start has 5, and these 5.
+  expect(await page.locator('.math').count()).toBe(10)
+})
+
 test('a block comment is closed as it is typed', { timeout: 30_000 }, async () => {
   await open(START)
   await goToEnd()

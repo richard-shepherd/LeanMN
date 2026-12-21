@@ -3,7 +3,12 @@ import { UnsupportedError, isRelation, parseTokens } from './parser.ts'
 import { toLean } from './toLean.ts'
 import { isStatement, type Expr } from './tree.ts'
 
-export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc'
+/**
+ * `have` is for any statement after a name in a proof, as in `by_cases h : a = b`. `condition` is for one
+ * with no name, where there could be one, as in `if a < b then`, and for the body of a definition.
+ * `let` is for what's nearly always a type.
+ */
+export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc' | 'condition' | 'let'
 
 /** A stretch of the file that holds a math statement. */
 export interface MathRange {
@@ -19,12 +24,22 @@ export interface MathRange {
 export const STATEMENTS = new Set(['example', 'theorem', 'lemma', 'def', 'abbrev', 'instance'])
 /** What can come after the statement in `show a = b by simp` or `change a = b at h`. */
 const SHOW_ENDS = new Set(['by', 'from', 'at', 'with', ':=', ';', '<;>'])
+/** Tactics and terms followed by `h : statement`, or just `statement`, with what can come after it. */
+const NAMED_STATEMENTS: Record<string, Set<string>> = {
+  by_cases: new Set([';', '<;>']),
+  'by_cases!': new Set([';', '<;>']),
+  suffices: new Set(['by', 'from', ';', '<;>']),
+  wlog: new Set(['generalizing', 'with', ';', '<;>']),
+}
+/** What can't be in the condition of an `if`. */
+const IF_ENDS = new Set(['then', 'else', ':=', '=>', ';', 'by'])
+const BODY_ENDS = new Set(['where', 'deriving', 'termination_by', 'decreasing_by'])
 const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '⦄', '⟨': '⟩' }
 const CLOSERS = new Set(Object.values(CLOSER))
 
 /**
- * Finds the math in a Lean file: hypothesis types, goals, `have`, `obtain`, `show` and `change`
- * statements, and calc steps.
+ * Finds the math in a Lean file: hypothesis types, goals, calc steps, the statements after `have`, `obtain`,
+ * `show`, `by_cases` and so on, the conditions of `if`, and definitions that are statements.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
@@ -65,11 +80,13 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
    * Reads binders, then `: statement`, starting at `from`. `outdented` says whether a token is
    * outside the construct, which guards against running on when there's no `:=`.
    */
-  const signature = (kind: RangeKind, from: number, outdented: (t: Token) => boolean) => {
-    const ends = (i: number) => is(i, ':=') || is(i, 'where') || (i > from && outdented(tokens[i]!))
+  const signature = (kind: RangeKind, from: number, outdented: (t: Token) => boolean): { colon: number; end: number } => {
+    const ends = (i: number) => is(i, ':=') || is(i, 'where') || (i >= from && outdented(tokens[i]!))
     let i = from
     while (i < tokens.length && !ends(i) && !is(i, ':')) {
       const open = tokens[i]!.text
+      // The end of brackets around the whole thing, as in `(by intro x)`.
+      if (tokens[i]!.kind === 'sym' && CLOSERS.has(open)) break
       if (tokens[i]!.kind !== 'sym' || !(open in CLOSER)) {
         i++
         continue
@@ -81,7 +98,33 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
       }
       i = close + 1
     }
-    if (is(i, ':')) add(kind, i + 1, findOutsideBrackets(i + 1, ends))
+    if (!is(i, ':')) return { colon: i, end: i }
+    const end = findOutsideBrackets(i + 1, ends)
+    add(kind, i + 1, end)
+    return { colon: i, end }
+  }
+
+  /** Reads `h : statement`, `⟨x, hx⟩ : statement` or just `statement`, up to `end`. */
+  const namedStatement = (from: number, end: number) => {
+    let i = from
+    if (is(i, '⟨')) i = findOutsideBrackets(i + 1, () => false) + 1
+    else if (tokens[i]?.kind === 'ident') i++
+    if (is(i, ':') && i < end) add('have', i + 1, end)
+    else if (is(from, ':')) add('have', from + 1, end)
+    else add('condition', from, end)
+  }
+
+  /** The body of a definition, if it's a statement. Otherwise, it's more likely to be a program. */
+  const definitionBody = (def: number, colon: number, end: number) => {
+    if (!is(end, ':=')) return
+    let first = def
+    while (!tokens[first]!.firstOnLine && first > 0) first--
+    const to = findOutsideBrackets(end + 1, (i) => BODY_ENDS.has(tokens[i]!.text) || (tokens[i]!.firstOnLine && tokens[i]!.col <= tokens[first]!.col))
+    const part = tokens.slice(end + 1, to)
+    if (part.length === 0) return
+    const isProp = end === colon + 2 && is(colon + 1, 'Prop')
+    const body = isProp ? null : tryParse(part)
+    if (isProp || (typeof body === 'object' && body && isStatement(body))) add('condition', end + 1, to)
   }
 
   const calcStep = (from: number) => {
@@ -94,10 +137,28 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
   tokens.forEach((token, i) => {
     if (token.kind !== 'ident') return
     if (STATEMENTS.has(token.text)) {
-      signature('goal', i + 1, (t) => t.firstOnLine && t.col === 0 && t.kind === 'ident')
-    } else if (token.text === 'have' || token.text === 'obtain') {
+      const { colon, end } = signature('goal', i + 1, (t) => t.firstOnLine && t.col === 0 && t.kind === 'ident')
+      if (token.text === 'def' || token.text === 'abbrev') definitionBody(i, colon, end)
+    } else if (token.text === 'variable') {
+      signature('hypothesis', i + 1, (t) => t.text === 'in' || (t.firstOnLine && t.col === 0 && !(t.text in CLOSER)))
+    } else if (['have', 'haveI', 'obtain'].includes(token.text) || (token.text === 'replace' && isTactic(i))) {
       // `obtain h1 | h2 : a ∨ b := h` is like `have`, but with a pattern in place of the name.
       signature('have', i + 1, (t) => t.firstOnLine && t.col <= token.col)
+    } else if (token.text === 'let' || token.text === 'letI' || (token.text === 'set' && isTactic(i))) {
+      signature('let', i + 1, (t) => t.text === '←' || t.text === '<-' || (t.firstOnLine && t.col <= token.col))
+    } else if ((token.text === 'intro' || token.text === 'rintro') && isTactic(i)) {
+      // Anything but names and patterns is what comes after, as in `by intro x, h`.
+      const isPattern = (t: Token) => t.kind !== 'sym' || t.text in CLOSER || ['@', '-', ':'].includes(t.text)
+      signature('let', i + 1, (t) => !isPattern(t) || (t.firstOnLine && t.col <= token.col))
+    } else if (token.text === 'suffices' || (['by_cases', 'by_cases!', 'wlog'].includes(token.text) && isTactic(i))) {
+      const isEnd = (j: number) => NAMED_STATEMENTS[token.text]!.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
+      namedStatement(i + 1, findOutsideBrackets(i + 1, isEnd))
+    } else if (token.text === 'if' && !is(i + 1, 'let')) {
+      const isEnd = (j: number) => IF_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col === 0)
+      let end = findOutsideBrackets(i + 1, isEnd)
+      // With no `then` yet, it mustn't run on into what's below.
+      if (!is(end, 'then')) end = findOutsideBrackets(i + 1, (j) => isEnd(j) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col))
+      namedStatement(i + 1, end)
     } else if (token.text === 'show' || (token.text === 'change' && isTactic(i))) {
       const isEnd = (j: number) => SHOW_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
       add('show', i + 1, findOutsideBrackets(i + 1, isEnd))
@@ -107,7 +168,11 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
       calcStep(i)
     }
   })
-  return ranges.sort((a, b) => a.start - b.start)
+  ranges.sort((a, b) => a.start - b.start)
+  // While a bracket isn't closed, what's in it can run on into math that's also found by itself.
+  const unique = new Map<number, MathRange>()
+  for (const range of ranges) if (!unique.get(range.start)?.expr) unique.set(range.start, range)
+  return [...unique.values()]
 }
 
 /** The tree, or the reason there isn't one. */

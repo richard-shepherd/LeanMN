@@ -13,7 +13,8 @@
     "build:vscode": "node vscode/build.ts",
     "test:vscode": "node vscode/build.ts && node vscode/test/run.ts",
     "test:lean": "node vscode/build.ts && node vscode/test/runLean.ts",
-    "survey": "node scripts/notationSurvey.ts"
+    "survey": "node scripts/notationSurvey.ts",
+    "survey:places": "node scripts/placesSurvey.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

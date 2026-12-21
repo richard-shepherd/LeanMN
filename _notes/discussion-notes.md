@@ -6,16 +6,19 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Session 32 (2026-12-21), his note from the book:** `obtain hle | hge : n ≤ 1 ∨ 2 ≤ n := …` wasn't drawn, as the
-  scanner didn't look after `obtain`. **Fixed** (`scanner.ts`: scanned like `have`, so typing after its `:` opens math
-  too); his try awaited. He asked what else is
-  missed: **checked** by counting relation and logic symbols outside the places scanned, by the keyword before them
-  (a throwaway script). Inside: 92.5% in the book (all of math2001), 89.1% in Mathlib (1 file in 5). Outside (counts
-  are Mathlib's sample): **like `have`:** `by_cases` 705, `suffices` ~600, `replace` 172, `wlog` 56, `rintro`/`intro
-  (h : …)` ~60, `haveI`/`let` with a type; **same again, outside proofs:** hypotheses in `variable` ~220;
-  **more of a choice:** `if … then` ~290 (the most common in the book, 16), a `def`'s body after `:=` ~235 (book ~8),
-  structure fields 460, `fun x ↦ …`. Proposed to him: the first two groups now, then `if` and `def` bodies; his
-  answer awaited. This counts places only, not notation that isn't parsed in them (`npm run survey` does that).
+- **Last session: 32 (2026-12-21), his note from the book:** `obtain hle | hge : n ≤ 1 ∨ 2 ≤ n := …` wasn't drawn, as
+  the scanner didn't look after `obtain`. **Fixed**, and then, at his request, the other places it missed
+  (`scanner.ts`); **his try awaited:**
+  - Like `have`: `by_cases`, `suffices`, `replace`, `wlog`, `haveI`, `let`/`set` with a statement as the type, and
+    hypotheses in `rintro (h : …)`, `intro (h : …)` and `variable`.
+  - `if … then` (`if h : …` too), and a `def`'s body when it's a statement (or its type is `Prop`).
+  - Typing after `h : ` opens math in all of these but `let` (usually a type). Where a name could come first
+    (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-` or a number
+    variable's letter opens it; other math is drawn once it's typed.
+  - **`npm run survey:places`** (`scripts/placesSurvey.ts`) counts `=`, `≤`, `∀` etc. outside the places scanned, by the
+    keyword before them. Inside, before and after: the book (math2001) 92.5 → 94.7%, Mathlib (1 file in 5) 89.1 → 93.3%.
+    Left, on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in headers, sets as a
+    `def`'s body, and in the book `#push_neg` and `#truth_table`. It counts places only: notation is `npm run survey`.
 - **Session 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
   typed (MathLive's) took its option only with Enter. **Tab now does the same** (`handleTyping` in `typing.ts`;
   MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). Confirmed by him.
@@ -158,7 +161,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 466 unit tests and browser tests on a minimal test page (`npm test`), 31 in a real VS Code
+- **Tests:** 631 unit tests and browser tests on a minimal test page (`npm test`), 31 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions

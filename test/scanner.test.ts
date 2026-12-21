@@ -36,6 +36,49 @@ test('obtain, with its patterns', () => {
   expect(scan('  obtain ⟨x, hx⟩ := h\n  have g : c = d := e')).toEqual(['have: c = d'])
 })
 
+test('statements after a name, or without one', () => {
+  expect(scan('  by_cases h : a = b\n  · simp')).toEqual(['have: a = b'])
+  expect(scan('  by_cases a = b <;> simp')).toEqual(['condition: a = b'])
+  expect(scan('  by_cases! h : ∃ x : ℝ, x < 1\n  simp')).toEqual(['have: ∃ x : ℝ, x < 1'])
+  expect(scan('  exact by_cases (fun h : a = b => c) d')).toEqual([])
+  expect(scan('  suffices h : a < b by\n    simp')).toEqual(['have: a < b'])
+  expect(scan('  suffices ∃ x : ℝ, x < 1 from g this')).toEqual(['condition: ∃ x : ℝ, x < 1'])
+  expect(scan('  suffices -1 < t ∨ t < 1 by exhaust')).toEqual(['condition: -1 < t ∨ t < 1'])
+  expect(scan('  wlog h : m < n generalizing m n with H')).toEqual(['have: m < n'])
+  expect(scan('  replace h : a = b := g\n  haveI : a ≤ b := g')).toEqual(['have: a = b', 'have: a ≤ b'])
+  expect(scan('  let x : ℝ := 2\n  let h : a = b := g\n  let y ← z')).toEqual(['let: a = b'])
+})
+
+test('intro and rintro', () => {
+  expect(scan('  rintro x (h : a = b) ⟨y, hy : y < 1⟩\n  simp')).toEqual(['hypothesis: a = b', 'hypothesis: y < 1'])
+  expect(scan('  intro x (h : x ∈ s)\n  exact (g : a = b)')).toEqual(['hypothesis: x ∈ s'])
+  expect(scan('  exact f (by intro x) (g : a = b)')).toEqual([])
+  expect(scan('  exact ⟨by intro x, (g : a = b)⟩')).toEqual([])
+})
+
+test('variable', () => {
+  expect(scan('variable {a b : ℝ}\n  (h : a < b)\n\ntheorem t : a = b := g')).toEqual(['hypothesis: a < b', 'goal: a = b'])
+  expect(scan('variable (h : a < b) in\ntheorem t (g : a = b) : c = d := e')).toEqual(['hypothesis: a < b', 'hypothesis: a = b', 'goal: c = d'])
+})
+
+test('conditions', () => {
+  expect(scan('  if n * d < 0 then\n    1\n  else if h : 0 < d then 2 else 3')).toEqual(['condition: n * d < 0', 'have: 0 < d'])
+  expect(scan('  exact foo (if a ∈ s ∧\n    b ∈ t then 1 else 2)')).toEqual(['condition: a ∈ s ∧\n    b ∈ t'])
+  expect(scan('  if let some x := y then 1 else 2\n  if b then 1 else 2')).toEqual([])
+  expect(scan('  if a < b\n  have h : c = d := e')).toEqual(['condition: a < b', 'have: c = d'])
+})
+
+test('the body of a definition, if it is a statement', () => {
+  expect(scan('def T (x : ℝ) : Prop := ∀ n : ℕ, (1 + x / n) ^ n < 3\n\n#check T')).toEqual(['!goal: Prop', 'condition: ∀ n : ℕ, (1 + x / n) ^ n < 3'])
+  expect(scan('private def T (x : ℝ) :=\n  x < 3\nexample : a = b := c')).toEqual(['condition: x < 3', 'goal: a = b'])
+  expect(scan('def f (x : ℝ) : ℝ := x ^ 2\ndef g : ℕ → ℕ := fun x => x + 1\nabbrev T := ℕ → ℕ')).toEqual([])
+  expect(scan('def f (n : ℕ) : ℕ :=\n  if n = 0 then 1 else 2')).toEqual(['condition: n = 0'])
+})
+
+test('math is only found once while a bracket is not closed', () => {
+  expect(scan('example : a = b := by\n  rintro (x\n  have h : c = d := e').filter((r) => r.endsWith('c = d'))).toHaveLength(1)
+})
+
 test('show and change', () => {
   expect(scan('  · change a ^ 2 ≤ 0  -- b = c\n    simp')).toEqual(['show: a ^ 2 ≤ 0'])
   expect(scan('  change a = b at h\n  show c =\n    d\n  simp')).toEqual(['show: a = b', 'show: c =\n    d'])
@@ -78,6 +121,6 @@ test('CRLF gives the same ranges as LF', () => {
 })
 
 test('unfinished input does not crash', () => {
-  for (const text of ['example (', 'example (h :', 'have', 'have h :', 'obtain', 'obtain ⟨h :', 'show', 'change', 'show (', 'calc', 'calc (', '/- a', '"a', 'example : a = )'])
+  for (const text of ['example (', 'example (h :', 'have', 'have h :', 'obtain', 'obtain ⟨h :', 'by_cases', 'by_cases!', 'suffices', 'suffices h :', 'if', 'if h :', 'rintro (', 'variable', 'variable (h :', 'let', 'def', 'def p :=', 'def p : Prop :=', 'show', 'change', 'show (', 'calc', 'calc (', '/- a', '"a', 'example : a = )'])
     expect(() => scan(text)).not.toThrow()
 })
