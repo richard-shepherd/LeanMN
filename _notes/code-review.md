@@ -241,7 +241,7 @@ generously and leaving validity to Lean; "theirs wins" on a real clash; and `hov
 
 ---
 
-## F. Making it easier for Claude
+## F. Making it easier to work with, for Claude and for people
 
 1. **Keep our own converters, but test them against Lean's parser** (agreed with the user). The most useful thing to add. The probe took 3 seconds for 1,802
    statements, needs no window and no typing, and found every case in B1, all of which the unit tests had missed or held in place. As a script
@@ -260,10 +260,24 @@ generously and leaving validity to Lean; "theirs wins" on a real clash; and `hov
 4. **A completeness test for notation.** Adding a symbol means changing tables in `lexer`, `parser`, `tree`, `toLatex`,
    `fromLatex` and `typing`. A test that every operator in `tree.ts` survives each step would name the table that was missed.
 5. **`code-map.md`:** correct what it says about `lean.ts` (D1), and add "to add a notation, change these files in this order".
-6. **State the rules the sync relies on** at the top of `documentSync.ts`: one edit on its way at a time, `known` is the last version the document is
-   known to have had, and each answer can arrive before or after `text`.
+6. **Write down the rules that do damage when broken,** where they apply:
+   - `documentSync.ts`: one edit on its way at a time; `known` is the last version the document is known to have had; each answer
+     can arrive before or after `text`.
+   - `math.ts`: which positions are in the editor's text and which in the text to save, while math is open, and when to
+     convert (`toTextWithField`, `fromTextWithField`).
 7. **`discussion-notes.md` is at its 16 KB limit,** and is read every session. Some of "Look" and "What's built" could move to the README or
    `technical-notes.md`.
+8. **A short introduction at the top of the central files without one:** `parser`, `toLatex`, `scanner`, `scope`, `slot` and
+   `pieces`. A few lines each: what it's for, what it relies on, and what it doesn't handle. `fromLatex.ts` is a good model.
+   `code-map.md` leaves such detail to these headers, so it's missing from both.
+9. **A short "Working on the code" section in the README,** pointing to `code-map.md`, which it doesn't mention now. Only worth
+   it if other people are likely to work on the code.
+10. **A rule for `CLAUDE.md`:** comment on why, not what, and when changing code, check the comments around it.
+
+**Don't add comments more generally** (discussed with the user). About 16% of lines are comments already, and 213 of 265 exports have one
+directly above. Nothing checks that comments are still true, and a wrong one misleads more than none: this review found three (when a refused
+edit is sent again, A1; that Lean doesn't take `f √x`, E7; that `lean.ts` holds all reliance on the Lean extension, D1). Where a test can
+say the same thing, prefer the test.
 
 ---
 
