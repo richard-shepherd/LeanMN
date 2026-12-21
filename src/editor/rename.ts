@@ -10,7 +10,7 @@ import { nameOfLetter } from '../core/renaming.ts'
 import { replaceAbbreviation } from './abbreviations.ts'
 import { changesFrom } from './feedbackRanges.ts'
 import type { Renamed, RenameTarget } from './host.ts'
-import { finishField, hostBindsKeys, mathState } from './math.ts'
+import { finishField, hostBindsKeys, isSelectAllKey, mathState } from './math.ts'
 import { letterAtCursor } from './typing.ts'
 
 /** Asks the host about the name at a position in the text. */
@@ -143,8 +143,7 @@ function openBox(view: EditorView, { from, to }: { from: number; to: number }, a
 
   input.addEventListener('input', showKeys)
   dom.addEventListener('keydown', (event) => {
-    // VS Code would do Ctrl+A again a moment later, selecting what's been typed since, which the next key would replace.
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a') {
+    if (isSelectAllKey(event)) {
       event.preventDefault()
       return input.select()
     }

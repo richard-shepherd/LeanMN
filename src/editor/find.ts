@@ -50,7 +50,7 @@ import {
   type Match,
   type Range,
 } from './findMatches.ts'
-import { closeField, hostBindsKeys, isInView, mathState } from './math.ts'
+import { closeField, hostBindsKeys, isInView, isSelectAllKey, mathState } from './math.ts'
 import { searchAsLean } from './searchAsLean.ts'
 
 /** What's asked for in the box, and the Lean of its MN, if that's different. */
@@ -393,6 +393,11 @@ class FindPanel implements Panel {
   private keydown(event: KeyboardEvent) {
     if (runScopeHandlers(this.view, event, 'search-panel')) {
       event.preventDefault()
+      return
+    }
+    if (isSelectAllKey(event) && event.target instanceof HTMLInputElement) {
+      event.preventDefault()
+      event.target.select()
       return
     }
     // Tab goes between Find and Replace, before the buttons, as they're used together.

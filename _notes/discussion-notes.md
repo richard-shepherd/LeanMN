@@ -9,7 +9,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 39 (2026-12-21).** Built Rename (F2), brought forward at his request, in the text and in math fields. He
-  hasn't tried it yet. Session 38 fixed Lean's warnings and icons on the wrong line (his report), reproduced in unit tests,
+  hasn't tried it yet. Also fixed Ctrl+A in our text boxes losing the next letter typed. Session 38 fixed Lean's warnings and icons on the wrong line (his report), reproduced in unit tests,
   not in his file; most likely also the cause of the ✓✓ marks he saw misplaced once. Autocompletion (sessions 36 and 37) is finished, and he's happy with it.
 - **Awaiting from him:**
   - How Rename feels in use, especially in a math field, which it closes first. No preview of the changes (VS Code's Ctrl+Enter).

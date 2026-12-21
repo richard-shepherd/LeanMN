@@ -270,7 +270,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **In a math field**, `letterAtCursor` says which of the field's `x`s the cursor is at, and `nameOfLetter` finds the same one in the
   field's Lean, as letters come in the same order in both. The field is finished first.
 - **Ctrl+A in a text box of ours** also reaches VS Code, whose own Select All comes back to the page a moment later, selecting what's
-  been typed since: typing `baz` straight after gave `az`. So Rename's box deals with the key itself. Find's boxes don't yet.
+  been typed since: typing `baz` straight after gave `az`. So Rename's box and Find's deal with the key themselves (`isSelectAllKey`).
 
 ## Autocompletion
 - **From the page:** `autocomplete.ts` (CodeMirror's `autocompletion`, unfiltered) → `EditorHost.suggest` → `suggestions.ts`,

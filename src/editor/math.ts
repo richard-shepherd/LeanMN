@@ -652,6 +652,12 @@ const isMathKey = isModKey('m')
 const isFindKey = isModKey('f')
 const isReplaceKey = isModKey('h')
 
+/**
+ * Ctrl+A (Cmd+A), which a text box of ours has to deal with itself. VS Code would do it again a moment later,
+ * selecting what's been typed since, which the next key would replace.
+ */
+export const isSelectAllKey = isModKey('a')
+
 /** The keys of the page's own commands (`PageCommand`): Ctrl+M, Ctrl+L, Ctrl+F and Ctrl+H (Cmd on a Mac). */
 export const isCommandKey = (event: KeyboardEvent) =>
   isMathKey(event) || isLeanKey(event) || isFindKey(event) || isReplaceKey(event)
