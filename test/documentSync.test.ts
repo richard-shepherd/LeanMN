@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DocumentSync, rebase, type Change } from '../vscode/webview/documentSync.ts'
+import { DocumentSync, isAfterEndSpace, rebase, type Change } from '../vscode/webview/documentSync.ts'
 
 /** A page and a document, with the edits sent from one to the other held until `answer` is called. */
 function setUp(text: string) {
@@ -198,4 +198,10 @@ describe('rebase', () => {
   test('theirs wins where they overlap', () => {
     expect(rebase('abc', 'aXc', 'aYc')).toBe('aYc')
   })
+})
+
+test('Lean needs the space before the cursor if it ends the line', () => {
+  const at = (marked: string) => isAfterEndSpace(marked.replace('@', ''), marked.indexOf('@'))
+  for (const text of ['a\n  @\nb', '  · @\n  · b', '  · @  \nb', '| inl h => @', 'by\t@\n']) expect(at(text), text).toBe(true)
+  for (const text of ['@', 'a\n@\n', '  ·@\n', '  ·@ \n', '  · @simp\n', '  · @ -- why\n']) expect(at(text), text).toBe(false)
 })

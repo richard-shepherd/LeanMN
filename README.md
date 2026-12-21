@@ -14,7 +14,7 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
-  a blank line. A box says they're loading while Lean looks them up. With the list open, Ctrl+Space shows a panel beside it with
+  a blank line or after a case's `·`. A box says they're loading while Lean looks them up. With the list open, Ctrl+Space shows a panel beside it with
   the chosen one's whole type and its documentation, or hides it, and that's remembered.
 - Typing `\` and a letter in a math field lists the symbols that start that way, only those with a Lean version. ↑ and ↓ choose one, and
   Enter, Tab or a click takes it. Space finishes the name as typed.

@@ -270,8 +270,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   is shown but can't be chosen from, so a very quick Enter gives a new line.
 - **After a line that could carry on** (`simp`, `exact h`, `constructor`), Lean takes the next line's word for more of it, and
   suggests names, not tactics. On a blank line it always gives tactics.
-- **The document must have what's been typed** when Lean is asked: `DocumentSync.settled`. On a blank line it's also sent the
-  line's spaces for that moment (`sendAsTyped`), as Lean goes by the indentation.
+- **The document must have what's been typed** when Lean is asked: `DocumentSync.settled`. If the cursor is after a space that
+  ends its line (a blank line, `· `, `by `, `| inl h => `), it's also sent such spaces for that moment (`isAfterEndSpace`,
+  `sendAsTyped`), as Lean gives no tactics there without them. After `exact ` and `apply ` it gives nothing either way.
 - **Enter in the list's first 75 ms** is a new line, not a choice (CodeMirror's `interactionDelay`), so tests pause before it.
 - **Testing a wait:** Playwright can take half a second to notice something, so the test page holds the suggestions back until
   told (`holdSuggestions`), rather than using delays.

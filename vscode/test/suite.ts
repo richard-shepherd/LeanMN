@@ -770,6 +770,14 @@ test("Lean's suggestions: as a name is typed, and with Ctrl+Space, where Lean se
     await documentIs('example : True := by\n  simp\n  exact True.intro\n')
     await press('Escape')
     await waitFor('no list', names, (all) => all.length === 0)
+    // And so is the space after a dot.
+    await type('· ')
+    await press('Control+Space')
+    await waitFor('the list', names, (all) => all.length === 3)
+    assert.equal(seen.at(-1), '  · ')
+    await documentIs('example : True := by\n  simp\n  exact True.intro\n  ·\n')
+    await press('Escape')
+    await waitFor('no list', names, (all) => all.length === 0)
   } finally {
     api.suggestWith(undefined)
   }

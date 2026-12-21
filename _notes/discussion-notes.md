@@ -11,7 +11,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - **Last session: 37 (2026-12-21).** Built autocompletion, step 2: a panel beside the list with the chosen suggestion's whole
   type and documentation. As in VS Code (his choice), it's hidden until Ctrl+Space with the list open, and that's remembered.
 - **Awaiting from him:**
-  - How the documentation panel looks and works in use. Possible follow-up: lemmas' types in it in MN, as goals are.
+  - Whether he wants lemmas' types in the documentation panel in MN, as goals are. (He's happy with how the panel looks.)
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
   - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
@@ -57,7 +57,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 790 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
+- **Tests:** 791 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 11 with real Lean (`npm run test:lean`).
 
 ## Decisions

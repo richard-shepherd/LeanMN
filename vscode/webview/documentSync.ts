@@ -82,8 +82,8 @@ export class DocumentSync {
   }
 
   /**
-   * Whether the document gets the text as typed, not tidied. Lean's suggestions need this on a line of only
-   * spaces, as tactics are suggested by its indentation. Turning it off takes the spaces out again.
+   * Whether the document gets the text as typed, not tidied, as Lean's suggestions can need (`isAfterEndSpace`).
+   * Turning it off takes the spaces out again.
    */
   sendAsTyped(isAsTyped: boolean) {
     this.isAsTyped = isAsTyped
@@ -126,6 +126,14 @@ export class DocumentSync {
     if (this.isAsTyped) return page
     return page === document && !this.hasSpaces ? document : tidy(page)
   }
+}
+
+/**
+ * Whether `pos` is after a space that tidying would take out, at the end of its line. Lean only suggests tactics there if it
+ * has the space: on a line of only spaces, where it goes by the indentation, and after `· `, `by ` or `| inl h => `.
+ */
+export function isAfterEndSpace(text: string, pos: number): boolean {
+  return /[ \t]$/.test(text.slice(0, pos)) && /^[ \t]*(\n|$)/.test(text.slice(pos))
 }
 
 /**

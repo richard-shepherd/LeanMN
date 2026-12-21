@@ -5,7 +5,7 @@ import { lineCommandOf } from '../../src/editor/lineCommands.ts'
 import { isToggleInfoview } from '../src/keys.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
-import { DocumentSync } from './documentSync.ts'
+import { DocumentSync, isAfterEndSpace } from './documentSync.ts'
 
 /** Lean's feedback, which is for a version of the document. */
 type Feedback = ToPage & { type: 'diagnostics' | 'progress' | 'gutter' | 'unsolvedGoals' }
@@ -216,8 +216,8 @@ export function vscodeHost(): EditorHost {
       const { sync } = opened
       const text = page.textOf(file)
       const position = positionIn(text, pos)
-      const isBlank = position.character > 0 && (text.split('\n')[position.line] ?? '').trim() === ''
-      if (isBlank) sync.sendAsTyped(true)
+      const needsSpace = isAfterEndSpace(text, pos)
+      if (needsSpace) sync.sendAsTyped(true)
       try {
         // Lean answers for the document, so it needs what's just been typed.
         await sync.settled()
@@ -225,7 +225,7 @@ export function vscodeHost(): EditorHost {
         post({ type: 'suggest', id, position })
         return await new Promise<Suggestions | null>((resolve) => suggesting.set(id, resolve))
       } finally {
-        if (isBlank) sync.sendAsTyped(false)
+        if (needsSpace) sync.sendAsTyped(false)
       }
     },
     suggestionDetailsToggled: (isShown) => post({ type: 'suggestionDetailsToggled', isShown }),
