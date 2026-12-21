@@ -8,8 +8,14 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 ## Where we are
 - **Session 32 (2026-12-21), his note from the book:** `obtain hle | hge : n ≤ 1 ∨ 2 ≤ n := …` wasn't drawn, as the
   scanner didn't look after `obtain`. **Fixed** (`scanner.ts`: scanned like `have`, so typing after its `:` opens math
-  too); his try awaited. Still not looked at, and offered to him: `suffices h : …`, `by_cases h : …`,
-  `rintro (h : …)`.
+  too); his try awaited. He asked what else is
+  missed: **checked** by counting relation and logic symbols outside the places scanned, by the keyword before them
+  (a throwaway script). Inside: 92.5% in the book (all of math2001), 89.1% in Mathlib (1 file in 5). Outside (counts
+  are Mathlib's sample): **like `have`:** `by_cases` 705, `suffices` ~600, `replace` 172, `wlog` 56, `rintro`/`intro
+  (h : …)` ~60, `haveI`/`let` with a type; **same again, outside proofs:** hypotheses in `variable` ~220;
+  **more of a choice:** `if … then` ~290 (the most common in the book, 16), a `def`'s body after `:=` ~235 (book ~8),
+  structure fields 460, `fun x ↦ …`. Proposed to him: the first two groups now, then `if` and `def` bodies; his
+  answer awaited. This counts places only, not notation that isn't parsed in them (`npm run survey` does that).
 - **Session 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
   typed (MathLive's) took its option only with Enter. **Tab now does the same** (`handleTyping` in `typing.ts`;
   MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). Confirmed by him.
