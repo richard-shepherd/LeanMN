@@ -83,7 +83,7 @@ Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopen
 extension's (`lean4.infoview.*`), shared with the standard infoview, which stays for text editors.
 
 The **MN / Lean** switch at the top of the infoview draws its goals and hypotheses in mathematical notation, or shows them
-as Lean has them. The choice is kept in the `leanMN.infoview.mathNotation` setting (off at first), and **LeanMN: Toggle
+as Lean has them. The choice is kept in the `leanMN.infoview.mathNotation` setting (MN by default), and **LeanMN: Toggle
 Infoview Between MN and Lean** changes it too. In MN, resting the mouse on some math shows its Lean, and if a tactic changed
 part of it, all of it is highlighted. Lean's own hovers and clicks need Lean. Messages, and anything LeanMN can't draw, such as
 `↑n`, stay as Lean's text.

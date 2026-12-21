@@ -73,7 +73,7 @@ class RpcSession {
 
 /** The setting for whether goals are drawn in MN. */
 const MATH_NOTATION = 'leanMN.infoview.mathNotation'
-const isMathNotation = () => vscode.workspace.getConfiguration().get<boolean>(MATH_NOTATION) ?? false
+const isMathNotation = () => vscode.workspace.getConfiguration().get<boolean>(MATH_NOTATION) ?? true
 
 /** Keeps the choice in the settings where it's set: the workspace's if it sets it, otherwise the user's. */
 async function setMathNotation(isOn: boolean) {

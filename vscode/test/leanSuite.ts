@@ -62,7 +62,8 @@ test('the infoview draws goals in MN, following the cursor, and goes back to Lea
     })
     const drawn = () => frame.locator('.mn-drawn').evaluateAll((all) => all.map((e) => (e as HTMLElement).title))
     assert.deepEqual(await drawn(), [])
-    await vscode.commands.executeCommand('leanMN.toggleInfoviewNotation')
+    // MN is the default, which `run` turned off for the other tests.
+    await vscode.workspace.getConfiguration().update('leanMN.infoview.mathNotation', undefined, vscode.ConfigurationTarget.Global)
     await waitFor('the goal drawn', drawn, (all) => all.join() === 'a = a', 10_000)
     api.select(uri, at(1, 2))
     await waitFor('the goal before `subst h` drawn', drawn, (all) => all.join() === 'a = b,b = a')
@@ -73,6 +74,11 @@ test('the infoview draws goals in MN, following the cursor, and goes back to Lea
     await waitFor('the setting', () => vscode.workspace.getConfiguration().get<boolean>('leanMN.infoview.mathNotation'), (isOn) => !isOn, 10_000)
     assert.deepEqual(await drawn(), [])
     assert.equal(await frame.locator('.mn-hidden').count(), 0)
+    // The command, both ways.
+    await vscode.commands.executeCommand('leanMN.toggleInfoviewNotation')
+    await waitFor('the goals drawn again', drawn, (all) => all.length === 2, 10_000)
+    await vscode.commands.executeCommand('leanMN.toggleInfoviewNotation')
+    await waitFor("Lean's goals again", drawn, (all) => all.length === 0, 10_000)
   } finally {
     await browser.close()
   }
@@ -243,6 +249,9 @@ export async function run() {
   assert.ok(extension, 'The extension is not loaded')
   api = await extension.activate()
   uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, 'Test.lean')
+
+  // The tests read the goals as Lean's text.
+  await vscode.workspace.getConfiguration().update('leanMN.infoview.mathNotation', false, vscode.ConfigurationTarget.Global)
 
   const failures: string[] = []
   for (const { name, fn } of tests) {

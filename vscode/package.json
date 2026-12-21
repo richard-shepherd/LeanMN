@@ -163,7 +163,7 @@
         },
         "leanMN.infoview.mathNotation": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "markdownDescription": "Draw goals and hypotheses in the LeanMN Infoview in mathematical notation (MN). Off, they're as Lean shows them, with its hovers and clicks. The **MN / Lean** switch at the top of the infoview changes this.",
           "order": 4
         }
