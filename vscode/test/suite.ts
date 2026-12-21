@@ -661,7 +661,7 @@ test("line commands are VS Code's, with its keys, so they can be remapped, and e
 })
 
 test('F2 renames a name here and in another file, keeping its namespace, but not in a library', async () => {
-  const TEXT = 'theorem bar : 1 = 1 := by\n  simp\n\nexample := Foo.bar\n'
+  const TEXT = 'theorem bar : 1 = 1 := by\n  simp\n\nexample := (Foo.bar)\n'
   await setDocument(TEXT)
   const frame = await editor()
   const other = vscode.Uri.joinPath(uri, '..', 'Uses.lean')
@@ -669,7 +669,7 @@ test('F2 renames a name here and in another file, keeping its namespace, but not
   const library = vscode.Uri.joinPath(uri, '..', '.lake', 'packages', 'Lib', 'Used.lean')
   await vscode.workspace.fs.writeFile(library, new TextEncoder().encode('example := bar\n'))
   let isInLibrary = true
-  // Made up, as Lean does it: the whole of each use is replaced.
+  // Made up, as the tests have no Lean.
   const provider = vscode.languages.registerRenameProvider({ pattern: '**/Test.lean' }, {
     prepareRename(document, position) {
       const range = document.getWordRangeAtPosition(position)
@@ -680,16 +680,24 @@ test('F2 renames a name here and in another file, keeping its namespace, but not
       if (/\s/.test(name)) throw new Error(`Can't rename: \`${name}\` is not an identifier`)
       const edit = new vscode.WorkspaceEdit()
       edit.replace(document.uri, new vscode.Range(0, 8, 0, 11), name)
-      edit.replace(document.uri, new vscode.Range(3, 11, 3, 18), name)
-      edit.replace(other, new vscode.Range(1, 11, 1, 18), name)
-      if (isInLibrary) edit.replace(library, new vscode.Range(0, 11, 0, 14), name)
       return edit
     },
+  })
+  // A name in brackets is given with them, and without.
+  const references = vscode.languages.registerReferenceProvider({ pattern: '**/Test.lean' }, {
+    provideReferences: (document) => [
+      new vscode.Location(document.uri, new vscode.Range(0, 8, 0, 11)),
+      new vscode.Location(document.uri, new vscode.Range(3, 11, 3, 20)),
+      new vscode.Location(document.uri, new vscode.Range(3, 12, 3, 19)),
+      new vscode.Location(other, new vscode.Range(1, 11, 1, 18)),
+      ...(isInLibrary ? [new vscode.Location(library, new vscode.Range(0, 11, 0, 14))] : []),
+    ],
   })
   const problem = (text: string) => waitFor('the problem', () => frame.locator('.rename-problem').textContent({ timeout: 1000 }).catch(() => undefined), (t) => t !== null && t.includes(text))
   try {
     await frame.locator('.cm-line').nth(3).click()
     await press('End')
+    await press('ArrowLeft')
     await press('F2')
     await frame.locator('.rename-box input').waitFor()
     assert.equal(await frame.locator('.rename-box input').inputValue(), 'bar')
@@ -717,6 +725,7 @@ test('F2 renames a name here and in another file, keeping its namespace, but not
     await used.save()
   } finally {
     provider.dispose()
+    references.dispose()
   }
 })
 

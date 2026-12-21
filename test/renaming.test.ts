@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { nameOfLetter, renamedUse } from '../src/core/renaming.ts'
+import { innermost, nameOfLetter, renamedUse } from '../src/core/renaming.ts'
 
 test('a use keeps its own part of the namespace', () => {
   expect(renamedUse('bar', 'bar', 'baz')).toBe('baz')
@@ -15,6 +15,14 @@ test("text that isn't a use of the name isn't renamed", () => {
   expect(renamedUse('+ b', 'b', 'c')).toBeUndefined()
   // With another namespace, what this would become isn't known.
   expect(renamedUse('bar', 'Foo.bar', 'Other.baz')).toBeUndefined()
+})
+
+test('a name in brackets is taken without them, once', () => {
+  const on = (line: number, from: number, to: number) => ({ start: { line, character: from }, end: { line, character: to } })
+  // As Lean gives `(h : a = b)`, `((h))` and `(h : a = b)`.
+  expect(innermost([on(0, 9, 10), on(1, 2, 7), on(1, 3, 6), on(1, 4, 5), on(2, 0, 11), on(2, 1, 2), on(0, 9, 10)])).toEqual([on(0, 9, 10), on(1, 4, 5), on(2, 1, 2)])
+  // Names beside each other are both kept.
+  expect(innermost([on(0, 0, 1), on(0, 1, 2)])).toHaveLength(2)
 })
 
 test("a field's letter is found in its Lean", () => {

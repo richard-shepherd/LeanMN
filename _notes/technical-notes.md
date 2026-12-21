@@ -257,10 +257,15 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
    - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
 
 ## Rename
-- **F2** (`src/editor/rename.ts` → `vscode/src/renames.ts`, built in session 39). The extension asks `vscode.prepareRename` and
-  `vscode.executeDocumentRenameProvider`. It changes other files itself, leaving them unsaved, and gives this file's changes to the
+- **F2** (`src/editor/rename.ts` → `vscode/src/renames.ts`, built in session 39). The extension asks `vscode.prepareRename`, then
+  `vscode.executeReferenceProvider` for the uses, and `vscode.executeDocumentRenameProvider` only to check the new name. It changes other files itself, leaving them unsaved, and gives this file's changes to the
   page, which makes them one by one in one undo step. Sent back as a new text they'd be one change from the first use to the last.
 - Found by asking Lean 4.37 directly (`lake serve`):
+  - A name in brackets, `(h)` or `(h : a = b)`, is given as a reference twice, with the brackets and without, and its rename keeps
+    only the outer one, so it'd replace the brackets and the type too. So we use its references, less those around another
+    (`innermost`). This was his first try at Rename failing.
+  - After `rw [...] at h` (and others that change `h`), `h` is a new hypothesis to Lean, with no declaration. Renaming `h` only
+    changes the uses before that, or only those after. Not dealt with. VS Code's rename uses the same answer from Lean.
   - It replaces each use whole, so renaming `bar` where it's declared turns `Foo.bar` into `baz`: `renamedUse` keeps the namespace.
   - It offers to rename library names, with edits all through Mathlib (thousands of files for `symm`). So the definition is looked
     up first, and one in a library is refused.

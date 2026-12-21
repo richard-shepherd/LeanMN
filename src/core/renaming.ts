@@ -18,6 +18,26 @@ export function renamedUse(found: string, old: string, renamed: string): string 
   return found.slice(0, -oldLast.length) + newLast
 }
 
+interface Position {
+  line: number
+  character: number
+}
+interface Range {
+  start: Position
+  end: Position
+}
+const isUpTo = (a: Position, b: Position) => a.line < b.line || (a.line === b.line && a.character <= b.character)
+export const contains = (outer: Range, inner: Range) => isUpTo(outer.start, inner.start) && isUpTo(inner.end, outer.end)
+
+/**
+ * Lean's references to a name in one file, without repeats, and without those around another: a name in brackets, as in
+ * `(h)` or `(h : a = b)`, is given both with its brackets and without.
+ */
+export function innermost<T extends Range>(references: readonly T[]): T[] {
+  const different = references.filter((r, i) => !references.slice(0, i).some((s) => contains(r, s) && contains(s, r)))
+  return different.filter((r) => !different.some((s) => s !== r && contains(r, s)))
+}
+
 /** A letter in a math field: the `index`th (from 0) of the `count` there that are the same. */
 export interface FieldLetter {
   letter: string

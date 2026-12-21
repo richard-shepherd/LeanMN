@@ -1,9 +1,13 @@
 /**
  * Rename (F2). VS Code asks Lean where a name is used, through the Lean extension. The page makes the changes in its own
  * file, and those in the project's other files are made here, and left unsaved, as VS Code does.
+ *
+ * The uses are Lean's references, not the changes its own rename gives, which replace `(h)` and `(h : a = b)`, brackets
+ * and all, with the new name. Its rename is only asked whether the new name is allowed.
  */
 import * as vscode from 'vscode'
-import { renamedUse } from '../../src/core/renaming.ts'
+import { nameAt } from '../../src/core/lexer.ts'
+import { contains, innermost, renamedUse } from '../../src/core/renaming.ts'
 import { definitionsOf, isReadOnly } from './definitions.ts'
 import type { LspRange } from './infoview.ts'
 import type { LinePosition } from './positions.ts'
@@ -17,6 +21,17 @@ const OUT_OF_DATE = "Lean's list of where it's used is out of date. Try again in
 const toVscode = ({ line, character }: LinePosition) => new vscode.Position(line, character)
 const at = ({ line, character }: vscode.Position): LinePosition => ({ line, character })
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+/** Lean's references to the name at `position`, its declaration included, by file. */
+async function referencesTo(uri: vscode.Uri, position: LinePosition): Promise<Map<string, vscode.Location[]>> {
+  const found = (await vscode.commands.executeCommand<vscode.Location[]>('vscode.executeReferenceProvider', uri, toVscode(position))) ?? []
+  const files = new Map<string, vscode.Location[]>()
+  for (const location of found) files.set(location.uri.toString(), [...(files.get(location.uri.toString()) ?? []), location])
+  return files
+}
+
+/** Whether `text` is a name and nothing else. */
+const isName = (text: string) => nameAt(text, 0)?.to === text.length
 
 /** The name at `position` that can be renamed, or why there isn't one: an empty `problem` if there's no name there. */
 export async function prepareRename(document: vscode.TextDocument, position: LinePosition): Promise<{ range: LspRange } | Problem> {
@@ -33,6 +48,12 @@ export async function prepareRename(document: vscode.TextDocument, position: Lin
   // Lean would rename it all through Mathlib, which takes a while to work out, too.
   const [definition] = await definitionsOf(document.uri, position)
   if (definition && isReadOnly(definition.uri)) return { problem: IN_LIBRARY }
+  // For a name in brackets, Lean gives the brackets too.
+  if (!isName(document.getText(range))) {
+    const own = (await referencesTo(document.uri, position)).get(document.uri.toString()) ?? []
+    range = innermost(own.map((r) => r.range)).find((r) => r.contains(toVscode(position)))
+    if (!range || !isName(document.getText(range))) return { problem: '' }
+  }
   return { range: { start: at(range.start), end: at(range.end) } }
 }
 
@@ -42,26 +63,35 @@ export async function renameAt(document: vscode.TextDocument, position: LinePosi
   if ('problem' in target) return { problem: target.problem || OUT_OF_DATE }
   const old = document.getText(new vscode.Range(toVscode(target.range.start), toVscode(target.range.end)))
   const { version } = document
-  let found: vscode.WorkspaceEdit
   try {
-    found = await vscode.commands.executeCommand<vscode.WorkspaceEdit>('vscode.executeDocumentRenameProvider', document.uri, toVscode(position), name)
+    await vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', document.uri, toVscode(position), name)
   } catch (e) {
     const message = messageOf(e)
     return { problem: /is not an identifier/.test(message) ? `\`${name}\` can't be a name in Lean.` : message }
   }
-  const entries = found?.entries().filter(([, edits]) => edits.length > 0) ?? []
-  if (entries.length === 0) return { problem: OUT_OF_DATE }
-  if (entries.some(([uri]) => isReadOnly(uri))) return { problem: IN_LIBRARY }
+  const files = [...(await referencesTo(document.uri, position)).values()]
+  if (files.length === 0) return { problem: OUT_OF_DATE }
+  if (files.some(([first]) => isReadOnly(first!.uri))) return { problem: IN_LIBRARY }
 
   // Everything's checked before anything's changed.
   const own: RenameEdit[] = []
   const others = new vscode.WorkspaceEdit()
-  for (const [uri, edits] of entries) {
+  for (const locations of files) {
+    const { uri } = locations[0]!
     const isOwn = uri.toString() === document.uri.toString()
     const file = isOwn ? document : await vscode.workspace.openTextDocument(uri)
-    for (const { range } of edits) {
-      const insert = renamedUse(file.getText(range), old, name)
-      if (insert === undefined) return { problem: isOwn ? OUT_OF_DATE : `Lean's list of where it's used in ${vscode.workspace.asRelativePath(uri)} is out of date. Build the project, then try again.` }
+    const ranges = locations.map((location) => location.range)
+    const uses = innermost(ranges)
+    // With the cursor in such brackets, Lean also gives the uses of any other name they're for: `n` in `(h : n = 1)`.
+    const isInBrackets = isOwn && ranges.some((r) => !uses.some((use) => use.isEqual(r)) && contains(r, target.range))
+    for (const range of uses) {
+      const text = file.getText(range)
+      const insert = renamedUse(text, old, name)
+      if (insert === undefined) {
+        if (isInBrackets && isName(text)) continue
+        const where = `line ${range.start.line + 1}${isOwn ? '' : ` of ${vscode.workspace.asRelativePath(uri)}`}`
+        return { problem: `Nothing was renamed: Lean gives \`${text}\` on ${where} as a use of \`${old}\`.` }
+      }
       if (isOwn) own.push({ range: { start: at(range.start), end: at(range.end) }, insert })
       else others.replace(uri, range, insert)
     }

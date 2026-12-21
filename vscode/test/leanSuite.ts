@@ -282,9 +282,10 @@ test('F2 renames a hypothesis with Lean, but not a name of its own', async () =>
     })
     const TEXT = `namespace Foo
 theorem bar (a b : Nat) (h : a = b) : b = a := by
-  exact h.symm
+  have k := (h : a = b)
+  exact (h).symm
 end Foo
-example (h : 1 = 2) : 2 = 1 := Foo.bar 1 2 h
+example (h : 1 = 2) : 2 = 1 := Foo.bar 1 2 (h)
 `
     await setText(TEXT)
     await frame.locator('.cm-line').first().click()
@@ -296,14 +297,19 @@ example (h : 1 = 2) : 2 = 1 := Foo.bar 1 2 h
       await workbench.keyboard.type(name)
       await workbench.keyboard.press('Enter')
     }
-    await rename(2, 9, 'hab')
-    const first = TEXT.replace('(h : a', '(hab : a').replace('h.symm', 'hab.symm')
+    // In brackets, which Lean gives as part of the name.
+    await rename(3, 9, 'hab')
+    const first = TEXT.replace('(h : a', '(hab : a').replace('(h : a = b)\n', '(hab : a = b)\n').replace('(h).symm', '(hab).symm')
     await waitFor('the hypothesis renamed', text, (t) => t === first, 10_000)
     await rename(1, 9, 'baz')
     await waitFor('the theorem renamed, with its namespace', text, (t) => t === first.replaceAll('bar', 'baz'), 10_000)
+    // In brackets, for another name than the one they're for.
+    await rename(5, 44, 'h12')
+    const last = first.replaceAll('bar', 'baz').replace('(h : 1', '(h12 : 1').replace('2 (h)', '2 (h12)')
+    await waitFor('the last hypothesis renamed', text, (t) => t === last, 10_000)
     // `symm`, which is Lean's own.
-    api.select(uri, at(2, 14))
-    await waitFor('the cursor in symm', () => api.selection(uri), (s) => s.start.character === 14, 10_000)
+    api.select(uri, at(3, 16))
+    await waitFor('the cursor in symm', () => api.selection(uri), (s) => s.start.character === 16, 10_000)
     await workbench.keyboard.press('F2')
     await waitFor('the note', () => frame.locator('.rename-note').textContent({ timeout: 1000 }).catch(() => undefined), (t) => t !== null && t.includes('library'), 10_000)
     await workbench.keyboard.press('ArrowLeft')
