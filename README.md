@@ -37,6 +37,9 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - The search can be MN: spacing around operators doesn't matter, and math is also looked for as the Lean it stands for, so
   `n^2` finds `n ^ 2`, `2n` finds `2 * n` (if `n` is a variable), and `<=` finds `≤`. A replacement such as `n^3` is put in
   as `n ^ 3`. A note under the box shows the Lean. Regular expressions are searched for as typed.
+- Commands on lines work as in VS Code, with its keys: copy (Shift+Alt+↑/↓), move (Alt+↑/↓), delete (Ctrl+Shift+K), indent and
+  outdent (Ctrl+] and Ctrl+[), line and block comments (Ctrl+/ and Shift+Alt+A), and insert a line below (Ctrl+Enter). To change a
+  key, change the LeanMN command's, such as **LeanMN: Copy Line Down**, as VS Code's own only works in text editors.
 - Faint vertical lines show the indentation, as in VS Code.
 - Line numbers are a little smaller than the text, with the cursor line's a little darker. Ctrl+K Ctrl+N (**LeanMN: Toggle
   Line Numbers**) turns them off and back on. The settings under **LeanMN** set which are shown (`on`, `off`, `relative` to the
@@ -60,7 +63,7 @@ npm run check                         # npm test and the typecheck together, in 
 ```
 
 `_run-vs.cmd` builds it and runs the `code` line. A second window opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button
-at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back.
+at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back. Ctrl+K Ctrl+L does both.
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Problems in the page are logged in the Output
 panel, under "LeanMN".
@@ -96,4 +99,5 @@ go through VS Code's own handling as they would for a person.
   browser tests' page (`test/page/`), which keeps the document in memory
 - `src/ui/`: the stylesheet, and drawing math
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`) and its tests (`test/`)
-- `_notes/`: the notes (current state and decisions) and the plans
+- `scripts/`: the combined check (`npm run check`), and surveys of the math in Lean files
+- `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan

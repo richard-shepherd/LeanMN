@@ -25,8 +25,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
   the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
   keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
-  per edit is over the whole file. Worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib,
-  as most of its notation isn't parsed yet.
+  per edit is over the whole file. Worth profiling if the user's files grow. Measured before
+  session 30, when little of Mathlib's math was drawn: now about 62% of statements are, so measure again.
 - **Go Back between our tabs is ours** (`vscode/src/definitions.ts`), not VS Code's: its history reopens a file *as
   text* when it was ever in a text editor (as while Lean starts, or after Reopen as Text). Once our jumps are used up,
   VS Code's Go Back/Forward take over.
@@ -68,6 +68,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   "Reopen with LeanMN".
 - **Hover boxes** go above the mouse's line, as VS Code's, or below if there's no room (`hoverPlace` in
   `feedbackRanges.ts`), so that they don't cover the cursor.
+- **Autosave:** LeanMN has none of its own. It's a custom *text* editor, so VS Code's `files.autoSave` applies.
+- **Without line numbers** the text starts half as far in (0.875rem, not 1.75rem). He wants no setting for that for now.
 - **Each file's cursor and top line** are kept in the workspace's storage (`leanMN.place:<uri>`).
 - **Line commands** (`lineCommands.ts`) are LeanMN commands with VS Code's default keys, so a remap of VS Code's own
   doesn't carry over. The page leaves those keys to VS Code; without a host (the test page) it runs them itself.

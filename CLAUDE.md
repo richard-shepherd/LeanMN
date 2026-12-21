@@ -17,11 +17,21 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
   (the same as `npm test` and `npm run typecheck`, in parallel). Also before committing: `npm run test:vscode` when
   the change touches the extension or the page's link to its host, and `npm run test:lean` (real Lean, slower) when it
   touches the infoview, starting Lean, or `vscode/src/lean.ts`, and after the Lean extension updates.
-- **Suggest a new session** when a step is committed and confirmed and there's more to do, with the notes up to date
-  first. Not for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.
+- **Suggest a new session** when a step is committed and confirmed and there's more to do, after the check below. Not
+  for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn. It holds the **current state**, not a
   history: replace what's out of date rather than adding to it, and keep it under about 16 KB, as it's read every session.
   No session-by-session log (git has the history). Findings go in `technical-notes.md`, and new files in `code-map.md`.
+
+- **Before saying the notes are up to date, or suggesting a new session, check them**, without being asked. Reread the
+  files rather than going from memory, compare them with the session's commits and discussion, fix what's stale, commit,
+  and tell the user what was found:
+  - `discussion-notes.md`: "Where we are" (last session, next, what's awaited from him), "What's built", the test count, any
+    decisions or preferences he gave in the discussion, and open questions now answered.
+  - `extension-plan.md` (finished work out, new plans in), `parked.md`, `technical-notes.md` (new findings; old ones no
+    longer true), and `code-map.md` (whether the descriptions are still right: its test only checks the names).
+  - `README.md` (features, keys, settings, commands), this file, and Claude's own memory files.
+  - When trimming notes, check that what's removed is recorded elsewhere or no longer matters.
 
 ## Git
 - Claude **commits locally** at sensible points, such as a finished chunk of work, a milestone

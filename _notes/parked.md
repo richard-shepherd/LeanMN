@@ -17,7 +17,7 @@ The quick choices first, then mock-ups of the bigger ones.
 - (c) `(f x).symm` shown as written.
 - (d) `{x | p}` uses ∣, also divides (the first ∣ in a set is the separator).
 - (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they can't be told apart.
-- (f) Not done, as how they should look is a choice: `fun x => e` (13k in Mathlib; `x ↦ e`?), `•` (7k), `x⁻¹` (5k; `x^{-1}` is `x ^ -1` already), `↑n` (4k; hide?), `f '' s` and `f ⁻¹' s`, `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `if … then … else` (his `if hba : b ≤ a then` isn't scanned either), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
+- (f) Not done, as how they should look is a choice: `fun x => e` (13k in Mathlib; `x ↦ e`?), `•` (7k), `x⁻¹` (5k; `x^{-1}` is `x ^ -1` already), `↑n` (4k; hide?), `f '' s` and `f ⁻¹' s`, `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `if … then … else` inside math (the condition of an `if` in code is drawn), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
 - (g) Older, ~1% of drawn Mathlib lines convert back differently when edited: `f x ^ 2` comes back as `(f x) ^ 2` (drawn with brackets); names the scope takes for numbers get a `*` (`ringExpChar R`); `s / ⋃ i, t i` gets brackets. Unedited lines are never changed.
 
 Rerun `npm run survey` after each batch. Also check how MathLive gives `\sin`/`\log`, `\forall`, `\iff` etc. when typed

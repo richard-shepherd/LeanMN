@@ -46,6 +46,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
+- **Line commands** (`src/editor/lineCommands.ts`): copy, move, delete, indent and outdent lines, line and block
+  comments, insert a line below, as remappable LeanMN commands. Not Insert Line Above: its key is the infoview's.
+- **Ctrl+K Ctrl+L** reopens the file as text, and back with LeanMN.
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
@@ -91,6 +94,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets are kept as written** (provisional, the user's instinct): they show the grouping `rw` sees. Only brackets
   that change the parse matter to `rw`, but the rest still show the reader the structure. Required brackets are hidden
   in fractions and exponents.
+- **Notation drawn** (chosen by surveying Mathlib; all of the book's, about 62% of Mathlib's statements): → is ⟹ between
+  statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
+  mod, sets use ∣. Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
 - Names and types stay as coloured text. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
 - **Line breaks are kept one-to-one** between MN and Lean, even if a Lean line goes over 100 characters (return to this
@@ -103,8 +109,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   needed for structure, so its precedence has to match Lean's; anything it doesn't understand stays as text.
 
 ### Typing (MN → Lean)
-- **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, the
-  next line of an unfinished expression) opens a math field. After `(h : `, a capital, `\` or ℝ stays as text.
+- **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
+  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital, `\` or ℝ stays as text.
 - **Ctrl+M** opens MN anywhere, or turns the selection into math. **Ctrl+L** switches to plain Lean until the cursor
   leaves the expression.
 - Enter, clicking away or arrowing out keeps the change; **Esc cancels**. Backspace in an empty field deletes it.
@@ -153,7 +159,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
-- The standing rules are in `CLAUDE.md`. The user wants frank views on design, especially against common guidelines,
+- The standing rules are in `CLAUDE.md`, including the check to make before saying the notes are up to date. The user wants frank views on design, especially against common guidelines,
   and likes quick experiments.
 - Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
 - The user tries the extension with `_run-vs.cmd`, never F5.
