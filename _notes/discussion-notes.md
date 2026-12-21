@@ -9,12 +9,11 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 36 (2026-12-21).** Built autocompletion, step 1: Lean's suggestions for the name being typed in the text,
-  as you type (his choice) or on Ctrl+Space. A box says "Loading suggestions…" while Lean looks them up (his request).
+  as you type (his choice) or on Ctrl+Space, with a "Loading suggestions…" box (his request). He's tried it: the speed is
+  fine and it looks good, so nothing is kept from one word to the next.
 - **Awaiting from him:**
-  - **Autocompletion, step 1:** how the loading box looks, and anything else he finds. The speed is fine, he says, so
-    nothing is kept from one word to the next.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
-    others that could carry on. VS Code has the same gap. Ctrl+Space on the blank line does list them.
+    others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
   - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
     only). He found the version before that much better than MathLive's, but VS Code's better still.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
@@ -23,7 +22,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
 - **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then **autocompletion,
-  step 2** (the documentation panel), then **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised
+  step 2** (the documentation panel: summarise it and get his OK first), then **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised
   and tried before the next. Then the small extras as one batch of whichever he picks, with multiple cursors (**he has
   Ctrl+D as Copy Line Down**, so ask which key he wants). Then E4 (settings, polish, packaging): summarise it and get his
   OK first.
@@ -85,14 +84,11 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   infoview** for anyone who wants them. What a tactic changed is highlighted as the whole expression, not the part.
 - **Inheriting VS Code's editor features:** only Lean's data can be inherited, through VS Code's
   `vscode.execute*Provider` commands (as hovers are; other extensions' providers come too), or from Lean itself through
-  the Lean extension's client (suggestions). VS Code's editor UI can't,
-  as its commands act on the active text editor and ours is a webview, so each feature needs its own UI, usually a
-  CodeMirror package. A hidden text editor or Monaco were rejected.
+  the Lean extension's client (suggestions). VS Code's editor UI can't, as its commands act on the active text editor and
+  ours is a webview, so each feature needs its own UI, usually a CodeMirror package. A hidden text editor or Monaco were rejected.
 - **Claude in VS Code** works with our editor (open file, Lean's errors, its edits show at once), except seeing the
-  selection. Low priority: the user refers to proofs by their comments. Possible fixes: a companion text editor whose
+  selection (and whether it's told when the open file changes is untested). Low priority. Possible fixes: a companion text editor whose
   selection follows ours, or a command that sends the selection to Claude.
-- **The playground** (a standalone page with its own server) was the first host, and was removed in session 20. A
-  minimal test page (`test/page/`) stays for the browser tests.
 
 ### Drawing (Lean → MN)
 - `^` is a raised exponent, `/` a stacked fraction, `*` juxtaposition (`4n`, `3ab`, `x(x² − 8x + 2)`).
@@ -171,8 +167,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
-- The standing rules are in `CLAUDE.md`, including the check of the notes. The user wants frank views on design, especially against common
-  guidelines, and likes quick experiments.
+- The standing rules are in `CLAUDE.md`. The user wants frank views on design, and likes quick experiments.
 - Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
 - The user tries the extension with `_run-vs.cmd`, never F5.
 
@@ -191,11 +186,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   The problem is telling our breaks from the user's when reading the file back.
 - **Recognising tactics** without a fixed list: by position, or from Lean's semantic tokens.
 - Whether Lean's code in the hover should use our Lean colours rather than VS Code's red (the user likes it as is).
-- Does Claude in VS Code get told when the open file changes, with our editor? Only the start of a conversation was
-  tested.
 - Worth hearing about if they come up: the error lines across taller lines, the 🛠, underlines in the wrong place after
   typing quickly, how long messages read in the hover, the orange progress bar.
 
 ## Ideas for later
 - Help with `rw`: show the hidden grouping on demand, or highlight what `rw [h]` will match.
-- Settings: see E4 in `extension-plan.md`.

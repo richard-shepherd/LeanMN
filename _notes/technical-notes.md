@@ -272,6 +272,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   suggests names, not tactics. On a blank line it always gives tactics.
 - **The document must have what's been typed** when Lean is asked: `DocumentSync.settled`. On a blank line it's also sent the
   line's spaces for that moment (`sendAsTyped`), as Lean goes by the indentation.
+- **Testing a wait:** Playwright can take half a second to notice something, so the test page holds the suggestions back until
+  told (`holdSuggestions`), rather than using delays.
 - **Keys** are handled as events, ahead of the math's, which are events too and so come before any keymap.
 
 ## Status bar position and Go to Line

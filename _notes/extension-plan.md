@@ -27,12 +27,13 @@ VS Code
 - The Lean extension's internals are used in one module, `vscode/src/lean.ts`.
 
 ## Next: editor features from VS Code
-Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, and the page
-draws the result, usually with a CodeMirror package. Summarise each to the user before building it. Done: Go to Definition,
-Go to Line, Find and Replace, and the line commands.
+Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself
+through the Lean extension's client (as for suggestions), and the page draws the result, usually with a CodeMirror package.
+Summarise each to the user before building it. Done: Go to Definition, Go to Line, Find and Replace, the line commands, and
+autocompletion's step 1.
 
 1. **Autocompletion, step 2: the documentation panel** for the highlighted suggestion, to the right of the list. Step 1
-   (the list, its keys and types) is built. Lean gives the documentation with a suggestion's type, when it's resolved
+   (the list, its keys, types and loading box) is built and he's happy with it. Lean gives the documentation with a suggestion's type, when it's resolved
    (`typeOf` in `vscode/src/suggestions.ts`), and CodeMirror's `info` shows a panel. Lean names in math fields: maybe later.
 2. **Quick fixes: Ctrl+. and a lightbulb.** `vscode.executeCodeActionProvider`, then apply the action's
    edit (or run its command). Lean and Mathlib offer some, including "Try this" suggestions. Small to medium.
