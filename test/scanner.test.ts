@@ -28,6 +28,14 @@ test('have without := does not run on into the next tactic', () => {
   expect(scan('  have h : a = b\n  linarith\n  have g : c = d := e')).toEqual(['have: a = b', 'have: c = d'])
 })
 
+test('obtain, with its patterns', () => {
+  expect(scan('  · obtain hle | hge : n ≤ 1 ∨ 2 ≤ n := le_or_gt n 1')).toEqual(['have: n ≤ 1 ∨ 2 ≤ n'])
+  expect(scan('  obtain ⟨x, hx⟩ : ∃ x, x ^ 2 = 4 := h')).toEqual(['have: ∃ x, x ^ 2 = 4'])
+  expect(scan('  obtain (h : a = b) | h := g')).toEqual(['hypothesis: a = b'])
+  expect(scan('  obtain h | h : a < b ∨ b ≤ a\n  · simp')).toEqual(['have: a < b ∨ b ≤ a'])
+  expect(scan('  obtain ⟨x, hx⟩ := h\n  have g : c = d := e')).toEqual(['have: c = d'])
+})
+
 test('show and change', () => {
   expect(scan('  · change a ^ 2 ≤ 0  -- b = c\n    simp')).toEqual(['show: a ^ 2 ≤ 0'])
   expect(scan('  change a = b at h\n  show c =\n    d\n  simp')).toEqual(['show: a = b', 'show: c =\n    d'])
@@ -70,6 +78,6 @@ test('CRLF gives the same ranges as LF', () => {
 })
 
 test('unfinished input does not crash', () => {
-  for (const text of ['example (', 'example (h :', 'have', 'have h :', 'show', 'change', 'show (', 'calc', 'calc (', '/- a', '"a', 'example : a = )'])
+  for (const text of ['example (', 'example (h :', 'have', 'have h :', 'obtain', 'obtain ⟨h :', 'show', 'change', 'show (', 'calc', 'calc (', '/- a', '"a', 'example : a = )'])
     expect(() => scan(text)).not.toThrow()
 })

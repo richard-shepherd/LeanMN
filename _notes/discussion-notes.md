@@ -6,7 +6,11 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
+- **Session 32 (2026-12-21), his note from the book:** `obtain hle | hge : n ≤ 1 ∨ 2 ≤ n := …` wasn't drawn, as the
+  scanner didn't look after `obtain`. **Fixed** (`scanner.ts`: scanned like `have`, so typing after its `:` opens math
+  too); his try awaited. Still not looked at, and offered to him: `suffices h : …`, `by_cases h : …`,
+  `rintro (h : …)`.
+- **Session 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
   typed (MathLive's) took its option only with Enter. **Tab now does the same** (`handleTyping` in `typing.ts`;
   MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). Confirmed by him.
   Offered, not done: the popup could list Lean's abbreviations (as in the text) rather than MathLive's LaTeX names.

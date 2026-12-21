@@ -23,7 +23,7 @@ const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '�
 const CLOSERS = new Set(Object.values(CLOSER))
 
 /**
- * Finds the math in a Lean file: hypothesis types, goals, `have`, `show` and `change`
+ * Finds the math in a Lean file: hypothesis types, goals, `have`, `obtain`, `show` and `change`
  * statements, and calc steps.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
@@ -95,7 +95,8 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
     if (token.kind !== 'ident') return
     if (STATEMENTS.has(token.text)) {
       signature('goal', i + 1, (t) => t.firstOnLine && t.col === 0 && t.kind === 'ident')
-    } else if (token.text === 'have') {
+    } else if (token.text === 'have' || token.text === 'obtain') {
+      // `obtain h1 | h2 : a ∨ b := h` is like `have`, but with a pattern in place of the name.
       signature('have', i + 1, (t) => t.firstOnLine && t.col <= token.col)
     } else if (token.text === 'show' || (token.text === 'change' && isTactic(i))) {
       const isEnd = (j: number) => SHOW_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)

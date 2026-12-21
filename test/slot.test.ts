@@ -17,6 +17,7 @@ describe('where math opens', () => {
     ['x', 'example : |', 'new'],
     ['x', 'example :\n    |', 'new'],
     ['x', 'example : a = b := by\n  have h : |\n  simp', 'new'],
+    ['x', 'example : a = b := by\n  obtain ⟨x, hx⟩ : |\n  simp', 'new'],
     ['x', 'example : a = b := by\n  change |\n  simp', 'new'],
     ['x', 'example : a = b := by\n  · show |', 'new'],
     ['a', 'example : a = b := by\n  calc |', 'new'],
