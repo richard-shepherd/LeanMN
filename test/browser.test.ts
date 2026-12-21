@@ -876,13 +876,20 @@ test('the symbols listed for a \\command have a Lean version, are the size of th
   const size = (selector: string) => page.locator(selector).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
   expect(await size('.symbol-list .math')).toBeCloseTo(await size('math-field'), 0)
   expect(await preview.isVisible()).toBe(false)
+  // To the right of what's typed, and still there as more is.
+  const left = async () => (await list.boundingBox())!.x
+  const opened = await left()
+  const field = (await page.locator('math-field').boundingBox())!
+  expect(Math.abs(opened - (field.x + field.width))).toBeLessThan(5)
   // Narrowed as more is typed, and gone with nothing to list.
   await type('o')
   expect(await names()).toEqual(['\\lor'])
+  expect(await left()).toBeCloseTo(opened, 0)
   await type('z')
   expect(await list.count()).toBe(0)
   await press('Backspace')
   await press('Backspace')
+  await list.waitFor()
   expect(await names()).toEqual(listed)
   // MathLive's own never appears.
   expect(await page.locator('#mathlive-suggestion-popover').count()).toBe(0)

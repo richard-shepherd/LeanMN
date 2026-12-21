@@ -554,8 +554,8 @@ body {
   position: fixed;
   z-index: 200;
   box-sizing: border-box;
-  /* Ten rows, then it scrolls. */
-  max-height: calc(15rem + 6px);
+  /* Twelve rows, as in VS Code, then it scrolls. */
+  max-height: calc(12 * 1.3rem + 6px);
   margin: 0;
   padding: 2px 0;
   overflow-y: auto;
@@ -572,7 +572,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  height: 1.5rem;
+  height: 1.3rem;
   padding: 0 0.75rem 0 0.25rem;
   overflow: hidden;
   white-space: nowrap;
@@ -599,6 +599,15 @@ body {
 
 .symbol-name {
   font-family: 'Cascadia Code', Consolas, monospace;
+}
+
+/* What's been typed. */
+.symbol-name b {
+  color: var(--vscode-editorSuggestWidget-highlightForeground, light-dark(#0066bf, #2aaaff));
+}
+
+.symbol-list li.chosen b {
+  color: var(--vscode-editorSuggestWidget-focusHighlightForeground, light-dark(#0066bf, #2aaaff));
 }
 
 /* Below the line, the list is where the math's Lean preview is, which waits until the command is finished. */

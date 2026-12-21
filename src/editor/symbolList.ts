@@ -44,8 +44,11 @@ interface OpenList {
   symbols: ListedSymbol[]
   chosen: number
   dom: HTMLElement
-  /** The cursor when the list opened, from the field's left. The list stays there as more is typed. */
-  x: number
+  /**
+   * The cursor when the list opened, from the field's left. The list stays there as more is typed. It's hidden
+   * until this is known.
+   */
+  x: number | null
 }
 
 const lists = new WeakMap<MathfieldElement, OpenList>()
@@ -88,9 +91,8 @@ function updateList(field: MathfieldElement) {
     return
   }
   const dom = open?.dom ?? document.createElement('ul')
-  dom.replaceChildren(...symbols.map((symbol) => drawSymbol(field, symbol)))
-  const x = open?.x ?? caretX(field) - field.getBoundingClientRect().left
-  const list = { typed, symbols, chosen: 0, dom, x }
+  dom.replaceChildren(...symbols.map((symbol) => drawSymbol(field, symbol, typed)))
+  const list = { typed, symbols, chosen: 0, dom, x: open?.x ?? null }
   lists.set(field, list)
   if (!open) {
     dom.className = 'symbol-list'
@@ -105,6 +107,15 @@ function updateList(field: MathfieldElement) {
     }
     document.addEventListener('scroll', move, true)
     window.addEventListener('resize', move)
+    // MathLive reports a letter before drawing it, which it does in the next frame. The cursor is only right after that.
+    dom.style.visibility = 'hidden'
+    requestAnimationFrame(() => setTimeout(() => {
+      const current = lists.get(field)
+      if (current?.dom !== dom) return
+      current.x = caretX(field) - field.getBoundingClientRect().left
+      place(field)
+      dom.style.visibility = ''
+    }))
   }
   choose(list, 0)
   place(field)
@@ -123,27 +134,29 @@ function choose(list: OpenList, index: number) {
   row.scrollIntoView({ block: 'nearest' })
 }
 
-function drawSymbol(field: MathfieldElement, symbol: ListedSymbol): HTMLElement {
+function drawSymbol(field: MathfieldElement, symbol: ListedSymbol, typed: string): HTMLElement {
   const row = document.createElement('li')
   const name = document.createElement('span')
   name.className = 'symbol-name'
-  name.textContent = `\\${symbol.name}`
+  const start = document.createElement('b')
+  start.textContent = `\\${typed}`
+  name.append(start, symbol.name.slice(typed.length))
   // In text style, `∑` and `∏` are small enough for a row.
   row.append(renderMath(`\\textstyle ${symbol.latex}`, 'span'), name)
   row.addEventListener('click', () => accept(field, symbol))
   return row
 }
 
-/** Puts the list under the field, with its names below what's being typed, or above if there's no room. */
+/**
+ * Puts the list below the field, or above if there's no room, and to the right of where the cursor was when it
+ * opened, as VS Code does.
+ */
 function place(field: MathfieldElement) {
   const { dom, x } = lists.get(field)!
+  if (x === null) return
   const GAP = 5
   const box = field.getBoundingClientRect()
-  const namesLeft = dom.querySelector<HTMLElement>('.symbol-name')!.offsetLeft
-  // The list opens after the backslash and a letter, about as wide as this.
-  const typedWidth = 16
-  const left = box.left + x - typedWidth - namesLeft
-  dom.style.left = `${Math.max(0, Math.min(left, document.documentElement.clientWidth - dom.offsetWidth))}px`
+  dom.style.left = `${Math.max(0, Math.min(box.left + x, document.documentElement.clientWidth - dom.offsetWidth))}px`
   const isBelow = box.bottom + GAP + dom.offsetHeight <= window.innerHeight || box.top < window.innerHeight - box.bottom
   dom.classList.toggle('below', isBelow)
   dom.style.top = `${isBelow ? box.bottom + GAP : box.top - GAP - dom.offsetHeight}px`

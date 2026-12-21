@@ -14,7 +14,9 @@ rather than adding to it. This is the only file read every session, so keep it s
   wanted it sorted out before autocompletion, which should look the same. It's now ours, looks like VS Code's
   suggestions, and lists only symbols with a Lean version (his OK).
 - **Awaiting from him:**
-  - How the new list of symbols looks and works in VS Code.
+  - Whether the list of symbols is right now: he finds it much better than MathLive's, and VS Code's better still, for
+    its place (down and to the right of the cursor) and icons. The place, row height and highlighting now match.
+    Autocompletion should have VS Code's icons, in our font.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
   - Whether the ✓✓ marks in the wrong place came back (parked).
