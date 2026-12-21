@@ -26,6 +26,8 @@ VS Code
 - The page reaches its host only through `EditorHost` (`src/editor/host.ts`). The document belongs to VS Code.
 - The Lean extension's internals are used in one module, `vscode/src/lean.ts`.
 
+**First:** the fixes in `review-plan.md`. What's below comes after them.
+
 ## Next: editor features from VS Code
 Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself
 through the Lean extension's client (as for suggestions), and the page draws the result, usually with a CodeMirror package.

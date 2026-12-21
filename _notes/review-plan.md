@@ -21,12 +21,12 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 
 | Step | What | Findings | Status |
 |---|---|---|---|
-| 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3 | To do |
+| 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | To do |
 | 2 | Rename can't stop halfway, or wait for ever | A4, E5 | To do |
 | 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | To do |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
 | 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
-| 6 | Notes and comments, then close the review | F5 to F10, the rest | To do |
+| 6 | Notes and comments, then close the review | F5 to F8, F10, part of E7 | To do |
 
 Steps 1 to 3 are the ones that matter: they can lose typing, corrupt a file, or save the wrong Lean. New notes from the book
 can come between any two steps.
@@ -95,7 +95,8 @@ doesn't hold up the rest. Until he decides, list these as known differences in `
    infoview can't show an older goal.
 
 ## Step 6. Notes and comments, then close the review
-1. **`code-map.md`** (F5): correct what it says about `lean.ts`, and add which files to change, in order, to add a notation.
+1. **`code-map.md`** (F5): correct what it says about `lean.ts` (`extension-plan.md` says the same, under
+   "Architecture"), and add which files to change, in order, to add a notation.
 2. **Short introductions** (F8) to `parser`, `toLatex`, `scanner`, `scope`, `slot` and `pieces`, and the position rules in
    `math.ts` (F6). Correct the comment at `parser.ts:63-67` (E7).
 3. **`CLAUDE.md`** (F10): comment on why, not what, and check nearby comments when changing code.

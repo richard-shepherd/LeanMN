@@ -9,9 +9,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `review-plan.md`: the plan for the code review's work, in priority order. `code-review.md`: its findings in detail.
 
 ## Where we are
-- **Last session: 40 (2026-12-21).** He missed a list when typing `\l` for ← in `rw [...]`: there was one only in math
-  fields. Built the same list for Lean's abbreviations in the text (`abbreviationList.ts`): it looks great in VS Code to him.
+- **Last session: 41 (2026-12-21).** Discussed the code review and planned the work from it. The main findings were checked and
+  hold up. Only notes changed, no code.
 - **Awaiting from him:**
+  - The two questions from the code review, under "Open questions", "To discuss later". Neither holds up the plan's other work.
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
@@ -21,9 +22,9 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: work through `review-plan.md`** (session 41: the review's main findings were checked and hold up; nothing's fixed
-  yet). Start at its first step not done, one or so a session, with a summary and his OK before each.
-- **Then:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then
+- **Next: step 1 of `review-plan.md`** (edits always reach the document, uncorrupted), then its other steps, one a session, with a
+  summary and his OK before each. New notes from the book (*The Mechanics of Proof*) can come between any two, as they matter most.
+- **Then:**
   **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of
   whichever he picks, then E4 (settings, polish, packaging). Details in `extension-plan.md`.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
