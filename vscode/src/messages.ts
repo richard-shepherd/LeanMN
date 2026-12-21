@@ -29,6 +29,10 @@ export type FromPage =
    * file is shown in another of our editors.
    */
   | { type: 'definition'; id: number; position: LinePosition }
+  /** Asks for Lean's suggestions at `position`, answered with a `suggestions` of the same `id`. */
+  | { type: 'suggest'; id: number; position: LinePosition }
+  /** Asks for the type of a suggestion, by its index in the `suggestions` with this `id`, answered with a `suggestionType`. */
+  | { type: 'suggestionType'; id: number; index: number }
   /** Go Back or Go Forward in VS Code's history, as the page has none of its own left. */
   | { type: 'navigate'; direction: 'back' | 'forward' }
   /** The window has been scrolled: `top` is the line (from 0) at its top. */
@@ -63,6 +67,10 @@ export type ToPage =
   | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
   /** Where the name is defined, for the `definition` with this `id`, if it's in the same file (not otherwise). */
   | { type: 'definition'; id: number; range: { start: LinePosition; end: LinePosition } | null }
+  /** Lean's suggestions for the `suggest` with this `id`: their names, and their kinds, as LSP's. */
+  | { type: 'suggestions'; id: number; names: string[]; kinds: number[]; isIncomplete: boolean }
+  /** The type of the suggestion at `index` in the `suggestions` with this `id`, if it has one. */
+  | { type: 'suggestionType'; id: number; index: number; text: string | null }
   /** Take the focus, keeping the cursor where it is. */
   | { type: 'focus' }
   /**

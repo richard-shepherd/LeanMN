@@ -17,6 +17,7 @@ import {
   type LeanDiagnostic,
   type LeanFileProgress,
 } from './lean.ts'
+import { Suggester, type LeanSuggest } from './suggestions.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { FromPage, ToPage } from './messages.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
@@ -47,6 +48,8 @@ export interface TestApi {
   selection(uri: vscode.Uri): LspRange | undefined
   /** Forgets what Lean has said and starts listening to it again, as if we'd only just started. */
   listenToLeanAgain(): Promise<void>
+  /** Has suggestions come from `suggest`, as if it were Lean, as the tests run without the Lean extension. */
+  suggestWith(suggest: LeanSuggest | undefined): void
   /** The cursor's position shown in the status bar, if it's shown. */
   cursorStatus(): string | undefined
 }
@@ -118,6 +121,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.editAsLean', () => provider.runInPage('editAsLean')),
     vscode.commands.registerCommand('leanMN.find', () => provider.runInPage('find')),
     vscode.commands.registerCommand('leanMN.replace', () => provider.runInPage('replace')),
+    vscode.commands.registerCommand('leanMN.suggest', () => provider.runInPage('suggest')),
     vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
     ...LINE_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
   )
@@ -129,6 +133,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     infoview: infoview.testApi(),
     select: (uri, range) => provider.editorFor(uri)?.select(range),
     selection: (uri) => provider.editorFor(uri)?.selection,
+    suggestWith: (suggest) => void (provider.suggest = suggest),
     cursorStatus: () => provider.cursorStatus.text,
     listenToLeanAgain: () => {
       progress.clear()
@@ -234,6 +239,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly infoview: Infoview
   private readonly starter: LeanStarter
   private readonly definitions = new Definitions(this)
+  /** Where suggestions come from instead of Lean, in the tests. */
+  suggest: LeanSuggest | undefined
   /** The cursor's position in the status bar, for the active one of our editors. */
   readonly cursorStatus = new CursorStatus()
   /** Each editor's cursor, as the status bar shows it. */
@@ -465,7 +472,9 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.editors.add(editor)
     this.senders.set(panel, send)
 
+    const suggester = new Suggester(document.uri, send, this.log, () => this.suggest)
     const subscriptions = [
+      suggester,
       webview.onDidReceiveMessage((message: FromPage) => {
         if (message.type === 'ready') {
           sendText()
@@ -506,7 +515,9 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
               send({ type: 'definition', id: message.id, range: null })
             },
           )
-        } else if (message.type === 'scrolled') keepPlace({ top: message.top })
+        } else if (message.type === 'suggest') void suggester.suggest(message.id, message.position)
+        else if (message.type === 'suggestionType') void suggester.typeOf(message.id, message.index)
+        else if (message.type === 'scrolled') keepPlace({ top: message.top })
         else if (message.type === 'log') {
           // Where VS Code's focus is, once it's settled, for when the page has lost it.
           setTimeout(() => {

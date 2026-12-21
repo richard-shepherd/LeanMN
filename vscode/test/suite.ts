@@ -729,6 +729,44 @@ test('F12 goes to a definition in the same file in the page, and to one elsewher
   }
 })
 
+test("Lean's suggestions: as a name is typed, and with Ctrl+Space, where Lean sees a blank line's indentation", async () => {
+  await setDocument('example : True := by\n  simp\n')
+  const frame = await editor()
+  const seen: string[] = []
+  api.suggestWith(async (method, params) => {
+    if (method === 'completionItem/resolve') return { ...(params as object), detail: 'a type' }
+    const { position } = params as { position: { line: number; character: number } }
+    seen.push(documentText().split('\n')[position.line]!.slice(0, position.character))
+    return { items: [{ label: 'trivial', kind: 14 }, { label: 'True.intro', kind: 4 }, { label: 'rfl', kind: 14 }], isIncomplete: false }
+  })
+  const names = () => frame.locator('.suggestions .cm-completionLabel').allInnerTexts()
+  try {
+    await frame.locator('.cm-line').nth(1).click()
+    await press('End')
+    await press('Enter')
+    await type('exact tr')
+    await waitFor('the list', names, (all) => all.join() === 'trivial,True.intro')
+    assert.deepEqual(seen, ['  exact tr'])
+    await waitFor('a type', () => frame.locator('.suggestion-type').first().innerText(), (text) => text === 'a type')
+    // VS Code's icon font loads, which the security policy would otherwise stop.
+    assert.ok(await frame.evaluate(async () => (await document.fonts.load('16px codicon')).length > 0), "The icon font didn't load")
+    await pause(100)
+    await press('ArrowDown')
+    await press('Enter')
+    await documentIs('example : True := by\n  simp\n  exact True.intro\n')
+    await press('Enter')
+    await press('Control+Space')
+    await waitFor('the list', names, (all) => all.length === 3)
+    assert.equal(seen.at(-1), '  ')
+    // The spaces are only there while Lean answers.
+    await documentIs('example : True := by\n  simp\n  exact True.intro\n')
+    await press('Escape')
+    await waitFor('no list', names, (all) => all.length === 0)
+  } finally {
+    api.suggestWith(undefined)
+  }
+})
+
 type Range = { start: { line: number; character: number }; end: { line: number; character: number } }
 const isSame = (a: Range, b: Range) => JSON.stringify(a) === JSON.stringify(b)
 

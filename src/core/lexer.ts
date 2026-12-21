@@ -16,7 +16,8 @@ export interface Token {
 }
 
 const IDENT_START = 'A-Za-z_\\u0391-\\u039F\\u03A1\\u03A4-\\u03A9\\u03B1-\\u03BA\\u03BC-\\u03C9\\u2100-\\u214F\\u{1D49C}-\\u{1D59F}'
-const IDENT_PART = `[${IDENT_START}][${IDENT_START}0-9'!?\\u2080-\\u2089\\u2090-\\u209C]*`
+/** One part of a name, between dots, as a regular expression. */
+export const IDENT_PART = `[${IDENT_START}][${IDENT_START}0-9'!?\\u2080-\\u2089\\u2090-\\u209C]*`
 const IDENT = new RegExp(`${IDENT_PART}(?:\\.${IDENT_PART})*`, 'uy')
 /** Mathlib's `ℝ≥0`, `ℝ≥0∞` and `ℚ≥0` are names, not relations. */
 const NONNEGATIVE = /[ℝℚ]≥0∞?/y

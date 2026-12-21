@@ -921,3 +921,93 @@ test('a symbol in the list can be clicked, a space only finishes what is typed, 
   await page.locator('.cm-line').first().click()
   await vi.waitFor(async () => expect(await page.locator('.symbol-list').count()).toBe(0))
 })
+
+const PROOF = 'example : True := by\n  \n'
+const suggested = () => page.locator('.suggestions .cm-completionLabel').allInnerTexts()
+const isListed = (names: string[]) => vi.waitFor(async () => expect(await suggested()).toEqual(names), 3000)
+async function openProof(text = PROOF) {
+  await open(text)
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+}
+
+test("Lean's suggestions are listed as a name is typed, narrowed without asking again, and put in with Enter", async () => {
+  await openProof()
+  await type('exact a')
+  await pause(400)
+  expect(await asked()).toEqual([])
+  const cursor = () => page.locator('.cm-cursor-primary').boundingBox()
+  await type('d')
+  await isListed(['add_comm', 'add_left_comm', 'Nat.add_comm'])
+  // Below and to the right of the cursor, and still there as more is typed.
+  const box = async () => (await page.locator('.suggestions').boundingBox())!
+  const opened = await box()
+  expect(Math.abs(opened.x - (await cursor())!.x)).toBeLessThan(4)
+  expect(opened.y).toBeGreaterThan((await cursor())!.y)
+  // Types come with the rows in view, on one line, and the icon is VS Code's for a theorem.
+  await vi.waitFor(async () => expect((await page.locator('.suggestion-type').allInnerTexts())[0]).toBe('type of add_comm'))
+  expect(await page.locator('.suggestions .codicon-symbol-event').count()).toBe(3)
+  await type('d_l')
+  await isListed(['add_left_comm'])
+  expect((await box()).x).toBeCloseTo(opened.x, 0)
+  expect(await page.locator('.suggestions .cm-completionMatchedText').innerText()).toBe('add_l')
+  expect(await asked()).toEqual([`suggestions at ${'example : True := by\n  exact ad'.length}`])
+  await pause(100)
+  await press('Enter')
+  await fileIs('example : True := by\n  exact add_left_comm\n')
+  expect(await suggested()).toEqual([])
+})
+
+test('the arrow keys move through the suggestions, Tab puts one in, and Escape closes the list', async () => {
+  await openProof()
+  await type('si')
+  await isListed(['simp', 'simp_all'])
+  await pause(100)
+  await press('ArrowDown')
+  expect(await page.locator('.suggestions li[aria-selected] .cm-completionLabel').innerText()).toBe('simp_all')
+  await press('Tab')
+  await fileIs('example : True := by\n  simp_all\n')
+  await type(' ad')
+  await isListed(['add_comm', 'add_left_comm', 'Nat.add_comm'])
+  await press('Escape')
+  await isListed([])
+  await pause(300)
+  expect(await suggested()).toEqual([])
+  await fileIs('example : True := by\n  simp_all ad\n')
+})
+
+test('Enter after a name typed in full starts a new line, even with longer ones listed', async () => {
+  await openProof()
+  await type('simp')
+  await isListed(['simp', 'simp_all'])
+  await pause(100)
+  await press('Enter')
+  await type('rfl')
+  await pause(400)
+  // It's the only one left, and it's all there.
+  expect(await suggested()).toEqual([])
+  await fileIs('example : True := by\n  simp\n  rfl\n')
+})
+
+test('Ctrl+Space lists suggestions with nothing typed, and a dot does by itself', async () => {
+  await openProof()
+  await press('Control+Space')
+  await vi.waitFor(async () => expect((await suggested()).length).toBe(7))
+  await press('Escape')
+  await type('exact Nat.')
+  await vi.waitFor(async () => expect((await suggested()).length).toBe(7))
+})
+
+test('no suggestions in comments, math fields or read-only files', async () => {
+  await openProof()
+  await type('-- add')
+  await pause(400)
+  await press('Enter')
+  await type('have h : add')
+  await page.waitForSelector('math-field')
+  await pause(400)
+  await press('Control+Space')
+  await pause(200)
+  expect(await suggested()).toEqual([])
+  expect(await asked()).toEqual([])
+})

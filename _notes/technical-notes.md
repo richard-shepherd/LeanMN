@@ -254,6 +254,24 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
    - A key binding's `linux` key was used on Windows in the test VS Code: give `win` too.
    - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
 
+## Autocompletion
+- **From the page:** `autocomplete.ts` (CodeMirror's `autocompletion`, unfiltered) → `EditorHost.suggest` → `suggestions.ts`,
+  which asks Lean through the Lean extension's client. `vscode.executeCompletionItemProvider` isn't used: it resolves
+  types only for the first suggestions in Lean's order, which is no order, and adds words from the file.
+- **What Lean sends** (v4.37.0-rc2, Mathlib): after one letter of a term, 250,143 names in 6.5 s; after two (`ad`), 77,000 in
+  1 s; after `add_c`, 3,800 in 0.5 s; tactics, about 490 in 30 ms. So it's asked from two letters, or after a dot. The
+  names come in no order, loosely matched, with no edits. A type comes from `completionItem/resolve`, in 2 to 20 ms, so it's
+  asked for only when its row comes into view.
+- **Ranking** is ours (`completions.ts`), and typed letters must be at the starts of words, as in VS Code. After a dot, Lean's
+  names leave out what's before it.
+- **`isIncomplete`:** Lean is then asked again at each letter; otherwise the page narrows the list it has. Meanwhile the old list
+  is shown but can't be chosen from, so a very quick Enter gives a new line.
+- **After a line that could carry on** (`simp`, `exact h`, `constructor`), Lean takes the next line's word for more of it, and
+  suggests names, not tactics. On a blank line it always gives tactics.
+- **The document must have what's been typed** when Lean is asked: `DocumentSync.settled`. On a blank line it's also sent the
+  line's spaces for that moment (`sendAsTyped`), as Lean goes by the indentation.
+- **Keys** are handled as events, ahead of the math's, which are events too and so come before any keymap.
+
 ## Status bar position and Go to Line
 - **The cursor's position in the status bar, and Go to Line (Ctrl+G).** *Built (session 24, the user's
    request).* `Ln 5, Col 12 (7 selected)` in Lean's columns only (agreed: a column in drawn math has no clear

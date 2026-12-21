@@ -64,10 +64,11 @@ export interface LineNumbersLook {
 /**
  * The page's own commands, which a host that binds their keys runs with `Page.run`:
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
- * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, and the line commands
+ * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, `suggest` (Ctrl+Space) lists Lean's
+ * suggestions for the name being typed, and the line commands
  * (`lineCommands.ts`, such as `copyLineDown`) act on whole lines, as VS Code's text editor's.
  */
-export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | LineCommand
+export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | LineCommand
 
 /** What the page offers its host. */
 export interface Page {
@@ -145,8 +146,21 @@ export interface EditorHost {
    * its name is there, for the page to select. Otherwise the host shows it, if there is one, and gives `null`.
    */
   goToDefinition?(file: PageFile, pos: number): Promise<{ from: number; to: number } | null>
+  /** Lean's suggestions for the name being typed at `pos` in `textOf` the file, or `null` if it has none. */
+  suggest?(file: PageFile, pos: number): Promise<Suggestions | null>
   /** Goes back or forward in the host's own history of places (VS Code's Go Back), once the page's own is used up. */
   navigate?(direction: 'back' | 'forward'): void
+}
+
+/** Lean's suggestions, in no useful order. There can be tens of thousands. */
+export interface Suggestions {
+  names: string[]
+  /** What each one is, as LSP's `CompletionItemKind`. */
+  kinds: number[]
+  /** Lean left some out, so it should be asked again as more is typed. */
+  isIncomplete: boolean
+  /** The type of the one at `index`, which Lean only works out when asked. */
+  typeOf(index: number): Promise<string | null>
 }
 
 /** Lean's hover info: Markdown sections, about the text from `from` to `to` (positions in `textOf`). */

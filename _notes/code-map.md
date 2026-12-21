@@ -24,12 +24,12 @@ after a folder list exactly its files, and that other files named here exist. Fi
 
 ## `src/core/` (no editor)
 - `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
-- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`
+- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `completions` (which suggestions match)
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
 - `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
-- Text: `textEditing`, `abbreviations`, `comments`, `lineCommands`, `highlighting`, `indentGuides`, `lineNumbers`, `focus`
+- Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `comments`, `lineCommands`, `highlighting`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
 - `goToDefinition`; `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
@@ -38,7 +38,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`
-- `lean` (all use of the Lean extension's internals), `marks`, `definitions`, `lineNumbers`, `keys`
+- `lean` (all use of the Lean extension's internals), `marks`, `definitions`, `suggestions`, `lineNumbers`, `keys`
 - `infoview` (the infoview's host), `rpc` (its link to its page)
 
 ## `vscode/webview/` (the editor's page in VS Code)

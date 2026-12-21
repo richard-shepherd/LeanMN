@@ -53,6 +53,40 @@ function setUp(text: string) {
 }
 
 describe('DocumentSync', () => {
+  test('says when the document has all the edits', async () => {
+    const t = setUp('a\n')
+    let isSettled = false
+    t.type('ab\n')
+    t.type('abc\n')
+    const settled = t.sync.settled().then(() => (isSettled = true))
+    await Promise.resolve()
+    expect(isSettled).toBe(false)
+    t.answer()
+    await settled
+    expect(t.document.text).toBe('abc\n')
+    await t.sync.settled()
+  })
+
+  test('sends spaces at the ends of lines while asked to, then takes them out', async () => {
+    const t = setUp('a\n')
+    t.type('a\n  \n')
+    expect(t.sent).toEqual([])
+    t.sync.sendAsTyped(true)
+    t.answer()
+    expect(t.document.text).toBe('a\n  \n')
+    t.sync.sendAsTyped(false)
+    t.answer()
+    expect(t.document.text).toBe('a\n')
+    expect(t.page).toBe('a\n  \n')
+  })
+
+  test("leaves the file's own spaces alone when nothing was typed", () => {
+    const t = setUp('a  \n')
+    t.sync.sendAsTyped(true)
+    t.sync.sendAsTyped(false)
+    expect(t.sent).toEqual([])
+  })
+
   test("knows the document's text at the version last heard of, for placing Lean's feedback", () => {
     const t = setUp('a\n')
     expect(t.sync.textAt(1)).toBe('a\n')

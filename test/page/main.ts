@@ -47,6 +47,17 @@ function nameAt(text: string, pos: number): string | undefined {
   return undefined
 }
 
+/** Suggested whatever is typed, as Lean does not narrow them much either. 23 is a theorem, and 14 a tactic. */
+const SUGGESTED: [string, number][] = [
+  ['Nat.add_comm', 23],
+  ['add_left_comm', 23],
+  ['add_comm', 23],
+  ['simp', 14],
+  ['simp_all', 14],
+  ['rfl', 14],
+  ['mul_comm', 23],
+]
+
 const host: EditorHost = {
   editable: true,
   start(started) {
@@ -68,6 +79,17 @@ const host: EditorHost = {
     }
     asked.push(`definition of ${name}`)
     return null
+  },
+  async suggest(file, pos) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    asked.push(`suggestions at ${pos}`)
+    if (page.textOf(file) !== opened?.document.text) asked.push('too early')
+    return {
+      names: SUGGESTED.map(([name]) => name),
+      kinds: SUGGESTED.map(([, kind]) => kind),
+      isIncomplete: false,
+      typeOf: async (index) => `type of\n  ${SUGGESTED[index]![0]}`,
+    }
   },
   navigate: (direction) => void asked.push(direction),
   log: (message) => void logged.push(message),

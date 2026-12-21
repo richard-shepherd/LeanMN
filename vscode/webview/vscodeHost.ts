@@ -1,5 +1,5 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
-import type { EditorHost, HoverInfo, Page, PageFile } from '../../src/editor/host.ts'
+import type { EditorHost, HoverInfo, Page, PageFile, Suggestions } from '../../src/editor/host.ts'
 import { isCommandKey } from '../../src/editor/math.ts'
 import { lineCommandOf } from '../../src/editor/lineCommands.ts'
 import { isToggleInfoview } from '../src/keys.ts'
@@ -112,6 +112,11 @@ export function vscodeHost(): EditorHost {
   const definitions = new Map<number, (name: { from: number; to: number } | null) => void>()
   let nextDefinition = 0
 
+  /** Requests for suggestions waiting for the extension's answer, by id, and for their types, by id and index. */
+  const suggesting = new Map<number, (suggestions: Suggestions | null) => void>()
+  const suggestionTypes = new Map<string, (type: string | null) => void>()
+  let nextSuggest = 0
+
   function receive(message: ToPage) {
     if (message.type === 'text') {
       const { name, version, text, readOnly } = message
@@ -152,6 +157,20 @@ export function vscodeHost(): EditorHost {
       if (!message.range || !opened) return resolve(null)
       const offsetOf = offsetsIn(page.textOf(opened.file))
       return resolve({ from: offsetOf(message.range.start), to: offsetOf(message.range.end) })
+    } else if (message.type === 'suggestions') {
+      const { id, names, kinds, isIncomplete } = message
+      const typeOf = (index: number) => {
+        post({ type: 'suggestionType', id, index })
+        return new Promise<string | null>((resolve) => suggestionTypes.set(`${id}:${index}`, resolve))
+      }
+      suggesting.get(id)?.({ names, kinds, isIncomplete, typeOf })
+      suggesting.delete(id)
+      return
+    } else if (message.type === 'suggestionType') {
+      const key = `${message.id}:${message.index}`
+      suggestionTypes.get(key)?.(message.text)
+      suggestionTypes.delete(key)
+      return
     } else if (message.type === 'focus') return page.focus()
     else if (message.type === 'select') {
       if (!opened) return
@@ -190,6 +209,23 @@ export function vscodeHost(): EditorHost {
       const id = nextDefinition++
       post({ type: 'definition', id, position: positionIn(page.textOf(file), pos) })
       return new Promise((resolve) => definitions.set(id, resolve))
+    },
+    async suggest(file, pos) {
+      if (file !== opened?.file) return null
+      const { sync } = opened
+      const text = page.textOf(file)
+      const position = positionIn(text, pos)
+      const isBlank = position.character > 0 && (text.split('\n')[position.line] ?? '').trim() === ''
+      if (isBlank) sync.sendAsTyped(true)
+      try {
+        // Lean answers for the document, so it needs what's just been typed.
+        await sync.settled()
+        const id = nextSuggest++
+        post({ type: 'suggest', id, position })
+        return await new Promise<Suggestions | null>((resolve) => suggesting.set(id, resolve))
+      } finally {
+        if (isBlank) sync.sendAsTyped(false)
+      }
     },
     navigate: (direction) => post({ type: 'navigate', direction }),
     scrolled(file, top) {

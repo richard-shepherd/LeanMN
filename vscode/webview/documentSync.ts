@@ -35,6 +35,12 @@ export class DocumentSync {
   private known: { version: number; text: string }
   /** The text the edit on its way gives, if there is one. */
   private sent: string | undefined
+  /** Spaces at the ends of lines are sent too, for now. */
+  private isAsTyped = false
+  /** The document was sent such spaces, which are still to be taken out. */
+  private hasSpaces = false
+  /** Called once the document has all of the page's edits. */
+  private waiting: (() => void)[] = []
 
   constructor(version: number, text: string, host: DocumentSyncHost) {
     this.known = { version, text }
@@ -54,11 +60,34 @@ export class DocumentSync {
   /** To be called after each change to the page's text. Sends it, unless an edit is already on its way. */
   edited() {
     if (this.sent !== undefined) return
+    this.sendChange()
+    if (this.sent === undefined) for (const done of this.waiting.splice(0)) done()
+  }
+
+  private sendChange() {
     const text = this.toSend(this.known.text)
     const change = minimalChange(this.known.text, text)
     if (!change) return
     this.sent = text
+    this.hasSpaces = this.isAsTyped
     this.host.send({ ...change, base: this.known.version })
+  }
+
+  /** Waits until the document has all of the page's edits. */
+  settled(): Promise<void> {
+    return new Promise((done) => {
+      this.waiting.push(done)
+      this.edited()
+    })
+  }
+
+  /**
+   * Whether the document gets the text as typed, not tidied. Lean's suggestions need this on a line of only
+   * spaces, as tactics are suggested by its indentation. Turning it off takes the spaces out again.
+   */
+  sendAsTyped(isAsTyped: boolean) {
+    this.isAsTyped = isAsTyped
+    this.edited()
   }
 
   /** The edit on its way was made, giving `version`. */
@@ -94,7 +123,8 @@ export class DocumentSync {
   /** What the document should contain. It's only tidied if there are edits, so looking at a file never changes it. */
   private toSend(document: string): string {
     const page = this.host.getText()
-    return page === document ? document : tidy(page)
+    if (this.isAsTyped) return page
+    return page === document && !this.hasSpaces ? document : tidy(page)
   }
 }
 

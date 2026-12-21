@@ -70,6 +70,11 @@
         "category": "LeanMN"
       },
       {
+        "command": "leanMN.suggest",
+        "title": "Trigger Suggest",
+        "category": "LeanMN"
+      },
+      {
         "command": "leanMN.toggleLineNumbers",
         "title": "Toggle Line Numbers",
         "category": "LeanMN"
@@ -207,6 +212,12 @@
         "when": "activeCustomEditorId == leanMN.editor"
       },
       {
+        "command": "leanMN.suggest",
+        "key": "ctrl+space",
+        "mac": "ctrl+space",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
         "command": "leanMN.toggleLineNumbers",
         "key": "ctrl+k ctrl+n",
         "mac": "cmd+k cmd+n",
@@ -334,6 +345,10 @@
         {
           "command": "leanMN.toggleInfoviewNotation",
           "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
+        },
+        {
+          "command": "leanMN.suggest",
+          "when": "activeCustomEditorId == leanMN.editor"
         },
         {
           "command": "leanMN.copyLineUp",

@@ -199,6 +199,53 @@ test("Lean's ✓✓ for a finished proof shows in the gutter, with the Lean exte
   }
 })
 
+test("Lean's suggestions for lemmas and tactics, with their types", async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor('our page', async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('.cm-content').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    const type = async (text: string) => {
+      for (const c of text) {
+        await workbench.keyboard.type(c)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+    }
+    const names = () => frame.locator('.suggestions .cm-completionLabel').allInnerTexts()
+    const lines = () => vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString())!.getText().split(/\r?\n/)
+    await setText('example (a b : Nat) : a + b = b + a := by\n  skip\n')
+    await frame.locator('.cm-line').nth(1).click()
+    await workbench.keyboard.press('End')
+    await workbench.keyboard.press('Enter')
+    await type('exact Nat.add_co')
+    await waitFor('the lemma', names, (all) => all[0] === 'add_comm', 30_000)
+    const type1 = await waitFor('its type', () => frame.locator('.suggestion-type').first().innerText(), (t) => t.trim() !== '', 10_000)
+    assert.match(type1, /n \+ m = m \+ n/)
+    await workbench.keyboard.press('Enter')
+    await waitFor('the lemma put in', lines, (all) => all[2] === '  exact Nat.add_comm', 10_000)
+    // Tactics, on a blank line.
+    await workbench.keyboard.press('Enter')
+    await workbench.keyboard.press('Control+Space')
+    await waitFor('the tactics', names, (all) => all.length > 50, 30_000)
+    await workbench.keyboard.press('Escape')
+    // As a tactic is typed. (After a line that could carry on, such as `exact h`, Lean only suggests names.)
+    await setText('example (a b : Nat) : a + b = b + a := by\n  skip\n')
+    await frame.locator('.cm-line').nth(1).click()
+    await workbench.keyboard.press('End')
+    await workbench.keyboard.press('Enter')
+    await type('omeg')
+    await waitFor('omega', names, (all) => all[0] === 'omega', 10_000)
+    await workbench.keyboard.press('Escape')
+  } finally {
+    await browser.close()
+  }
+})
+
 test("F12 on a name defined in Lean itself opens its file in our editor, read-only", async () => {
   const { chromium } = await import('playwright-core')
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
