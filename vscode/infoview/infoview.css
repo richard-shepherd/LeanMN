@@ -1,3 +1,5 @@
+@import '../../src/ui/colours.css';
+
 /* Our note above the infoview, such as "Lean isn't running", in VS Code's colours. */
 #note {
   padding: 0.5em 1em;
@@ -22,4 +24,65 @@
 
 #note button:hover {
   background: var(--vscode-button-hoverBackground);
+}
+
+/* The switch between MN and Lean's own notation. */
+#notation {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px 0;
+}
+
+#notation button {
+  padding: 1px 8px;
+  border: 1px solid var(--vscode-widget-border, rgb(128 128 128 / 0.35));
+  color: var(--vscode-foreground);
+  background: none;
+  font-family: var(--vscode-font-family);
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+#notation button:first-child {
+  border-right: none;
+  border-radius: 3px 0 0 3px;
+}
+
+#notation button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+#notation button:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+#notation button[aria-pressed='true'] {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+/* Goals in MN (see `drawGoals.ts`), sized as in the editor. */
+.mn-hidden {
+  display: none;
+}
+
+.mn-drawn .math {
+  display: inline-block;
+  font-size: calc(var(--vscode-editor-font-size) * 1.1);
+  -webkit-text-stroke-width: var(--math-thickness);
+  line-height: 1.2;
+}
+
+.mn-drawn .math.tall {
+  padding: 0.35em 0;
+}
+
+.vscode-light .mn-drawn {
+  color-scheme: light;
+}
+
+.vscode-dark .mn-drawn,
+.vscode-high-contrast:not(.vscode-high-contrast-light) .mn-drawn {
+  color-scheme: dark;
 }

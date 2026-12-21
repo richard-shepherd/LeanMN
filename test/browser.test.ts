@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import type {} from './page/infoview.ts'
 import type { TestHost } from './page/main.ts'
 
 const START = `import Mathlib
@@ -823,4 +824,38 @@ test('the editor gets the keyboard back if it loses it to nothing, and says so',
   ])
   await page.keyboard.type('!')
   await expect.poll(() => page.evaluate(() => testHost.document())).toBe(START.replace('Mathlib', 'Mathlib!'))
+})
+
+test("the infoview's goals are drawn in MN, kept up to date, and put back as Lean has them", async () => {
+  page = await (await browser.newContext()).newPage()
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(new URL('infoview.html', url).href)
+  await page.waitForFunction(() => 'goals' in window)
+  const drawn = () => page.locator('.mn-drawn').evaluateAll((all) => all.map((e) => (e as HTMLElement).title))
+  const root = () => page.locator('#react_root').innerHTML()
+  await page.evaluate(() => {
+    const change = '<span class="inserted-text">2</span>'
+    const goal = goalHtml([['n', 'ℤ'], ['h', `<span>n ^ 2</span> = ${change}`], ['m', 'ℤ', 'n + 1']], 'n / 2 = 1')
+    // The one in a message stays as it is.
+    document.querySelector('#react_root')!.innerHTML = `${goal}<pre>${goal}</pre>`
+  })
+  const before = await root()
+  await page.evaluate(() => goals.set(true))
+  expect(await drawn()).toEqual(['n ^ 2 = 2', 'n / 2 = 1'])
+  expect(await page.locator('.mn-hidden').count()).toBe(2)
+  expect(await page.locator('.mn-drawn.inserted-text').count()).toBe(1)
+  expect(await page.locator('.mn-hidden').first().isVisible()).toBe(false)
+
+  // As React does it: text changed in place, and elements removed.
+  await page.evaluate(() => void (document.querySelector('[data-is-goal] .font-code')!.firstChild!.nodeValue = 'Even n'))
+  await vi.waitFor(async () => expect(await drawn()).toEqual(['n ^ 2 = 2']))
+  expect(await page.locator('[data-is-goal] .font-code').first().isVisible()).toBe(true)
+  await page.evaluate(() => void (document.querySelector('[data-is-goal] .font-code')!.firstChild!.nodeValue = 'n / 2 = 1'))
+  await vi.waitFor(async () => expect(await drawn()).toEqual(['n ^ 2 = 2', 'n / 2 = 1']))
+  await page.evaluate(() => goals.set(false))
+  expect((await root()).replaceAll(' class=""', '')).toBe(before)
+  await page.evaluate(() => goals.set(true))
+  await page.evaluate(() => document.querySelectorAll('.goal-hyp').forEach((e) => e.nextElementSibling!.remove()))
+  await vi.waitFor(async () => expect(await drawn()).toEqual(['n / 2 = 1']))
+  expect(await page.evaluate(() => infoviewErrors)).toEqual([])
 })

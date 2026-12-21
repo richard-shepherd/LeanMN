@@ -2,7 +2,7 @@
  * Builds the extension into `vscode/dist`: the page with Vite (`dist/webview`), and the extension and
  * its tests with esbuild, as VS Code loads them as single CommonJS files.
  */
-import { copyFile, rm } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { build as esbuild } from 'esbuild'
 import { build as viteBuild } from 'vite'
@@ -47,9 +47,10 @@ await esbuild({
   platform: 'browser',
   format: 'esm',
   target: 'es2022',
+  // The math fonts. The style sheet goes in `infoview.css`, next to the script.
+  loader: { '.woff2': 'file' },
   sourcemap: true,
   logLevel: 'warning',
 })
-await copyFile(resolve(here, 'infoview/infoview.css'), resolve(dist, 'infoview/infoview.css'))
 
 console.log(`Built the extension in ${dist}`)

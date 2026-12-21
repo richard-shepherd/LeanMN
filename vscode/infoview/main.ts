@@ -8,6 +8,8 @@
 import type { EditorApi, InfoviewApi } from '@leanprover/infoview-api'
 import { isToggleInfoview } from '../src/keys.ts'
 import { Rpc } from '../src/rpc.ts'
+import { GoalDrawing } from './drawGoals.ts'
+import './infoview.css'
 
 /** Given to webview pages by VS Code. Can only be called once. */
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
@@ -24,6 +26,8 @@ export type HostApi = Omit<EditorApi, 'sendClientRequest'> & {
   startLean(): Promise<void>
   /** The infoview's key was pressed. */
   toggleInfoview(): Promise<void>
+  /** MN or Lean was chosen for the goals. */
+  setMathNotation(isOn: boolean): Promise<void>
 }
 
 /** A note above the infoview, such as "Lean isn't running", with a button to start it. */
@@ -55,6 +59,21 @@ document.addEventListener(
 
 window.addEventListener('error', (event) => void host.pageError(String(event.error ?? event.message)))
 window.addEventListener('unhandledrejection', (event) => void host.pageError(String(event.reason?.message ?? event.reason)))
+
+// Goals in MN or Lean, chosen by the switch above the infoview, or in the settings.
+const goals = new GoalDrawing(document.querySelector<HTMLElement>('#react_root')!, (message) => void host.pageError(message))
+const choices = [...document.querySelectorAll<HTMLButtonElement>('#notation button')]
+function showMathNotation(isOn: boolean) {
+  goals.set(isOn)
+  for (const button of choices) button.setAttribute('aria-pressed', String((button.value === 'mn') === isOn))
+}
+for (const button of choices) {
+  button.addEventListener('click', () => {
+    showMathNotation(button.value === 'mn')
+    void host.setMathNotation(button.value === 'mn')
+  })
+}
+showMathNotation(document.body.dataset.notation === 'mn')
 
 const editorApi: EditorApi = {
   sendClientRequest(uri, method, params, options) {
@@ -116,6 +135,7 @@ void (async () => {
       rpc.register({
         ...api,
         setNote,
+        showMathNotation,
         // For the tests: what the infoview shows, as text.
         isShowing: () => [document.querySelector('#note'), document.querySelector('#react_root')]
           .filter((e) => e && !(e as HTMLElement).hidden)

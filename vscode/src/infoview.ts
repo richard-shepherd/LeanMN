@@ -46,6 +46,8 @@ export interface InfoviewTestApi {
 type PageApi = InfoviewApi & {
   isShowing(): Promise<string>
   setNote(note: { text: string; button?: string } | undefined): Promise<void>
+  /** Draws the goals in MN, or shows them as Lean has them. */
+  showMathNotation(isOn: boolean): Promise<void>
 }
 
 type Disposables = vscode.Disposable[]
@@ -68,6 +70,19 @@ class RpcSession {
     clearInterval(this.keepAlive)
   }
 }
+
+/** The setting for whether goals are drawn in MN. */
+const MATH_NOTATION = 'leanMN.infoview.mathNotation'
+const isMathNotation = () => vscode.workspace.getConfiguration().get<boolean>(MATH_NOTATION) ?? false
+
+/** Keeps the choice in the settings where it's set: the workspace's if it sets it, otherwise the user's. */
+async function setMathNotation(isOn: boolean) {
+  const settings = vscode.workspace.getConfiguration()
+  const isInWorkspace = settings.inspect(MATH_NOTATION)?.workspaceValue !== undefined
+  await settings.update(MATH_NOTATION, isOn, isInWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global)
+}
+
+export const toggleMathNotation = () => setMathNotation(!isMathNotation())
 
 const STATE_PREFIX = 'leanMN.infoview.persistentState.'
 
@@ -112,6 +127,7 @@ export class Infoview implements vscode.Disposable {
     })
     this.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration(MATH_NOTATION)) void this.panel?.api.showMathNotation(isMathNotation())
         if (event.affectsConfiguration('lean4.infoview')) void this.panel?.api.changedInfoviewConfig(infoviewConfig())
       }),
     )
@@ -218,7 +234,10 @@ export class Infoview implements vscode.Disposable {
 <link rel="stylesheet" href="${lean('index.css')}">
 <link rel="stylesheet" href="${ours('infoview/infoview.css')}">
 </head>
-<body>
+<body data-notation="${isMathNotation() ? 'mn' : 'lean'}">
+<div id="notation" role="group" aria-label="Notation for goals">
+<button value="mn" title="Goals in mathematical notation">MN</button><button value="lean" title="Goals as Lean shows them">Lean</button>
+</div>
 <div id="note" hidden><p id="note-text"></p><button id="note-button" hidden></button></div>
 <div id="react_root"></div>
 <script type="module" src="${ours('infoview/infoview.js')}"
@@ -474,6 +493,7 @@ export class Infoview implements vscode.Disposable {
       startLean: async () => {
         if (this.editor) this.onStartLean?.(this.editor)
       },
+      setMathNotation,
       toggleInfoview: async () => {
         // Closing it from its own page: the key's job there is to close it.
         this.panel?.webview.dispose()

@@ -82,6 +82,12 @@ LeanMN: goals, messages, and hovering over terms. In an open math field, its cur
 Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopens it. Its settings are the Lean
 extension's (`lean4.infoview.*`), shared with the standard infoview, which stays for text editors.
 
+The **MN / Lean** switch at the top of the infoview draws its goals and hypotheses in mathematical notation, or shows them
+as Lean has them. The choice is kept in the `leanMN.infoview.mathNotation` setting (off at first), and **LeanMN: Toggle
+Infoview Between MN and Lean** changes it too. In MN, resting the mouse on some math shows its Lean, and if a tactic changed
+part of it, all of it is highlighted. Lean's own hovers and clicks need Lean. Messages, and anything LeanMN can't draw, such as
+`↑n`, stay as Lean's text.
+
 The Lean extension only starts Lean once a Lean file is shown in a text editor. So if VS Code opens with only LeanMN tabs,
 LeanMN shows the file briefly in a text editor, behind the infoview, until Lean has started. If that fails, the
 infoview says Lean isn't running, with a **Start Lean** button.

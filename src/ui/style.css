@@ -1,3 +1,5 @@
+@import './colours.css';
+
 :root {
   color-scheme: light dark;
   --faint: light-dark(#6b7280, #9ca3af);
@@ -5,21 +7,6 @@
   /* The vertical lines that show the indentation. */
   --guide: light-dark(#d9dce1, #374151);
   --accent: light-dark(#1d4ed8, #93c5fd);
-  /* Lean colours. The light ones follow the user's VS Code theme. */
-  /* Darker than the theme's #448c27, for a contrast of 5.5 to 1 on white. The guideline is at least 4.5. */
-  --lean-comment: light-dark(#397621, #6a9955);
-  --lean-keyword: light-dark(#4b69c6, #7aa2f7);
-  --lean-tactic: light-dark(#4b69c6, #7aa2f7);
-  --lean-constant: light-dark(#9c5d27, #e0af68);
-  --lean-variable: light-dark(#7a3e9d, #c8a0e8);
-  --lean-string: light-dark(#448c27, #9ece6a);
-  --lean-math: light-dark(#333, #e5e7eb);
-  /*
-   * How math looks: its size relative to the text around it, and an outline added to its strokes, as
-   * the math font's are thinner than the code's. Exponents (70%) and italic letters are MathLive's own.
-   */
-  --math-size: 1.1em;
-  --math-thickness: 0.01em;
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
@@ -226,34 +213,6 @@ body {
 /* Keeps fractions clear of the lines above and below. */
 #editor .math.tall {
   padding: 0.35em 0;
-}
-
-.math {
-  color: var(--lean-math);
-}
-
-.lean-comment {
-  color: var(--lean-comment);
-}
-
-.lean-keyword {
-  color: var(--lean-keyword);
-}
-
-.lean-tactic {
-  color: var(--lean-tactic);
-}
-
-.lean-constant {
-  color: var(--lean-constant);
-}
-
-.lean-variable {
-  color: var(--lean-variable);
-}
-
-.lean-string {
-  color: var(--lean-string);
 }
 
 /* Math in a comment is all one colour, like the rest of the comment. Remove this to use the usual colours. */

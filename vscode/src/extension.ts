@@ -5,7 +5,7 @@ import { normalise } from '../../src/editor/lineEndings.ts'
 import type { GutterLook, PageCommand, Severity } from '../../src/editor/host.ts'
 import type { LineCommand } from '../../src/editor/lineCommands.ts'
 import { Definitions, isReadOnly } from './definitions.ts'
-import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
+import { Infoview, INFOVIEW_VIEW_TYPE, toggleMathNotation, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
   clientFor,
   leanClients,
@@ -112,6 +112,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
     vscode.commands.registerCommand('leanMN.toggleInfoview', () => infoview.toggle()),
+    vscode.commands.registerCommand('leanMN.toggleInfoviewNotation', toggleMathNotation),
     vscode.commands.registerCommand('leanMN.goToLine', (input?: string) => provider.goToLine(input)),
     vscode.commands.registerCommand('leanMN.editAsMath', () => provider.runInPage('editAsMath')),
     vscode.commands.registerCommand('leanMN.editAsLean', () => provider.runInPage('editAsLean')),

@@ -40,6 +40,11 @@
         "category": "LeanMN"
       },
       {
+        "command": "leanMN.toggleInfoviewNotation",
+        "title": "Toggle Infoview Between MN and Lean",
+        "category": "LeanMN"
+      },
+      {
         "command": "leanMN.goToLine",
         "title": "Go to Line/Column...",
         "category": "LeanMN"
@@ -155,6 +160,12 @@
           "default": "",
           "markdownDescription": "The colour of the cursor line's number, as for `#leanMN.lineNumbers.color#`, such as `editorLineNumber.activeForeground`. Empty for LeanMN's own, a little darker than the others.",
           "order": 3
+        },
+        "leanMN.infoview.mathNotation": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Draw goals and hypotheses in the LeanMN Infoview in mathematical notation (MN). Off, they're as Lean shows them, with its hovers and clicks. The **MN / Lean** switch at the top of the infoview changes this.",
+          "order": 4
         }
       }
     },
@@ -318,6 +329,10 @@
         },
         {
           "command": "leanMN.toggleInfoview",
+          "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
+        },
+        {
+          "command": "leanMN.toggleInfoviewNotation",
           "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
         },
         {

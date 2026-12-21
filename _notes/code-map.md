@@ -20,11 +20,11 @@ after a folder list exactly its files, and that other files named here exist. Fi
 | Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts` |
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`) |
 | A setting | `vscode/src/lineNumbers.ts` is the pattern |
-| Colours and look | `src/ui/style.css` (`--lean-*`, `--math-*`); word lists in `highlight.ts` |
+| Colours and look | `src/ui/colours.css` (`--lean-*`, `--math-*`), `style.css`; word lists in `highlight.ts` |
 
 ## `src/core/` (no editor)
 - `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
-- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `highlight`
+- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
@@ -34,7 +34,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `goToDefinition`; `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
-- `math` (draws LaTeX, with numbers and names marked for colouring), and the stylesheet, `style.css`
+- `math` (draws LaTeX, with numbers and names marked for colouring), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`
@@ -45,7 +45,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `main`, `vscodeHost` (the page's host), `documentSync` (edits both ways)
 
 ## `vscode/infoview/`
-- `main` (the infoview's page)
+- `main` (the infoview's page), `drawGoals` (draws its goals in MN, beside Lean's own elements, which it hides)
 
 ## `scripts/`
 - `checkAll` (`npm run check`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`)

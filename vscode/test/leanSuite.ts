@@ -49,6 +49,35 @@ test('the goal follows the cursor', async () => {
   await waitFor('the goal after `subst h`', () => api.infoview.text(), (t) => t.includes('⊢ a = a') && !t.includes('h : a = b'))
 })
 
+test('the infoview draws goals in MN, following the cursor, and goes back to Lean', async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor("the infoview's page", async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('#notation').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    const drawn = () => frame.locator('.mn-drawn').evaluateAll((all) => all.map((e) => (e as HTMLElement).title))
+    assert.deepEqual(await drawn(), [])
+    await vscode.commands.executeCommand('leanMN.toggleInfoviewNotation')
+    await waitFor('the goal drawn', drawn, (all) => all.join() === 'a = a', 10_000)
+    api.select(uri, at(1, 2))
+    await waitFor('the goal before `subst h` drawn', drawn, (all) => all.join() === 'a = b,b = a')
+    // The fonts are in our own folder, and must load from there.
+    assert.ok(await frame.evaluate(async () => (await document.fonts.load('italic 16px KaTeX_Math')).length > 0), "The math font didn't load")
+    // The switch, which changes the setting.
+    await frame.locator('#notation button[value=lean]').click()
+    await waitFor('the setting', () => vscode.workspace.getConfiguration().get<boolean>('leanMN.infoview.mathNotation'), (isOn) => !isOn, 10_000)
+    assert.deepEqual(await drawn(), [])
+    assert.equal(await frame.locator('.mn-hidden').count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Lean errors show in the infoview', async () => {
   const edit = new vscode.WorkspaceEdit()
   edit.replace(uri, new vscode.Range(2, 2, 2, 5), 'exact h')

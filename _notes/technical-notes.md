@@ -167,6 +167,14 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   toolchain elan already has. 6 tests: Lean starts by itself with only our editor open, the brief
   text editor goes, goals follow the cursor, errors show, toggling, and the key toggling ours.
 
+## Goals in MN (the infoview)
+- **How:** React owns the infoview's elements, so `drawGoals.ts` changes none of them but for a class that hides Lean's
+  text. The drawn math is an extra element just after it. A `MutationObserver` redraws before the browser paints.
+- **What it relies on** in the infoview's markup (checked with v0.0.246): `[data-is-goal]` for the goal, `.goal-hyp` for a
+  hypothesis's names, a `span.font-code` child for each type and value, and messages being in a `pre`. If an update
+  changes these, goals stay as Lean's text, and `npm run test:lean` fails.
+- **The style sheets** are bundled by esbuild into `dist/infoview/infoview.css`, with the math fonts beside it.
+
 ## Lean's hover info
 - **After E3: Lean's hover info** (session 16, the user's request, agreed). Resting the mouse on text
   shows what VS Code's text editor would: the page asks its host (`EditorHost.hover`, after CodeMirror's

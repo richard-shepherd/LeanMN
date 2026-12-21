@@ -176,7 +176,7 @@ export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): 
 }
 
 /** The tree, or the reason there isn't one. */
-function tryParse(tokens: Token[]): Expr | string {
+export function tryParse(tokens: Token[]): Expr | string {
   try {
     const expr = parseTokens(tokens)
     return roundTrips(tokens, expr) ? expr : 'does not round-trip'

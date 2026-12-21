@@ -8,9 +8,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 33 (2026-12-21).** To make each change cheaper: the notes split and trimmed, a code map (with a test
-  that it keeps up with the files), rules for testing and new sessions in `CLAUDE.md`, and `npm run check` (all tests
-  and the typecheck, in parallel). The extension itself is unchanged.
+- **Last session: 34 (2026-12-21).** Goals and hypotheses in MN in the infoview, with a switch back to Lean's own: built
+  and tested, including with real Lean. An experiment, for him to try.
 - **Awaiting from him:**
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
@@ -18,6 +17,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Autocompletion:** his OK, and when the list appears: (a) as you type, after a short pause (VS Code's default;
     recommended, with a setting for (b) if it's noisy) or (b) only on Ctrl+Space and after `.`. The summary is in
     `extension-plan.md`.
+  - **Goals in MN in the infoview** (session 34, an experiment he agreed to do before autocompletion): how it looks and feels
+    on the book's proofs, whether to make it the default (it's off at first), and whether a key is wanted.
 - **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then **autocompletion**,
   then **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised and tried before the next. Then the
   small extras as one batch of whichever he picks, with multiple cursors (**he has Ctrl+D as Copy Line Down**, so ask
@@ -34,6 +35,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Editing in VS Code (E1):** edits go to VS Code's document as small changes; saving and conflicts are VS Code's.
 - **Lean's errors in place (E2)**, its progress bar in the gutter, **the infoview following our cursor (E3)**, Lean
   started by itself, **Lean's hover info**, and **Lean's ✓✓ marks and gutter icons**.
+- **Goals in MN in the infoview** (`vscode/infoview/drawGoals.ts`, `src/core/goalMath.ts`): a **MN / Lean** switch at the
+  top, a command, and a setting (`leanMN.infoview.mathNotation`).
 - **Go to Definition** (F12, Ctrl+click, with the name underlined while Ctrl is held), with Go Back/Forward through its
   jumps. The name is selected, in the middle of the window if it was out of view. A definition in another file opens in
   LeanMN, as a preview tab, read-only for library files.
@@ -52,8 +55,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 640 unit tests and browser tests on a minimal test page (`npm test`), 31 in a real VS Code
-  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
+- **Tests:** 658 unit tests and browser tests on a minimal test page (`npm test`), 33 in a real VS Code
+  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 10 with real Lean (`npm run test:lean`).
 
 ## Decisions
 
@@ -75,7 +78,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   supported editor, and the people this is for use it. The core doesn't depend on the host (`src/editor/host.ts`), so a
   web version stays possible.
 - **The infoview** is the official one, run in our own panel (a separate panel, like the standard one), following our
-  cursor.
+  cursor. **Goals and hypotheses can be drawn in MN**, by the editor's rules for what's drawn; messages stay Lean's text.
+  In MN, Lean's hovers and clicks are lost, which the user is fine with, **as long as the switch gives back the original
+  infoview** for anyone who wants them. What a tactic changed is highlighted as the whole expression, not the part.
 - **Inheriting VS Code's editor features:** only Lean's data can be inherited, through VS Code's
   `vscode.execute*Provider` commands (as hovers are; other extensions' providers come too). VS Code's editor UI can't,
   as its commands act on the active text editor and ours is a webview, so each feature needs its own UI, usually a
@@ -185,7 +190,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   typing quickly, how long messages read in the hover, the orange progress bar.
 
 ## Ideas for later
-- Goals drawn in MN, alongside the infoview.
 - Help with `rw`: show the hidden grouping on demand, or highlight what `rw [h]` will match.
 - Settings: how the math looks, configurable colours (or from the VS Code theme), the live preview, dimming tactic text
   (off by default). In VS Code, an extension declares them in `contributes.configuration` and is told when they change.
