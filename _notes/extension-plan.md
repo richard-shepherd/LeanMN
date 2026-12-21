@@ -29,7 +29,7 @@ VS Code
 ## Next: editor features from VS Code
 Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself
 through the Lean extension's client (as for suggestions), and the page draws the result, usually with a CodeMirror package.
-Summarise each to the user before building it. Done: Go to Definition, Go to Line, Find and Replace, the line commands, and
+Summarise each to the user before building it. Done: Go to Definition, Go to Line, Find and Replace, the line commands,
 autocompletion, and Rename.
 
 1. Autocompletion is built. Maybe later: Lean names in math fields, and lemmas' types in MN in the documentation panel.

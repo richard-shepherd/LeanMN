@@ -8,12 +8,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 39 (2026-12-21).** Built Rename (F2), brought forward at his request, in the text and in math fields. His
-  first try failed, on a name in brackets, `(h)`; fixed, and he hasn't tried it since. Also fixed Ctrl+A in our text boxes losing the next letter typed. Session 38 fixed Lean's warnings and icons on the wrong line (his report), reproduced in unit tests,
-  not in his file; most likely also the cause of the ✓✓ marks he saw misplaced once. Autocompletion (sessions 36 and 37) is finished, and he's happy with it.
+- **Last session: 39 (2026-12-21).** Built Rename (F2), brought forward at his request, in the text and in math fields: he's
+  tried both, and it looks good to him. Also fixed Ctrl+A in our text boxes losing the next letter typed.
 - **Awaiting from him:**
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
-  - How Rename feels in use, especially in a math field, which it closes first. No preview of the changes (VS Code's Ctrl+Enter).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
