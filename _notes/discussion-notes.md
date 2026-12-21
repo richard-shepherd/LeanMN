@@ -8,8 +8,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 39 (2026-12-21).** Built Rename (F2), brought forward at his request, in the text and in math fields: he's
-  tried both, and it looks good to him. Also fixed Ctrl+A in our text boxes losing the next letter typed.
+- **Last session: 40 (2026-12-21).** He missed a list when typing `\l` for ← in `rw [...]`: there was one only in math
+  fields. Built the same list for Lean's abbreviations in the text (`abbreviationList.ts`). **Awaiting his try of it.**
 - **Awaiting from him:**
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
@@ -46,7 +46,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
 - **Find and Replace** (Ctrl+F, Ctrl+H; `find.ts`, `findMatches.ts`), in our own box, with **MN in a search**
   (`searchAsLean.ts`).
-- **A list of symbols** for a `\command` in a math field (`symbolList.ts`), of those with a Lean version.
+- **A list of symbols** for a `\command` in a math field (`symbolList.ts`), of those with a Lean version, and **of Lean's
+  abbreviations** in the text (`abbreviationList.ts`), in the same look.
 - **Autocompletion** (`autocomplete.ts`, `completions.ts`): Lean's suggestions as a name is typed, with their types, and Ctrl+Space,
   which also shows or hides the chosen one's documentation.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
@@ -57,7 +58,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 801 unit tests and browser tests on a minimal test page (`npm test`), 35 in a real VS Code
+- **Tests:** 804 unit tests and browser tests on a minimal test page (`npm test`), 35 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 12 with real Lean (`npm run test:lean`).
 
 ## Decisions

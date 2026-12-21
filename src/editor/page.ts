@@ -3,6 +3,7 @@ import { isolateHistory } from '@codemirror/commands'
 import { Annotation, Compartment, EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
+import { abbreviationList } from './abbreviationList.ts'
 import { autocomplete, showSuggestionDetails, suggest } from './autocomplete.ts'
 import { highlighting } from './highlighting.ts'
 import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Selection } from './host.ts'
@@ -68,6 +69,8 @@ export function startPage(host: EditorHost) {
         host.prepareRename && host.rename
           ? rename({ prepare: (pos) => host.prepareRename!(file, pos), rename: (pos, name) => host.rename!(file, pos, name) })
           : [],
+        // Before Lean's suggestions, so that its keys come first.
+        abbreviationList,
         host.suggest ? autocomplete((pos) => host.suggest!(file, pos), detailsToggled) : [],
         lineNumbersSlot.of(lineNumbers(lineNumbersShown)),
         // The browser's own highlighting of selected text leaves out the math.

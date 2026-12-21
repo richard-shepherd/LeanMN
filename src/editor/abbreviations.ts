@@ -2,7 +2,10 @@
 import { AbbreviationProvider } from '@leanprover/unicode-input'
 
 const provider = new AbbreviationProvider({ abbreviationCharacter: '\\', customTranslations: {}, eagerReplacementEnabled: true })
-const all = Object.keys(provider.getSymbolsByAbbreviation())
+const symbols = provider.getSymbolsByAbbreviation()
+const isWord = (name: string) => /^[a-zA-Z]+$/.test(name)
+/** Shortest first, as the most used have short names, and words before the likes of `\l=` for ⇐. */
+const all = Object.keys(symbols).sort((a, b) => a.length - b.length || +isWord(b) - +isWord(a) || (a < b ? -1 : 1))
 
 export interface Replacement {
   /** How many characters to replace before the cursor. */
@@ -12,17 +15,44 @@ export interface Replacement {
   cursor: number
 }
 
-/**
- * What to do about an abbreviation at the end of `before`, the line up to the cursor, when `next`
- * is typed. Gives null if there isn't one, or if `next` could be part of it.
- */
-export function replaceAbbreviation(before: string, next = ''): Replacement | null {
-  const typed = /\\([^\s\\]+)$/.exec(before)?.[1]
-  if (!typed || (next && all.some((a) => a.startsWith(typed + next)))) return null
-  const symbol = provider.getReplacementText(typed)
+/** The abbreviation being typed at the end of `before`, the line up to the cursor, without its backslash. */
+export const abbreviationBefore = (before: string): string | null => /\\([^\s\\]+)$/.exec(before)?.[1] ?? null
+
+/** `name`'s symbol in place of `\typed`. */
+function replacement(typed: string, name: string): Replacement | null {
+  const symbol = provider.getReplacementText(name)
   if (symbol === undefined) return null
   // For example, `\<>` gives `⟨⟩` with the cursor in the middle.
   const cursor = symbol.indexOf('$CURSOR')
   const insert = symbol.replace('$CURSOR', '')
   return { length: typed.length + 1, insert, cursor: cursor < 0 ? insert.length : cursor }
+}
+
+/**
+ * What to do about an abbreviation at the end of `before`, the line up to the cursor, when `next`
+ * is typed. Gives null if there isn't one, or if `next` could be part of it.
+ */
+export function replaceAbbreviation(before: string, next = ''): Replacement | null {
+  const typed = abbreviationBefore(before)
+  if (!typed || (next && all.some((a) => a.startsWith(typed + next)))) return null
+  return replacement(typed, typed)
+}
+
+/** `\typed`, at the end of the text before the cursor, replaced by the symbol for `name`. */
+export const chooseAbbreviation = (typed: string, name: string): Replacement => replacement(typed, name)!
+
+export interface ListedAbbreviation {
+  /** Without the backslash. */
+  name: string
+  /** What it gives, as shown. */
+  symbol: string
+}
+
+/** The abbreviations that start with `typed`, shortest first. Where several give the same symbol, only the shortest is listed. */
+export function abbreviationsFor(typed: string): ListedAbbreviation[] {
+  if (!typed) return []
+  const seen = new Set<string>()
+  return all
+    .filter((name) => name.startsWith(typed) && !seen.has(symbols[name]!) && seen.add(symbols[name]!))
+    .map((name) => ({ name, symbol: symbols[name]!.replace('$CURSOR', '') }))
 }

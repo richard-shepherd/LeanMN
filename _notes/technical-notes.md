@@ -78,6 +78,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `complete`. The symbols come from `fromLatex.ts`'s tables (`SYMBOLS`), so a new one is listed by itself. MathLive has no
   `\naturals`, `\integers`, `\rationals` or `\complexes`, so those aren't listed. With no list, Tab finishes the command in
   `handleTyping`, as MathLive's own left it unfinished. Space always finishes it as typed.
+- **The list for an abbreviation in the text** (`abbreviationList.ts`) is a CodeMirror tooltip with the math list's rows
+  and look. It opens only as one is typed (`input.type` or `delete.backward`), not when the cursor is put after one, as
+  docstrings can have `\frac`. It must come before `autocomplete` in `page.ts`: both take keys at `Prec.highest`, and
+  Lean's suggestions, quietly pending after a letter, took Esc first. Order: shortest first, then words before the
+  likes of `\l=`.
 - **MathLive's `input` event comes before it draws**, in the next frame. So the cursor's place on the page is one letter
   behind until then (`updateList` in `symbolList.ts` waits).
 

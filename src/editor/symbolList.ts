@@ -136,15 +136,20 @@ function choose(list: OpenList, index: number) {
 }
 
 function drawSymbol(field: MathfieldElement, symbol: ListedSymbol, typed: string): HTMLElement {
+  // In text style, `∑` and `∏` are small enough for a row.
+  return drawRow(renderMath(`\\textstyle ${symbol.latex}`, 'span'), symbol.name, typed, () => accept(field, symbol))
+}
+
+/** A row of a list of symbols, also used for Lean's abbreviations in the text (`abbreviationList.ts`). */
+export function drawRow(symbol: HTMLElement, name: string, typed: string, choose: () => void): HTMLElement {
   const row = document.createElement('li')
-  const name = document.createElement('span')
-  name.className = 'symbol-name'
+  const label = document.createElement('span')
+  label.className = 'symbol-name'
   const start = document.createElement('b')
   start.textContent = `\\${typed}`
-  name.append(start, symbol.name.slice(typed.length))
-  // In text style, `∑` and `∏` are small enough for a row.
-  row.append(renderMath(`\\textstyle ${symbol.latex}`, 'span'), name)
-  row.addEventListener('click', () => accept(field, symbol))
+  label.append(start, name.slice(typed.length))
+  row.append(symbol, label)
+  row.addEventListener('click', choose)
   return row
 }
 

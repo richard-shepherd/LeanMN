@@ -29,7 +29,8 @@ after a folder list exactly its files, and that other files named here exist. Fi
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
 - `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
-- Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `comments`, `lineCommands`, `highlighting`, `indentGuides`, `lineNumbers`, `focus`
+- Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
+  `highlighting`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
 - `goToDefinition`; `rename` (F2, its box); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 

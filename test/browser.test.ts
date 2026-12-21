@@ -1002,6 +1002,46 @@ test('a symbol in the list can be clicked, a space only finishes what is typed, 
   await vi.waitFor(async () => expect(await page.locator('.symbol-list').count()).toBe(0))
 })
 
+test("Lean's abbreviations are listed in the text as they're typed, and can be chosen", { timeout: 30_000 }, async () => {
+  await open(START)
+  await goToEnd()
+  await type('  rw [\\l')
+  const list = page.locator('.symbol-list')
+  await list.waitFor()
+  const rows = () => page.locator('.symbol-list li').allInnerTexts()
+  expect((await rows()).slice(0, 3).map((row) => row.replace(/\s+/g, ' '))).toEqual(['← \\l', 'λ \\la', '≤ \\le'])
+  // Below the line, starting at the backslash.
+  const line = (await page.locator('.cm-line').last().boundingBox())!
+  expect((await list.boundingBox())!.y).toBeGreaterThan(line.y + line.height / 2)
+  await press('Tab')
+  expect(await list.count()).toBe(0)
+  await type(' h\\l')
+  await list.waitFor()
+  await press('ArrowDown')
+  await press('ArrowDown')
+  await press('ArrowUp')
+  await press('ArrowDown')
+  await press('Enter')
+  expect(await list.count()).toBe(0)
+  // Esc closes it, and a space still finishes what's typed.
+  await type('\\l')
+  await list.waitFor()
+  await press('Escape')
+  expect(await list.count()).toBe(0)
+  await type(' \\<')
+  await page.locator('.symbol-name').filter({ hasText: /^\\<>$/ }).click()
+  await type('x')
+  await fileIs(`${START}  rw [← h≤← ⟨x⟩\n`)
+  // Moving the cursor closes it, and putting it after an abbreviation doesn't open it.
+  await type('\\a')
+  await list.waitFor()
+  await press('ArrowLeft')
+  expect(await list.count()).toBe(0)
+  await press('ArrowRight')
+  await pause(100)
+  expect(await list.count()).toBe(0)
+})
+
 const PROOF = 'example : True := by\n  \n'
 const suggested = () => page.locator('.suggestions .cm-completionLabel').allInnerTexts()
 const isListed = (names: string[]) => vi.waitFor(async () => expect(await suggested()).toEqual(names), 3000)

@@ -659,8 +659,12 @@ body {
   color: var(--vscode-symbolIcon-variableForeground, light-dark(#007acc, #75beff));
 }
 
-/* The symbols listed while a \command is typed in a math field, looking like VS Code's suggestions. */
-.symbol-list {
+/*
+ * The symbols listed while a \command is typed in a math field, looking like VS Code's suggestions. Also Lean's
+ * abbreviations in the text, where the list is CodeMirror's tooltip, which has its own look to replace.
+ */
+.symbol-list,
+#editor .cm-tooltip.symbol-list {
   position: fixed;
   z-index: 200;
   box-sizing: border-box;
@@ -705,6 +709,13 @@ body {
   font-size: var(--math-size);
   text-align: center;
   color: inherit;
+}
+
+/* An abbreviation's symbol, in the text's font, as it will be in the text. */
+.symbol-list .symbol {
+  min-width: 2em;
+  font-size: 1.1em;
+  text-align: center;
 }
 
 .symbol-name {

@@ -25,7 +25,8 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it.
 - Ctrl+M and Ctrl+L are VS Code key bindings (**LeanMN: Edit as Math** and **Edit as Lean**), so they can be changed in
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.
-- Lean's abbreviations work in the text, such as `\R` for ℝ.
+- Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
+  Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
 - A dotted red underline marks math that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
