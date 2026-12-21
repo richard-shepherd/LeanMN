@@ -269,7 +269,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **`isIncomplete`:** Lean is then asked again at each letter; otherwise the page narrows the list it has. Meanwhile the old list
   is shown but can't be chosen from, so a very quick Enter gives a new line.
 - **After a line that could carry on** (`simp`, `exact h`, `constructor`), Lean takes the next line's word for more of it, and
-  suggests names, not tactics. On a blank line it always gives tactics.
+  suggests names, not tactics. On a blank line (nothing typed yet) it always gives tactics.
 - **The document must have what's been typed** when Lean is asked: `DocumentSync.settled`. If the cursor is after a space that
   ends its line (a blank line, `· `, `by `, `| inl h => `), it's also sent such spaces for that moment (`isAfterEndSpace`,
   `sendAsTyped`), as Lean gives no tactics there without them. After `exact ` and `apply ` it gives nothing either way.

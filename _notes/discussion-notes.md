@@ -10,8 +10,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 ## Where we are
 - **Last session: 37 (2026-12-21).** Built autocompletion, step 2: a panel beside the list with the chosen suggestion's whole
   type and documentation. As in VS Code (his choice), it's hidden until Ctrl+Space with the list open, and that's remembered.
+  Also fixed: tactics are now listed after a case's `· ` (his report), `by ` and `| inl h => `. He's tried both and is happy.
+- **Now:** he's using the editor for more of the course before the next session, so start by asking what he found.
 - **Awaiting from him:**
-  - Whether he wants lemmas' types in the documentation panel in MN, as goals are. (He's happy with how the panel looks.)
+  - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
   - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
@@ -22,10 +24,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
 - **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then
-  **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised
-  and tried before the next. Then the small extras as one batch of whichever he picks, with multiple cursors (**he has
-  Ctrl+D as Copy Line Down**, so ask which key he wants). Then E4 (settings, polish, packaging): summarise it and get his
-  OK first.
+  **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of
+  whichever he picks, then E4 (settings, polish, packaging). Details in `extension-plan.md`.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
 
