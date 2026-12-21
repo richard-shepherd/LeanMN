@@ -8,9 +8,9 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 33 (2026-12-21).** To make each change cheaper: the notes split and trimmed, a code map, rules for
-  testing and new sessions in `CLAUDE.md`, and `npm run check` (all tests and the typecheck, in parallel). The
-  extension itself is unchanged.
+- **Last session: 33 (2026-12-21).** To make each change cheaper: the notes split and trimmed, a code map (with a test
+  that it keeps up with the files), rules for testing and new sessions in `CLAUDE.md`, and `npm run check` (all tests
+  and the typecheck, in parallel). The extension itself is unchanged.
 - **Awaiting from him:**
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
@@ -49,7 +49,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 631 unit tests and browser tests on a minimal test page (`npm test`), 31 in a real VS Code
+- **Tests:** 640 unit tests and browser tests on a minimal test page (`npm test`), 31 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions

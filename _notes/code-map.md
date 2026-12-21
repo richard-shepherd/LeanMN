@@ -1,7 +1,8 @@
 # LeanMN — Code map
 
 Which file does what, and where to start. Keep it to about this length: one line per file, no detail that the file's own
-header comment gives. Update it when a file is added, moved or split. Findings by area are in `technical-notes.md`.
+header comment gives. Update it when a file is added, moved or split: `test/codeMap.test.ts` checks that the sections named
+after a folder list exactly its files, and that other files named here exist. Findings by area are in `technical-notes.md`.
 
 ## How math gets drawn and typed
 - **Drawing:** `scanner.ts` finds the ranges → `parser.ts` makes a tree → `toLatex.ts` → `pieces.ts` (one piece per
@@ -14,7 +15,7 @@ header comment gives. Update it when a file is added, moved or split. Findings b
 ## Where to start
 | To change | Start at |
 |---|---|
-| Notation (new symbol or operator) | `lexer`, `tree`, `parser`, `toLatex`, `toLean`, `fromLatex`; then `npm run survey` |
+| Notation (new symbol or operator) | `lexer.ts`, `tree.ts`, `parser.ts`, `toLatex.ts`, `toLean.ts`, `fromLatex.ts`; then `npm run survey` |
 | Where math is drawn or opens | `scanner.ts`, `slot.ts`; then `npm run survey:places` |
 | Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts` |
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`) |
@@ -32,11 +33,22 @@ header comment gives. Update it when a file is added, moved or split. Findings b
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
 - `goToDefinition`; `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
-## `vscode/`
-- `src/extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`
-- `src/lean` (all use of the Lean extension's internals), `marks`, `definitions`, `lineNumbers`, `keys`
-- `src/infoview`, `src/rpc` and `infoview/main` (the infoview's host, link and page)
-- `webview/vscodeHost` (the page's host), `webview/documentSync` (edits both ways)
+## `src/ui/`
+- `math` (draws LaTeX, with numbers and names marked for colouring), and the stylesheet, `style.css`
+
+## `vscode/src/` (the extension)
+- `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`
+- `lean` (all use of the Lean extension's internals), `marks`, `definitions`, `lineNumbers`, `keys`
+- `infoview` (the infoview's host), `rpc` (its link to its page)
+
+## `vscode/webview/` (the editor's page in VS Code)
+- `main`, `vscodeHost` (the page's host), `documentSync` (edits both ways)
+
+## `vscode/infoview/`
+- `main` (the infoview's page)
+
+## `scripts/`
+- `checkAll` (`npm run check`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`)
 
 ## Tests
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`)
