@@ -13,7 +13,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 | Step | What | Findings | Status |
 |---|---|---|---|
 | 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3 | To do |
-| 2 | Rename can't stop halfway | A4 | To do |
+| 2 | Rename can't stop halfway, or wait for ever | A4, E5 | To do |
 | 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | To do |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
 | 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
@@ -41,12 +41,15 @@ The most serious, as typing can be lost with nothing to show it.
 
 **Done when** the simulator loses nothing, and `test:vscode` has a case each for A1 and A2 (warn the user before running it).
 
-## Step 2. Rename can't stop halfway
+## Step 2. Rename can't stop halfway, or wait for ever
 1. **Failing tests:** the text changing on both sides of a use while Lean answers, and an error while the changes are made.
 2. If the page's text has changed while waiting, say so and ask to try again, **before** any other file is changed.
 3. Catch errors, and make the box usable again.
 4. Look at making all the changes as one `WorkspaceEdit`, for a single undo. First find out why the page makes its own edits
    (probably its undo history). Leave it if that would make undo worse in the page.
+5. **One helper for asking the extension something and awaiting the answer** (E5), with a timeout, which none of the requests has
+   now: if an answer never comes, Rename stays on "Renaming…". Use it for Rename first, then hover, definition, suggestions and
+   details. A late answer to a rename that timed out mustn't change anything, in this file or the others.
 
 ## Step 3. Math typed as MN gives the right Lean
 B2 changes the meaning with no error; B1 gives errors for correct math. They share a cause, so do them together.
@@ -55,6 +58,9 @@ B2 changes the meaning with no error; B1 gives errors for correct math. They sha
    read it. It should find all of B1 and B2 before anything is fixed.
 2. **One precedence table that matches Lean's** (E1), giving each operator's level and its sides', used by `tree`, `parser`,
    `toLean`, `toLatex` and `fromLatex`. Check it against Lean with every pair of operators.
+   **Checked, not generated from Lean** (agreed with the user): the check catches any mismatch just as well, including after a
+   Mathlib update; some of B1 isn't about levels (no space after an opening `|`, how `n ! - 1` is read), so generating wouldn't
+   cover it; and the table is small and rarely changes, so it isn't worth a build step that needs Lean and Mathlib.
 3. **Fix B1 and B2 with it.** Brackets in `fromLatex` come from the last operator's precedence, not a list of symbols.
    Factorials and nested bars need rules of their own.
 4. **Correct the tests that expect the wrong output:** `fromLatex.test.ts:37` and `:137`, `parser.test.ts:93` and `:195`. Also
@@ -89,8 +95,8 @@ doesn't hold up the rest. Until he decides, list these as known differences in `
 
 ## Not planned
 To park in step 6, unless they come up first:
-- **When there's a big change there anyway:** splitting `extension.ts` (E3) and `math.ts` (E4), one helper for asking the extension
-  something (E5), and the small duplicates (E7).
+- **When there's a big change there anyway:** splitting `extension.ts` (E3) and `math.ts` (E4), and the small
+  duplicates (E7).
 - **If a long file feels slow:** one analysis per text (E6).
 - **Rare or low cost:** the smaller points in A6; `2|n`, and `\pmod` in ℕ (B3); clearing up after restarts (D2); the text tab
   that `LeanStarter` closes (D3); sending `shown` only in tests (D4).
