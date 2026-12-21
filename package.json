@@ -10,6 +10,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "check": "node scripts/checkAll.ts",
     "build:vscode": "node vscode/build.ts",
     "test:vscode": "node vscode/build.ts && node vscode/test/run.ts",
     "test:lean": "node vscode/build.ts && node vscode/test/runLean.ts",

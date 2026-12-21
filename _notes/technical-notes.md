@@ -1,0 +1,277 @@
+# LeanMN — Technical notes
+
+What was found while building LeanMN, by area. **Look things up here; don't read it all:** search for a file or
+feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md`). Which file does what is in
+`code-map.md`. Session numbers refer to the git history.
+
+## General: webviews, keys, focus, MathLive, running tests
+- **VS Code's webview styles:** VS Code gives a webview page its own default styles, including 20px of `body` padding
+  at the sides (reset in `style.css`), and CodeMirror outlines the focused editor with a dotted line (removed). Its
+  theme colours reach the page as `--vscode-*` variables, which is how settings can take a theme colour's id.
+- **Settings** (from session 27): read in the extension (`vscode/src/lineNumbers.ts` is the pattern), sent to the
+  page as a message on `ready` and on `onDidChangeConfiguration`, and applied while it's open (a `Compartment` for
+  extensions, a `<style>` element of CSS variables for looks).
+- **Focus** (sessions 28 and 29, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left
+  nowhere in the page, and whenever the page gets the window's focus with it nowhere (even if the editor never had
+  it); logged to LeanMN's output (`log` message) when it's lost.
+  A click within 500 ms is taken as the reason, and left alone.
+- **Keys and VS Code:** VS Code's webview passes each key on to VS Code from the page's window (`did-keydown` /
+  `did-keyup`), so stopping a key at the document keeps it from VS Code while the page's own handlers still see it.
+  Alt is held back in this way: otherwise VS Code saw the Alt of Alt+Tab released on coming back, took it as a lone
+  Alt, and moved to its menu bar. `vscodeHost.ts` passes Alt on only when it was pressed and released on its own.
+- **Reopening** uses VS Code's internal command `reopenActiveEditorWith` (what its Reopen Editor With runs), as there
+  is no API for it: opening the other editor and closing ours reverted unsaved changes. Check it after VS Code updates
+  (the VS Code test covers it).
+- **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
+  the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
+  keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
+  per edit is over the whole file. Worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib,
+  as most of its notation isn't parsed yet.
+- **Go Back between our tabs is ours** (`vscode/src/definitions.ts`), not VS Code's: its history reopens a file *as
+  text* when it was ever in a text editor (as while Lean starts, or after Reopen as Text). Once our jumps are used up,
+  VS Code's Go Back/Forward take over.
+- **Read-only files:** under `.lake` or `.elan` (`isReadOnly`). The page keeps a cursor there, and takes only the host's
+  changes (`onlyHostChanges` in `page.ts`). Lean checks a file open only in our editor (hover info in
+  `Init/Prelude.lean` works).
+- **Key bindings in `package.json`:** give a `win` key as well as `linux` and `mac`. The test VS Code used the `linux`
+  key on Windows otherwise.
+- **The Lean extension's internals** (not a documented API, kept in `vscode/src/lean.ts`; check when it updates):
+  `(await ext.activate()).allFeatures()` → `clientProvider.getClients()`, each with `sendRequest`. Its
+  `diagnosticsChanged` gives all of a file's messages each time, with `leanTags` (1 unsolved goals, 2 goals
+  accomplished), `fullRange` and `isSilent` (Goals accomplished is silent, so missing from
+  `vscode.languages.getDiagnostics`). We also read what its clients keep (`diagnosticCollection.diags`, progress) when
+  we start listening. The progress bar uses its internals too. The infoview and icons are loaded from its install
+  folder. To read its code: `npx esbuild <extension folder>/dist/extension.js --outfile=<scratchpad>/lean-ext.js`.
+- The Lean extension only starts once a Lean file is visible in a text editor. It turns on
+  `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files, so the
+  document gets tidied text (`src/editor/tidy.ts`) while the page keeps what was typed.
+- **Webview keys:** VS Code passes every key on, so keys the page handles must stop there (`vscodeHost.ts`). VS Code's
+  Undo command acts on the document directly; the page follows. Ctrl+Shift+Enter is caught by our pages, as the Lean
+  extension binds it. The page's own commands' keys (Ctrl+M, Ctrl+L) are the exception: bound in VS Code
+  (`EditorHost.bindsKeys`, `hostBindsKeys` in `math.ts`), they're marked `preventDefault` so CodeMirror and MathLive
+  ignore them (MathLive skips keys already dealt with) but go on to VS Code. There's no way for an extension to know a
+  chord is in progress. In tests, Playwright types faster than the round trip: wait for the field after Ctrl+M.
+- **Redrawing a line moves a MathLive field and takes its focus**, closing it. So while a field is open, decorations on
+  its line (underlines, icons) wait until it closes. Watch for this with anything new that decorates lines.
+- **MathLive quirks** (in `src/editor/math.ts`): it takes focus 60 ms late, only draws its contents once focused, breaks
+  if removed during `move-out`, needs a wrapper element, ignores `{}` for operator spacing. `typing.ts` reads its
+  internal tree (`_mathfield.model`). Check these when upgrading MathLive.
+- `fromLatex.ts` must match how `toLatex.ts` hides required brackets; a test checks every fixture line.
+- **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
+  throwaway `playwright-core` script outside the repo.
+- **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.
+- **Running the tests faster:** `npm run check` (`scripts/checkAll.ts`) runs the browser tests in three parts at once, as
+  they take most of `npm test` (~40 s). Six parts is no faster. They have to stay independent of each other.
+- `npm run test:lean` uses the newest toolchain elan has. Running `lean --version` outside a project once installed
+  `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
+- After the folder rename, a VS Code window may remember a tab under an old editor name and load forever: close it and
+  "Reopen with LeanMN".
+- **Hover boxes** go above the mouse's line, as VS Code's, or below if there's no room (`hoverPlace` in
+  `feedbackRanges.ts`), so that they don't cover the cursor.
+- **Each file's cursor and top line** are kept in the workspace's storage (`leanMN.place:<uri>`).
+- **Line commands** (`lineCommands.ts`) are LeanMN commands with VS Code's default keys, so a remap of VS Code's own
+  doesn't carry over. The page leaves those keys to VS Code; without a host (the test page) it runs them itself.
+- **Tab in MathLive's `\command` popup** is ours (`handleTyping` in `typing.ts`): MathLive's own left the command unfinished.
+
+## Edits, saving and undo (E1)
+- Edits: `vscode/webview/documentSync.ts`. One edit on its way at a time, as a replacement in the
+  document at a given version. The extension refuses an edit if the document has changed since, and
+  the page makes it again on the new version (theirs wins where the two overlap). The extension
+  doesn't send the page's own edits back.
+- Tidy saving: the Lean extension turns on `files.insertFinalNewline`, `files.trimFinalNewlines` and
+  `files.trimTrailingWhitespace`, and the user has auto-save on (`afterDelay`). So the document is
+  sent the text tidied, a space at the end of a line only reaches the
+  document once something is typed after it, and saving never removes it from the page. `tidy.ts`
+  is still used, for this.
+- Undo and keys: VS Code's webview passes every key on to VS Code, which runs its own command too.
+  Ctrl+Z undid twice (VS Code's Undo works on the document directly), and Ctrl+M switched on "Tab
+  Moves Focus". So keys the page has dealt with go no further (`vscodeHost.ts`), and Ctrl+Z and
+  Ctrl+Y are always the page's. Undo from VS Code's Edit menu still undoes the document directly,
+  one edit from the page at a time, and the page takes that in as a change from elsewhere. An
+  extension can't take over VS Code's `undo` command.
+- Commands: "Reopen with LeanMN" and "Reopen as Text", as buttons on the tab's title bar and in
+  the command palette.
+- Colours and fonts: still ours. Taking them from the VS Code theme is left for E4, with the other
+  settings.
+- Tests in VS Code press real keys in the page, through Chromium's debugging port with Playwright,
+  so they go through VS Code's handling of keys.
+
+## Lean's messages and progress (E2)
+- Errors come from VS Code's own diagnostics (`vscode.languages.getDiagnostics` and
+  `onDidChangeDiagnostics`), a documented API. The extension sends them as offsets in the document's
+  text, with the document's version at the time. The page holds them until it knows that version (it
+  can arrive just before the `applied` for its own edit), then maps them onto its own text, which can
+  differ (edits on their way, tidying, an open math field) with `changesFrom` in
+  `src/editor/feedbackRanges.ts`. Feedback for an older version is dropped, as newer follows.
+- In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
+  decorations like the long lines', so a message about part of some math underlines all of it. One
+  with no length gets the word or character next to it. Hovering shows the messages below the text,
+  and the math's Lean source above. They move with the text while it's edited (not growing with typing
+  at their ends, as in VS Code), until Lean sends new ones. While a math field is open, its line's
+  underlines are held as they were: changing them redraws the line, which moves the field and closes
+  it (found by the user). The line catches up when the field closes.
+- Progress: `clientProvider.progressChanged` from the Lean extension's internals
+  (`vscode/src/lean.ts`), giving the file and the line ranges still being checked (kind 2 = stopped).
+  Shown as a 4 px orange bar in a gutter left of the line numbers, red where Lean stopped. The
+  extension keeps the latest report per file, so a newly opened page gets it.
+- The page's host says whether it passes on Lean's feedback (`EditorHost.hasLean`). If so, our own
+  long-line underline and the long-line note in the field's preview are left out.
+- Tests in VS Code: made-up diagnostics in a collection of the test's own, and made-up progress
+  through the test API (`reportProgress`), as the tests have no Lean extension.
+
+## The infoview, and starting Lean (E3)
+- **Which infoview:** the Lean extension's own copy, loaded from its install folder
+  (`dist/lean4-infoview/`), not one from npm. So its version always suits the Lean extension (v0.0.246
+  has a newer build than npm's latest, 0.15.0, using React 19), and widgets such as ProofWidgets get the
+  same infoview as in the standard one. It's loaded with that folder's `loader.production.min.js`
+  (`loadRenderInfoview`, the package's documented way). Only the types come from npm
+  (`@leanprover/infoview-api`, a dev dependency).
+- **The page** (`vscode/infoview/main.ts`, built by esbuild into `dist/infoview/`): our host for the
+  infoview, like the Lean extension's `webview.js`. Calls in both directions go through
+  `vscode/src/rpc.ts`, the same protocol as the Lean extension's `Rpc`. A note above the infoview says
+  when Lean isn't running, with a **Start Lean** button. No security policy, as in the Lean extension's
+  infoview, since widgets bring their own code, run from `blob:` URLs.
+- **The host** (`vscode/src/infoview.ts`) does what the Lean extension's `InfoProvider` does: requests
+  (cancellable), notifications and subscriptions, RPC sessions with keep-alives every 10 s, the
+  infoview's settings (the Lean extension's `lean4.infoview.*`, shared with its infoview),
+  persistent state, "Try this" style edits (`insertText`, `applyEdit`), and `showDocument`, which moves
+  our cursor if it's our file and opens a text editor otherwise. Not done: **Restart File** from the
+  infoview (it says to use Reopen as Text, as the Lean extension's way needs its own record of a text
+  editor), and the infoview's **right-click menu** (VS Code's menus for webviews are tied to the Lean
+  extension's own panel).
+- **The clients:** `vscode/src/lean.ts` now gives the Lean extension's client provider (internals:
+  `getClients`, `clientAdded`, `clientStopped`, and each client's `sendRequest`, events and so on),
+  and finds the client for a file as the Lean extension does (innermost folder).
+- **The cursor:** the page tells its host where the cursor is (`EditorHost.selectionChanged`, as
+  offsets in `textOf`), and the extension passes it on as a line and character. Lines are the same in
+  the page and the document. In an open math field, it's the end of the field's math. The host
+  can move the cursor (`Page.select`), which closes an open field, keeping its changes.
+- **Opening:** the infoview opens by itself beside our editor the first time one of ours is active
+  (unless `lean4.infoview.autoOpen` is off), and follows the last active one. **LeanMN: Toggle
+  Infoview**, Ctrl+Shift+Enter. The Lean extension binds the same key whenever its features are on,
+  and its binding won (found by the user), so our pages catch the key themselves, before VS Code sees
+  it (`vscode/src/keys.ts`): in our editor it toggles our infoview, and in the infoview it closes it.
+  Our `package.json` binding stays, for elsewhere and the Command Palette. Making the key a setting
+  belongs to E4.
+- **Starting Lean** (`LeanStarter` in `extension.ts`): if the Lean extension hasn't started its Lean
+  features, opening our editor opens the infoview, then shows the file in a text editor in the
+  infoview's group, without the focus, so it's behind the infoview's tab, and closes it once there's a
+  client for the file (up to 30 s). Start Lean does the same by hand. Once the Lean extension has
+  started, it starts Lean for each Lean file opened, so nothing else is needed.
+- **Tests:** `npm run test:vscode` (no Lean) has 20: the infoview opening and saying it needs the
+  Lean extension, the cursor passed on (in text and in a math field), the cursor moved by the
+  infoview, and toggling (also by the key). **`npm run test:lean`** (new, slower, about 40 s) uses real Lean: a copy of
+  the user's Lean extension and a small project of its own (no Mathlib) in a temporary folder, with a
+  toolchain elan already has. 6 tests: Lean starts by itself with only our editor open, the brief
+  text editor goes, goals follow the cursor, errors show, toggling, and the key toggling ours.
+
+## Lean's hover info
+- **After E3: Lean's hover info** (session 16, the user's request, agreed). Resting the mouse on text
+  shows what VS Code's text editor would: the page asks its host (`EditorHost.hover`, after CodeMirror's
+  300 ms), the extension asks VS Code's hover providers (`vscode.executeHoverProvider`, so Lean's through
+  the Lean extension, a documented API), and the page draws the Markdown (`src/editor/hoverHtml.ts`,
+  markdown-it, raw HTML shown as text, Lean code in our colours), below any message at the same place,
+  in the same tooltip. Drawn math keeps its Lean-source tooltip instead. It works while a math field
+  is open elsewhere (positions are moved past the field's math). Not done: Lean's info for one symbol
+  inside drawn math. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
+  field open), and `subst` with real Lean in `test:lean`.
+
+## Lean's ✓✓ marks and gutter icons
+- **After E3: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please
+  implement the checkmarks"; built in session 17). The Lean extension draws them only in text editors:
+  ✓✓ where goals are accomplished, error and warning icons in the gutter (with a line through the lines
+  an error spans), and 🛠 after an "unsolved goals" error. **As built:**
+  - **Data:** Lean's messages with its tags come from the Lean extension's client provider
+    (`diagnosticsChanged`, in `vscode/src/lean.ts`), as VS Code's diagnostics leave out silent ones such
+    as "Goals accomplished!" (checked with real Lean: `isSilent: true`, `leanTags: [2]`, and
+    `getDiagnostics` empty). Each event has all of a file's messages, even when Lean appends.
+  - **Messages from before we listen** (session 18, found by the user): our extension only starts when
+    a LeanMN tab first opens, so when VS Code starts with a Lean file in a text editor, Lean has sent
+    its messages before we listen, and the ✓✓ was missing until Lean checked the file again. So when we
+    start listening, we also read what each client keeps: its messages (`diagnosticCollection.diags`, a
+    map from URI to the same params as the event) and its progress (`progress`, the last report for
+    each file). The Lean extension's own gutter doesn't need this, as it listens from the start. Other
+    way round (LeanMN first, then text) was always fine.
+  - **Which lines:** `vscode/src/marks.ts` follows the Lean extension's `LeanTaskGutter`: errors span
+    their `fullRange` (ending on the line before if it ends at a line's start), warnings and ✓✓ only their
+    first line (✓✓ is on the declaration's first line), 🛠 at the end of an unsolved-goals error's last
+    line. **Which icon** each line shows, errors before warnings before ✓✓, with the error's line through
+    the others: `src/editor/gutterIcons.ts`, a port of its code.
+  - **Settings** (the Lean extension's): `lean4.showDiagnosticGutterDecorations` (also off when Error
+    Lens shows gutter icons), `lean4.goalsAccomplishedDecorationKind` (Double Checkmark, Circled
+    Checkmark, Octopus, Tada, Off), `lean4.showUnsolvedGoalsDecoration`, its light and dark colours (a
+    CSS colour, or a theme colour id as a `--vscode-…` variable), and `lean4.decorationEditDelay`: the
+    🛠 waits until that long (750 ms) after the last edit, done in the extension. Changes apply at once.
+  - **Look:** the icons are the Lean extension's own SVGs, loaded from its install folder (added to the
+    page's `localResourceRoots`), like the infoview, through a style sheet the page writes
+    (`setGutterLook`). They're as wide as VS Code's lines (font size × 1.35, 19 px for 14 px; session 18, as
+    the Lean extension stretches them to its gutter with `gutterIconSize: "100%"`, and at 16 px they
+    looked smaller than VS Code's to the user), in a gutter of their own between the progress bar and the line
+    numbers. Lines are taller than VS Code's, so an error's line is carried on to the top and bottom of
+    the line in CSS. The 🛠 is a line class with `::after`, which doesn't redraw the line's content, so
+    it can change while a math field is open on the line. Without the Lean extension, no images.
+  - **Tests:** unit tests for both modules, 3 in `test:vscode` with made-up messages (icons, 🛠, and a
+    math field keeping the keyboard while the 🛠 comes and goes), 1 in `test:lean` (the real ✓✓ with
+    its image loading, the ✓✓ still there after `listenToLeanAgain`, which forgets what Lean said and
+    listens again as if we'd only just started (fails without reading the stored messages), then 🛠
+    and an error icon for an unfinished proof).
+
+## Go to Definition
+- **Go to Definition: F12 and Ctrl+click.** *Built (sessions 22 and 23).* The page (`src/editor/goToDefinition.ts`)
+   sends the position; the extension (`vscode/src/definitions.ts`) calls `vscode.executeDefinitionProvider`
+   and takes the first place. Same file: the page moves its cursor. Another file: it opens in LeanMN, as a
+   preview tab, with the cursor put there once its page is ready (`showAt` in `extension.ts`). As in VS Code, the
+   name is selected, and put in the middle of the window if it's out of view (`selectInText`'s `isCentred`). Library files
+   (under `.lake` or `.elan`) are read-only in the page. Holding Ctrl underlines the name under the mouse (not
+   in comments, strings or drawn math), in VS Code's link colour. Nothing on drawn math. Found while building it:
+   - **Go Back:** VS Code doesn't know about jumps inside our editor, so the page keeps its own (Alt+←/→,
+     Ctrl+-/Ctrl+Shift+- on a Mac), then hands over to the extension. It keeps the jumps between our tabs
+     (Go Back reveals the tab jumped from, focusing its page), then VS Code's Go Back/Forward. VS Code's
+     history alone reopened the first file *as text*: it keeps an earlier text-editor entry for the same file,
+     as Lean's start-up (and Reopen as Text) make one. The `leanMN.goBack` command and its key binding, used
+     when definitions opened in a text editor, are gone.
+   - A key binding's `linux` key was used on Windows in the test VS Code: give `win` too.
+   - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
+
+## Status bar position and Go to Line
+- **The cursor's position in the status bar, and Go to Line (Ctrl+G).** *Built (session 24, the user's
+   request).* `Ln 5, Col 12 (7 selected)` in Lean's columns only (agreed: a column in drawn math has no clear
+   meaning); in an open math field, the columns of its Lean (`Col 9–21`), from the `math` the page adds to its
+   selection. A status bar item of ours (`CursorStatus` in `extension.ts`), shown while one of our tabs is
+   active (VS Code hides its own then). Go to Line (`leanMN.goToLine`, `goToLineTarget` in `positions.ts`) is an
+   input box like VS Code's, also run by clicking the status bar; it goes on Enter only (VS Code's moves while
+   typing and moves back on Esc: possible later, needs a select that doesn't take the focus). Found: a key
+   binding with `activeCustomEditorId == leanMN.editor` gets keys the page doesn't handle, so Ctrl+G needed
+   nothing in the page.
+
+## Find and Replace
+- **Find and Replace: Ctrl+F, Ctrl+H.** *Built (session 26).* `src/editor/find.ts`: `@codemirror/search` for
+   the query, its highlighting of matches in the text and its Replace All, with our own box (`createPanel`, put at
+   the top right by CSS on `.cm-panels-top`, in VS Code's theme colours) and our own Find Next / Previous / Replace,
+   as a match in drawn math selects the whole math (agreed: not opening it as a field), and stepping goes past all
+   of its matches at once (`findMatches.ts`, unit-tested). Searches that aren't regular expressions are literal, as
+   in VS Code. Ctrl+F and Ctrl+H are VS Code bindings (`leanMN.find`, `leanMN.replace`; Cmd+Alt+F on a Mac); the
+   page's own keymap (`searchKeymap` isn't used, so Ctrl+G stays Go to Line) has them for the test page, plus F3,
+   Escape, Alt+C/W/R and Ctrl+Alt+Enter. Found: a mark wraps drawn math only if its plugin is below the math's
+   decorations (`Prec.lowest`) and inclusive. Typing in Find looks from where the selection was before the typing;
+   after a Replace that's where the Replace left off. A read-only file gets Find only.
+   **MN in a search** (session 26, the user's idea): unless it's a regular expression, what's typed is searched for
+   ignoring spacing around operators and brackets (`flexiblePattern`; any spelling of ≤ ≥ ≠), and as the Lean its MN
+   stands for (`searchAsLean.ts`: MathLive's `convertAsciiMathToLatex`, then `fromLatex`, with `namesInFile`), only
+   for text that looks like math. The replacement is converted the same way. So CodeMirror's query is always a regular
+   expression we build (`searchFor`), and the box keeps what was typed in a field of its own (`askedState`); a
+   transaction extender makes the search when it's asked, and again when the text changes (names can change). A note
+   under the box shows the Lean. Not done: typing the search as drawn math in a math field.
+
+## Which math is scanned, and the surveys
+- **Places** (`src/core/scanner.ts`): `have`, `obtain`, `by_cases`, `suffices`, `replace`, `wlog`, `haveI`, `let`/`set` with
+  a statement as the type, hypotheses in `rintro`, `intro` and `variable`, `if … then`, and a `def`'s body when it's a
+  statement (or its type is `Prop`). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
+  name could come first (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-`
+  or a number variable's letter opens it; other math is drawn once it's typed.
+- **`npm run survey:places`** counts `=`, `≤`, `∀` etc. outside the places scanned. After session 32, inside: the book
+  94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
+  headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
+- **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
+  the same Lean (results in `_notes/survey/run*.json`). After run 5 (session 30), 61.9% of Mathlib's statements are
+  drawn, and all of the book's. A statement stays plain if it has any notation the parser lacks.

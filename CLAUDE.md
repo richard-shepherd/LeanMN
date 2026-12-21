@@ -1,29 +1,27 @@
 # LeanMN — instructions for Claude
 
 WA-style (Wolfram Alpha-style) math entry and rendering for Lean 4 / Mathlib proofs.
-Start by reading `_notes/discussion-notes.md`, especially "Where we are". The early plan, for the
-playground that came first (now removed), is in `_notes/playground-plan.md`.
+Start by reading `_notes/discussion-notes.md` (current state and decisions). Read the others only when needed: it lists
+them. **Before changing code, read `_notes/code-map.md`** and go straight to the files it names; look up findings in
+`_notes/technical-notes.md` by searching it, not reading it all.
 
 ## Current phase
-- **The host is a VS Code extension with a custom editor (Option B)**, chosen after a spike
-  (session 11, since removed). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info, its
-  ✓✓ marks and gutter icons, and Go to Definition (sessions 22 and 23, opening other files in LeanMN), and the cursor's position in the
-  status bar with Go to Line (session 24) after them, and Ctrl+M / Ctrl+L as VS Code key bindings (session 25), and Find and Replace, with MN in searches (session 26), and line-number settings with Ctrl+K Ctrl+N to toggle them (session 27, brought forward from E4). The user is trying it on *The Mechanics of Proof*. Sessions 28 and 29 dealt with his first notes (focus lost to the File menu via Alt+Tab, the keyboard back on returning to VS Code, cursor kept on reopening, unsaved changes kept): all confirmed by him. Session 29 fixed the keyboard on a fresh session's return and his item 4 (hover boxes over the cursor), both confirmed. Session 30 did his item 6 first (much more notation drawn, with `npm run survey` over Mathlib to choose it). Session 31 dealt with his notes (Tab in the `\command` popup, Ctrl+K Ctrl+L to reopen as text and back, the line commands as remappable LeanMN commands), all confirmed; at his request item 6's "to decide" list and his item 5 (misplaced ✓✓ marks) are parked, not forgotten (see the notes' "Where we are"). Session 32 drew math in the places the scanner missed (`obtain`, `by_cases`, `suffices`, `if`, definitions and so on), with `npm run survey:places` to find them; his try is awaited. Next: autocompletion. **The playground was removed in session 20** (the user's request: he no longer uses
-  it). Only a minimal test page is left (`test/page/`, used by `test/browser.test.ts`), with an in-memory document synced by
-  the extension's own `DocumentSync`. Next: the rest of "editor features from VS Code" (agreed order: autocompletion, then
-  quick fixes, one at a time, each summarised to the user first; then the small extras as one batch), then E4 (settings, polish, packaging). The code is in `vscode/`
-  and `src/`.
+- A VS Code extension with a custom editor, in `vscode/` and `src/`. The user is trying it on *The Mechanics of Proof*.
+  What's next is in the notes' "Where we are".
 - The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
   in an Extension Development Host window.
 - Before starting each milestone, step or other sizeable piece of work, give the user a summary of
   what it involves, and get his OK.
-- Run `npm test` and `npm run typecheck` before committing code, and `npm run test:vscode` too when
-  the change touches the extension or the page's link to its host. `npm run test:lean` (real Lean, slower) when it
+- **Testing:** while working, run only the tests for what changed (`npx vitest run test/scanner.test.ts`, or
+  `npx vitest run test/browser.test.ts -t "<title>"`). Before committing code, run everything once with `npm run check`
+  (the same as `npm test` and `npm run typecheck`, in parallel). Also before committing: `npm run test:vscode` when
+  the change touches the extension or the page's link to its host, and `npm run test:lean` (real Lean, slower) when it
   touches the infoview, starting Lean, or `vscode/src/lean.ts`, and after the Lean extension updates.
-- Keep `_notes/discussion-notes.md` up to date after each discussion turn. It holds the **current state**,
-  not a history: "Where we are" (last session, what's next, feedback awaited), the decisions, things to know,
-  and open questions. Replace what's out of date rather than adding to it, and keep it short: no session-by-session
-  log (git has the history).
+- **Suggest a new session** when a step is committed and confirmed and there's more to do, with the notes up to date
+  first. Not for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.
+- Keep `_notes/discussion-notes.md` up to date after each discussion turn. It holds the **current state**, not a
+  history: replace what's out of date rather than adding to it, and keep it under about 16 KB, as it's read every session.
+  No session-by-session log (git has the history). Findings go in `technical-notes.md`, and new files in `code-map.md`.
 
 ## Git
 - Claude **commits locally** at sensible points, such as a finished chunk of work, a milestone

@@ -56,6 +56,7 @@ npm run test:vscode                   # builds it, and runs its tests in a real 
 npm run test:lean                     # the same with real Lean (slower; needs elan and the Lean extension)
 npm test                              # the unit tests, and the page's own tests in Edge
 npm run typecheck
+npm run check                         # npm test and the typecheck together, in about half the time
 ```
 
 `_run-vs.cmd` builds it and runs the `code` line. A second window opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button

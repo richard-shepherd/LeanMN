@@ -1,142 +1,29 @@
 # LeanMN — Notes
 
-The project's current state, the decisions made, and what's open. **From session 21 these notes hold the current
-state, not a history:** replace what's out of date rather than adding to it. The history is in git (this file before
-session 21 has the full discussion log). The extension's plan is `extension-plan.md`, with what was found while
-building each step. `playground-plan.md` is history, apart from the parts its header lists.
+The current state, the decisions made, and what's open: **not a history**, which is in git. Replace what's out of date
+rather than adding to it. This is the only file read every session, so keep it short. The others are read when needed:
+- `code-map.md`: which file does what, and where to start for each kind of change. Read before changing code.
+- `technical-notes.md`: what was found while building each part. Search it, don't read it all.
+- `extension-plan.md`: the work that's left. `parked.md`: things set aside.
+- `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 32 (2026-12-21), his note from the book:** `obtain hle | hge : n ≤ 1 ∨ 2 ≤ n := …` wasn't drawn, as
-  the scanner didn't look after `obtain`. **Fixed**, and then, at his request, the other places it missed
-  (`scanner.ts`); **his try awaited:**
-  - Like `have`: `by_cases`, `suffices`, `replace`, `wlog`, `haveI`, `let`/`set` with a statement as the type, and
-    hypotheses in `rintro (h : …)`, `intro (h : …)` and `variable`.
-  - `if … then` (`if h : …` too), and a `def`'s body when it's a statement (or its type is `Prop`).
-  - Typing after `h : ` opens math in all of these but `let` (usually a type). Where a name could come first
-    (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-` or a number
-    variable's letter opens it; other math is drawn once it's typed.
-  - **`npm run survey:places`** (`scripts/placesSurvey.ts`) counts `=`, `≤`, `∀` etc. outside the places scanned, by the
-    keyword before them. Inside, before and after: the book (math2001) 92.5 → 94.7%, Mathlib (1 file in 5) 89.1 → 93.3%.
-    Left, on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in headers, sets as a
-    `def`'s body, and in the book `#push_neg` and `#truth_table`. It counts places only: notation is `npm run survey`.
-- **Session 31 (2026-12-20), his first note from the book:** in a math field, the popup while a `\command` is
-  typed (MathLive's) took its option only with Enter. **Tab now does the same** (`handleTyping` in `typing.ts`;
-  MathLive's own Tab only filled in the rest of the name, leaving the command unfinished). Confirmed by him.
-  Offered, not done: the popup could list Lean's abbreviations (as in the text) rather than MathLive's LaTeX names.
-  Not wanted: Space taking the option (`\or` is a prefix of `\oplus`).
-  **Then, at his request: Ctrl+K Ctrl+L** reopens the file as text, and in VS Code's text editor (`.lean` files)
-  with LeanMN: bound to the two existing commands, so the title bar buttons' tooltips show the key by themselves.
-  It replaces VS Code's Toggle Fold in `.lean` text files only (he doesn't use it); remappable as usual. Not
-  Ctrl+K Ctrl+M: that's VS Code's Maximize, which he uses. Confirmed by him.
-  **Then, at his request: the line commands** (he'd mapped Ctrl+D to VS Code's Copy Line Down, which didn't work in
-  LeanMN). `lineCommands.ts`: Copy Line Up/Down, Move Line Up/Down, Delete Line, Indent/Outdent Line, Toggle Line
-  Comment, Toggle Block Comment (with no selection, as VS Code's: `/-  -/` with the cursor inside, or the one it's in
-  taken away), Insert Line Below. Each is a LeanMN command with VS Code's default key, so it can be remapped (he adds
-  Ctrl+D to "LeanMN: Copy Line Down"); a remap of VS Code's own doesn't carry over (as for its notebooks). The page
-  leaves those keys to VS Code (`vscodeHost.ts` lets them through); without a host (the test page) it runs them itself.
-  In math being typed, the math is finished first, as by Enter. Not Insert Line Above: its Ctrl+Shift+Enter is the
-  infoview's. Confirmed by him.
-- **Parked at his request (session 31), not forgotten:** item 5 below (✓✓ marks in the wrong place: he's seen it
-  once; he'll watch for it, and bring more about it if it comes back) and item 6's "to decide" list ("notation is
-  good for now"). Back on track with the editor features meanwhile.
-- **Session 30 (2026-12-20): his notes from the book.** 1 to 4 and 6 are done and confirmed by him; 5 is parked.
-  1. **The editor lost the keyboard** (cursor gone, then the File menu selected). **Cause found** with his steps
-     (cursor on a line, Alt+Tab to Chrome and back, then Enter): the webview passes every key on to VS Code, the
-     Alt of Alt+Tab included; VS Code then saw Alt released on coming back, took it as a lone Alt, and moved to its
-     menu bar. **Fixed:** `vscodeHost.ts` holds Alt back, and passes it on (a stand-in keydown just before the real
-     keyup) only when it was pressed and released on its own in the page, so a lone Alt still reaches the menu bar.
-     A VS Code test covers it (fails without the fix). He no longer sees the File menu.
-     Also there: `src/editor/focus.ts` gives the keyboard back if it's left nowhere in the page (not within 500 ms
-     of a click), and logs to LeanMN's output what had it and the key before; it also logs the page losing the
-     window's focus just after a key (with VS Code's window state and active tab), which is how Alt+Tab showed up.
-  2. **The keyboard goes back to the editor on coming back to VS Code** from another window (`focus.ts`, on the
-     window's `focus`). **His try (session 29):** fine once he'd switched tabs and back, but in a fresh session (file
-     restored) Alt+Tab away and back left no cursor until he clicked. **Cause:** it only gave the keyboard back if the
-     editor had it when the window was left, and restoring a file's place doesn't focus it (switching tabs does, by
-     our `focus` message). **Fixed:** whenever the page gets the window's focus with the keyboard nowhere in it (not
-     from a click), the editor takes it, as VS Code's text editor does; logged when the editor hadn't had it. Not
-     testable in the VS Code tests (needs a real window switch). If it still fails: VS Code's webview
-     (`pre/index.html` in VS Code) only calls `contentWindow.focus()` on the page's frame.
-  3. **Reopen as Text and back puts the cursor and the line at the top back** (confirmed by him in session 29),
-     kept per file in the workspace's storage (`leanMN.place:<uri>`), as VS Code keeps its text editors'. **Found
-     and fixed on the way:** Reopen as Text and back threw away unsaved changes (closing the old tab reverted the
-     document); it now uses VS Code's own internal `reopenActiveEditorWith`.
-  4. **The hover covered the cursor** (e.g. moving into a doc comment with the mouse): the box went below the first
-     line of the hovered range, so over the lines after it. **Fixed (session 29), confirmed by him** ("doc comments
-     look good, both above and below"): as VS Code's, above the mouse's line (below if no room), from the range's
-     start, or the line's if the range starts before it (`hoverPlace` in `feedbackRanges.ts`, used by messages and Lean's hover; math's source was already above).
-     Below, it leaves 3 px for a message's squiggle. The VS Code test's document is too short for "above" to happen.
-  5. **Parked. ✓✓ marks in the wrong place**, once, after adding a doc comment above a finished `example` (his screenshot
-     shows it on `calc` rather than the `example` line); Reopen as Text and back fixed it. He couldn't reproduce it.
-     Feedback positions are moved through edits by diffing Lean's text against the page's (`changesFrom` in
-     `feedbackRanges.ts`): a suspect for an insertion of lines like those around it. When taken up: try to reproduce
-     it in a test (a doc comment added above a finished `example`; the mark should stay on the `example` line), with
-     variations of that edit if the first doesn't.
-  6. **MN looked inconsistent in linked files** (session 30, Mathlib's `le_total` and after): a statement stays
-     plain if it has any notation the parser lacks, so `(h : ¬b ≤ a) : a < b` drew only the goal. **Done in
-     session 30, tried by him in session 31:** much more drawn than before; some Mathlib notation still isn't, as expected. At his request, notation
-     was added in 5 runs of `npm run survey` (`scripts/notationSurvey.ts`: what Mathlib's plain statements stop on
-     first, and whether drawn lines convert back to the same Lean; results in `_notes/survey/run*.json`).
-     Mathlib statements drawn: 16% before, then 43, 50.5, 58.5, 60.2, 61.9%. The book's files: still all drawn.
-     - Run 1: ¬, → (⟹ between statements, → in types), ↔ (⟺, wider, as he asked), ∀/∃/∃! with binders, ∈ ∉ ⊆ ⊂ ∣.
-     - Run 2: `|x|`, `‖x‖`, √, ∘ ∩ ∪ `\`, ∞ ⊤ ⊥ ∅, pairs, `(n : ℝ)` as written; `ℝ≥0` is a name.
-     - Run 3: `(f x).symm`, `{a, b}`, `{x : T | p x}` (drawn with ∣), ∑ and ∏ (`\sum_{i \in s}`).
-     - Run 4: `a ≡ b [ZMOD n]` as `a ≡ b (mod n)`, `%` as mod, `sᶜ`, ⊔ ⊓, ⋃ ⋂.
-     - Run 5: `n !`, `#s`, `⟨a, b⟩`, `(f ∘ g) x`.
-     - Fixed on the way: the scope read `(gcd a b : ℕ)` as binders (now only in headers and after ∀/∃/fun).
-     - **Parked: to decide with him later** (the quick choices first, then mock-ups of the bigger ones): (a) `¬a ≤ b` is drawn as written; could be
-       `a ≰ b`, or `¬(a ≤ b)`. (b) Types in ascriptions and binders shown as written (`(n : ℝ)`, `∀ x : ℝ,`): hide,
-       lighten, or `∈ ℝ`? (c) `(f x).symm` shown as written. (d) `{x | p}` uses ∣, also divides (the first ∣ in a set
-       is the separator). (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they
-       can't be told apart. (f) Not done, as how they should look is a choice: `fun x => e` (13k in Mathlib;
-       `x ↦ e`?), `•` (7k), `x⁻¹` (5k; `x^{-1}` is `x ^ -1` already), `↑n` (4k; hide?), `f '' s` and `f ⁻¹' s`,
-       `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `if … then … else` (his `if hba : b ≤ a then` isn't scanned
-       either), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
-       (g) Older, ~1% of drawn Mathlib lines convert back differently when edited: `f x ^ 2` comes back as
-       `(f x) ^ 2` (drawn with brackets); names the scope takes for numbers get a `*` (`ringExpChar R`); `s / ⋃ i, t i`
-       gets brackets. Unedited lines are never changed.
-  - Answered: LeanMN has no autosave of its own (it's a custom *text* editor, so VS Code's `files.autoSave` applies).
-- **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
-  - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
-    Settings `leanMN.lineNumbers.show` (`on`/`off`/`relative`/`interval`, as VS Code's `editor.lineNumbers`),
-    `.size` (fraction of the text), `.color` and `.cursorLineColor` (CSS or a VS Code theme colour id; empty is our
-    greys, not the theme's, as Light+'s are teal), applied at once. **LeanMN: Toggle Line Numbers**, Ctrl+K Ctrl+N,
-    flips `show` in the settings (back to the mode before off). VS Code itself has no toggle command, nor a size setting.
-  - Without line numbers, the gutter's edge is hidden and the text starts half as far in (0.875rem, not 1.75rem).
-    No setting wanted for that, for now.
-  - The editor starts at the tab's left edge, and has no dotted focus outline (see "Things to know").
-  - Find and Replace: Tab goes from Find to Replace (when shown), Shift+Tab back, before the option buttons.
-- **Find and Replace with MN search** (session 26): confirmed by him in session 27. Skipped for now: typing the search
-  as drawn math in a math field.
-- **Agreed way of working for the rest:** the main features (autocompletion, quick fixes) one at a time, each summarised
-  and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
-  he picks.
-- **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how session 32's
-  new places look in use (tested on the test page only, not in a real VS Code), and for any new notes from the book, and
-  deal with them first. Ask whether the ✓✓ marks (item 5) came back (asked in session 32, not answered). Then **autocompletion**: its summary
-  was given at the end of session 31 (in `extension-plan.md`, "Before E4", item 3); **his OK and his choice of when
-  the list appears are awaited**: (a) as you type, after a short pause (VS Code's default; recommended, with a
-  setting for (b) if it's noisy) or (b) only on Ctrl+Space and after `.`. Recap it briefly, get his answer, and build it.
-- **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
-  1. ~~Go to Definition~~ (built, sessions 22 and 23).
-  2. ~~Find and Replace~~ (built, session 26).
-  3. **Autocompletion** (`@codemirror/autocomplete`, fed by Lean).
-  4. **Quick fixes** (Ctrl+. / code actions, which include "Try this").
-  - Then, if wanted: highlighting the name under the cursor, Shift+F12 references, F2 rename, Alt+F12 peek, Lean's
-    own commands such as Restart File. Lower: Outline, breadcrumbs, Ctrl+Shift+O. Multiple cursors (Ctrl+D,
-    Alt+click) are a small add-on; **he has Ctrl+D as Copy Line Down**, so ask which key he wants for it.
-- **Then E4:** settings, polish, packaging. Summarise it and get the user's OK first. Noted for it: settings for how
-  the math looks (now fixed in `style.css`: `--math-size`, `--math-thickness`), colours, math in comments, the live
-  preview, the infoview's key as a setting (`vscode/src/keys.ts`), and checking the key bindings again with the
-  `.vsix`. Ctrl+M and Ctrl+L are already remappable (session 25).
-- **Other candidates, when choosing what's next:**
-  - **More notation** (parked): see item 6's "to decide" list; rerun `npm run survey` after each batch. Also check how
-    MathLive gives `\sin`/`\log`, `\forall`, `\iff` etc. when typed (not tried in the editor yet).
-  - Multi-line input: Shift+Enter to split a line (playground plan, M3 step 4).
-  - Adding the checks in `typing-checks.md` to the browser test (M3 step 6).
-  - Lining up comments that are lined up in the file (see the open questions). The user isn't sure about this one.
-- Feedback from the book (*The Mechanics of Proof*) still matters most.
+- **Last session: 33 (2026-12-21).** To make each change cheaper: the notes split and trimmed, a code map, rules for
+  testing and new sessions in `CLAUDE.md`, and `npm run check` (all tests and the typecheck, in parallel). The
+  extension itself is unchanged.
+- **Awaiting from him:**
+  - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
+    tested on the test page only, not in a real VS Code.
+  - Whether the ✓✓ marks in the wrong place came back (parked).
+  - **Autocompletion:** his OK, and when the list appears: (a) as you type, after a short pause (VS Code's default;
+    recommended, with a setting for (b) if it's noisy) or (b) only on Ctrl+Space and after `.`. The summary is in
+    `extension-plan.md`.
+- **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then **autocompletion**,
+  then **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised and tried before the next. Then the
+  small extras as one batch of whichever he picks, with multiple cursors (**he has Ctrl+D as Copy Line Down**, so ask
+  which key he wants). Then E4 (settings, polish, packaging): summarise it and get his OK first.
+- **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
+  which he uses.
 
 ## What's built
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
@@ -270,69 +157,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   and likes quick experiments.
 - Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
 - The user tries the extension with `_run-vs.cmd`, never F5.
-
-## Things to know when working on it
-- **VS Code's webview styles:** VS Code gives a webview page its own default styles, including 20px of `body` padding
-  at the sides (reset in `style.css`), and CodeMirror outlines the focused editor with a dotted line (removed). Its
-  theme colours reach the page as `--vscode-*` variables, which is how settings can take a theme colour's id.
-- **Settings** (from session 27): read in the extension (`vscode/src/lineNumbers.ts` is the pattern), sent to the
-  page as a message on `ready` and on `onDidChangeConfiguration`, and applied while it's open (a `Compartment` for
-  extensions, a `<style>` element of CSS variables for looks).
-- **Focus** (sessions 28 and 29, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left
-  nowhere in the page, and whenever the page gets the window's focus with it nowhere (even if the editor never had
-  it); logged to LeanMN's output (`log` message) when it's lost.
-  A click within 500 ms is taken as the reason, and left alone.
-- **Keys and VS Code:** VS Code's webview passes each key on to VS Code from the page's window (`did-keydown` /
-  `did-keyup`), so stopping a key at the document keeps it from VS Code while the page's own handlers still see it.
-  Alt is held back in this way (see session 28 above).
-- **Reopening** uses VS Code's internal command `reopenActiveEditorWith` (what its Reopen Editor With runs), as there
-  is no API for it: opening the other editor and closing ours reverted unsaved changes. Check it after VS Code updates
-  (the VS Code test covers it).
-- **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
-  the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
-  keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
-  per edit is over the whole file. Worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib,
-  as most of its notation isn't parsed yet.
-- **Go Back between our tabs is ours** (`vscode/src/definitions.ts`), not VS Code's: its history reopens a file *as
-  text* when it was ever in a text editor (as while Lean starts, or after Reopen as Text). Once our jumps are used up,
-  VS Code's Go Back/Forward take over.
-- **Read-only files:** under `.lake` or `.elan` (`isReadOnly`). The page keeps a cursor there, and takes only the host's
-  changes (`onlyHostChanges` in `page.ts`). Lean checks a file open only in our editor (hover info in
-  `Init/Prelude.lean` works).
-- **Key bindings in `package.json`:** give a `win` key as well as `linux` and `mac`. The test VS Code used the `linux`
-  key on Windows otherwise.
-- **The Lean extension's internals** (not a documented API, kept in `vscode/src/lean.ts`; check when it updates):
-  `(await ext.activate()).allFeatures()` → `clientProvider.getClients()`, each with `sendRequest`. Its
-  `diagnosticsChanged` gives all of a file's messages each time, with `leanTags` (1 unsolved goals, 2 goals
-  accomplished), `fullRange` and `isSilent` (Goals accomplished is silent, so missing from
-  `vscode.languages.getDiagnostics`). We also read what its clients keep (`diagnosticCollection.diags`, progress) when
-  we start listening. The progress bar uses its internals too. The infoview and icons are loaded from its install
-  folder. To read its code: `npx esbuild <extension folder>/dist/extension.js --outfile=<scratchpad>/lean-ext.js`.
-- The Lean extension only starts once a Lean file is visible in a text editor. It turns on
-  `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files, so the
-  document gets tidied text (`src/editor/tidy.ts`) while the page keeps what was typed.
-- **Webview keys:** VS Code passes every key on, so keys the page handles must stop there (`vscodeHost.ts`). VS Code's
-  Undo command acts on the document directly; the page follows. Ctrl+Shift+Enter is caught by our pages, as the Lean
-  extension binds it. The page's own commands' keys (Ctrl+M, Ctrl+L) are the exception: bound in VS Code
-  (`EditorHost.bindsKeys`, `hostBindsKeys` in `math.ts`), they're marked `preventDefault` so CodeMirror and MathLive
-  ignore them (MathLive skips keys already dealt with) but go on to VS Code. There's no way for an extension to know a
-  chord is in progress. In tests, Playwright types faster than the round trip: wait for the field after Ctrl+M.
-- **Redrawing a line moves a MathLive field and takes its focus**, closing it. So while a field is open, decorations on
-  its line (underlines, icons) wait until it closes. Watch for this with anything new that decorates lines.
-- **MathLive quirks** (in `src/editor/math.ts`): it takes focus 60 ms late, only draws its contents once focused, breaks
-  if removed during `move-out`, needs a wrapper element, ignores `{}` for operator spacing. `typing.ts` reads its
-  internal tree (`_mathfield.model`). Check these when upgrading MathLive.
-- `fromLatex.ts` must match how `toLatex.ts` hides required brackets; a test checks every fixture line.
-- **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
-  throwaway `playwright-core` script outside the repo.
-- **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.
-- **Running the tests faster:** the browser tests take most of `npm test` (~40 s). They're independent, so run them in
-  parts at the same time (`npx vitest run test/browser.test.ts -t "<titles>"`, three parts take ~20 s), next to
-  `npx vitest run --exclude test/browser.test.ts` (2 s) and the typecheck. Make sure the parts add up to every test.
-- `npm run test:lean` uses the newest toolchain elan has. Running `lean --version` outside a project once installed
-  `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
-- After the folder rename, a VS Code window may remember a tab under an old editor name and load forever: close it and
-  "Reopen with LeanMN".
 
 ## Open questions
 - **Rendering:** how to show coercions (`↑n`, `(n : ℝ)`)? Flag floor division on ℤ/ℕ (drawn as an ordinary fraction
