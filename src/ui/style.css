@@ -563,6 +563,12 @@ body {
   box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgb(0 0 0 / 0.16));
 }
 
+#editor .cm-tooltip.suggestions-loading {
+  width: auto;
+  padding: 2px 0.75rem;
+  line-height: 1.3rem;
+}
+
 #editor .cm-tooltip.suggestions > ul {
   max-width: none;
   /* Twelve rows, as in VS Code, then it scrolls. */

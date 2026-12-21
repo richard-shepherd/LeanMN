@@ -23,6 +23,8 @@ export interface TestHost {
   asked(): string[]
   /** How the line numbers look, as from the settings. */
   setLineNumbers(look: LineNumbersLook): void
+  /** Holds back suggestions, which can take a while with Mathlib, until it's called with `false`. */
+  holdSuggestions(isHeld: boolean): void
   /** What the page has logged. */
   logged(): string[]
 }
@@ -38,6 +40,7 @@ let opened: { file: PageFile; sync: DocumentSync; document: { version: number; t
 let edits = 0
 const asked: string[] = []
 const logged: string[] = []
+let areSuggestionsHeld = false
 
 /** The name at `pos` in `text`, if any. */
 function nameAt(text: string, pos: number): string | undefined {
@@ -81,7 +84,8 @@ const host: EditorHost = {
     return null
   },
   async suggest(file, pos) {
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    do await new Promise((resolve) => setTimeout(resolve, 10))
+    while (areSuggestionsHeld)
     asked.push(`suggestions at ${pos}`)
     if (page.textOf(file) !== opened?.document.text) asked.push('too early')
     return {
@@ -121,6 +125,7 @@ window.testHost = {
   },
   document: () => opened?.document.text ?? '',
   asked: () => asked,
+  holdSuggestions: (isHeld) => void (areSuggestionsHeld = isHeld),
   edits: () => edits,
   change(text) {
     if (!opened) return

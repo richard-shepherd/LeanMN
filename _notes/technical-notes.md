@@ -262,6 +262,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   1 s; after `add_c`, 3,800 in 0.5 s; tactics, about 490 in 30 ms. So it's asked from two letters, or after a dot. The
   names come in no order, loosely matched, with no edits. A type comes from `completionItem/resolve`, in 2 to 20 ms, so it's
   asked for only when its row comes into view.
+- **"Loading suggestions…"** (`loadingBox`) shows after 200 ms of waiting for Lean, where the list will be, unless the last list is
+  still up. Lean's answer isn't kept from one word to the next, as it depends on the place (hypotheses, open namespaces).
 - **Ranking** is ours (`completions.ts`), and typed letters must be at the starts of words, as in VS Code. After a dot, Lean's
   names leave out what's before it.
 - **`isIncomplete`:** Lean is then asked again at each letter; otherwise the page narrows the list it has. Meanwhile the old list

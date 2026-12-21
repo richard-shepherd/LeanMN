@@ -15,8 +15,8 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from '@codemirror/autocomplete'
-import { Prec, type EditorState, type Extension } from '@codemirror/state'
-import { EditorView, keymap } from '@codemirror/view'
+import { Prec, StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
+import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import '@vscode/codicons/dist/codicon.css'
 import { matchNames, typedPartStart } from '../core/completions.ts'
 import { highlighting } from './highlighting.ts'
@@ -27,6 +27,8 @@ import { hostBindsKeys, isInDrawnMath, mathState, toTextWithField } from './math
 export type AskSuggestions = (pos: number) => Promise<Suggestions | null>
 
 const TYPING_PAUSE_MS = 150
+/** Before saying that suggestions are loading, so that it doesn't flash up when Lean is quick, as it is for tactics. */
+const LOADING_DELAY_MS = 200
 /** Further down the list than anyone looks. */
 const MAX_LISTED = 100
 /** As in `style.css`. */
@@ -52,6 +54,31 @@ function isInCommentOrString(state: EditorState, pos: number): boolean {
   return isIn
 }
 
+/** Says that suggestions are loading, for the word that starts here. */
+const showLoading = StateEffect.define<number>()
+
+const drawLoading = () => {
+  const dom = document.createElement('div')
+  dom.className = 'suggestions suggestions-loading'
+  dom.setAttribute('role', 'status')
+  dom.textContent = 'Loading suggestions…'
+  return { dom }
+}
+
+/** The box shown where the list will be, until it's there, there's nothing to list, or another word is started. */
+const loadingBox = StateField.define<Tooltip | null>({
+  create: () => null,
+  update(box, tr) {
+    for (const effect of tr.effects) if (effect.is(showLoading)) box = { pos: effect.value, create: drawLoading }
+    if (!box || completionStatus(tr.state) !== 'pending') return null
+    const pos = tr.changes.mapPos(box.pos, -1)
+    const { head } = tr.state.selection.main
+    if (head < pos || typedPartStart(tr.state.sliceDoc(pos, head), true) !== 0) return null
+    return pos === box.pos ? box : { ...box, pos }
+  },
+  provide: (field) => showTooltip.from(field),
+})
+
 const source = (ask: AskSuggestions) => async (context: CompletionContext): Promise<CompletionResult | null> => {
   const { state, pos, explicit } = context
   if (state.readOnly || state.field(mathState).editing || isInDrawnMath(state, pos) || isInCommentOrString(state, pos)) return null
@@ -60,7 +87,14 @@ const source = (ask: AskSuggestions) => async (context: CompletionContext): Prom
   if (start === null) return null
   const from = line.from + start
   placeList(context.view, from, pos)
+  const loading = setTimeout(() => {
+    const { view } = context
+    if (!view || context.aborted || completionStatus(view.state) !== 'pending') return
+    // The last list stays while Lean is asked for more.
+    if (!view.dom.querySelector('.cm-tooltip-autocomplete')) view.dispatch({ effects: showLoading.of(from) })
+  }, LOADING_DELAY_MS)
   const suggestions = await ask(toTextWithField(state, pos)).catch(() => null)
+  clearTimeout(loading)
   if (!suggestions || suggestions.names.length === 0) return null
   const { names, kinds, isIncomplete } = suggestions
   const types = new Map<number, Promise<string | null>>()
@@ -188,6 +222,7 @@ export const autocomplete = (ask: AskSuggestions): Extension => [
       { render: drawType, position: 80 },
     ],
   }),
+  loadingBox,
   // Before the math's own keys, such as ↑ and ↓, some of which are handled as events too.
   Prec.highest(
     EditorView.domEventHandlers({

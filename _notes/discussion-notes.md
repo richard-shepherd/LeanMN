@@ -9,10 +9,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 36 (2026-12-21).** Built autocompletion, step 1: Lean's suggestions for the name being typed in the text,
-  as you type (his choice) or on Ctrl+Space.
+  as you type (his choice) or on Ctrl+Space. A box says "Loading suggestions…" while Lean looks them up (his request).
 - **Awaiting from him:**
-  - **Autocompletion, step 1:** how it feels in his files, above all the speed with Mathlib (about 1 s for a word's first
-    list), starting at two letters, and Enter after a name typed in full giving a new line.
+  - **Autocompletion, step 1:** how the loading box looks, and anything else he finds. The speed is fine, he says, so
+    nothing is kept from one word to the next.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. VS Code has the same gap. Ctrl+Space on the blank line does list them.
   - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
@@ -57,7 +57,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 787 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
+- **Tests:** 788 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 11 with real Lean (`npm run test:lean`).
 
 ## Decisions
