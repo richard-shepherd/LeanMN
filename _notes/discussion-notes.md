@@ -9,14 +9,12 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 40 (2026-12-21).** He missed a list when typing `\l` for ← in `rw [...]`: there was one only in math
-  fields. Built the same list for Lean's abbreviations in the text (`abbreviationList.ts`). **Awaiting his try of it.**
+  fields. Built the same list for Lean's abbreviations in the text (`abbreviationList.ts`): it looks great in VS Code to him.
 - **Awaiting from him:**
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
-  - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
-    only). He found the version before that much better than MathLive's, but VS Code's better still.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
