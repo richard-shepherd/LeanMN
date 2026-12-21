@@ -75,6 +75,11 @@
         "category": "LeanMN"
       },
       {
+        "command": "leanMN.rename",
+        "title": "Rename Symbol",
+        "category": "LeanMN"
+      },
+      {
         "command": "leanMN.toggleLineNumbers",
         "title": "Toggle Line Numbers",
         "category": "LeanMN"
@@ -175,6 +180,11 @@
       }
     },
     "keybindings": [
+      {
+        "command": "leanMN.rename",
+        "key": "f2",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
       {
         "command": "leanMN.toggleInfoview",
         "key": "ctrl+shift+enter",
@@ -348,6 +358,10 @@
         },
         {
           "command": "leanMN.suggest",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.rename",
           "when": "activeCustomEditorId == leanMN.editor"
         },
         {

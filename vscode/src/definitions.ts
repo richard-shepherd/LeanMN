@@ -31,6 +31,17 @@ interface Jump {
 /** At most this many jumps are kept, as in VS Code's history. */
 const MAX_JUMPS = 50
 
+/** Where the name at `position` in `uri` is defined, from every definition provider. */
+export async function definitionsOf(uri: vscode.Uri, position: LinePosition): Promise<{ uri: vscode.Uri; range: vscode.Range }[]> {
+  const found =
+    (await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+      'vscode.executeDefinitionProvider',
+      uri,
+      new vscode.Position(position.line, position.character),
+    )) ?? []
+  return found.map((d) => ('targetUri' in d ? { uri: d.targetUri, range: d.targetSelectionRange ?? d.targetRange } : { uri: d.uri, range: d.range }))
+}
+
 export class Definitions {
   private back: Jump[] = []
   private forward: Jump[] = []
@@ -47,15 +58,9 @@ export class Definitions {
    * giving `null`.
    */
   async goTo(from: vscode.WebviewPanel, uri: vscode.Uri, position: LinePosition): Promise<LspRange | null> {
-    const found =
-      (await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
-        'vscode.executeDefinitionProvider',
-        uri,
-        new vscode.Position(position.line, position.character),
-      )) ?? []
-    const first = found[0]
+    const [first] = await definitionsOf(uri, position)
     if (!first) return null
-    const [to, range] = 'targetUri' in first ? [first.targetUri, first.targetSelectionRange ?? first.targetRange] : [first.uri, first.range]
+    const { uri: to, range } = first
     const at = (p: vscode.Position) => ({ line: p.line, character: p.character })
     const name = { start: at(range.start), end: at(range.end) }
     if (to.toString() === uri.toString()) return name

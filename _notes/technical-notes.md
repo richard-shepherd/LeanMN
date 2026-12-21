@@ -256,6 +256,22 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
    - A key binding's `linux` key was used on Windows in the test VS Code: give `win` too.
    - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
 
+## Rename
+- **F2** (`src/editor/rename.ts` → `vscode/src/renames.ts`, built in session 39). The extension asks `vscode.prepareRename` and
+  `vscode.executeDocumentRenameProvider`. It changes other files itself, leaving them unsaved, and gives this file's changes to the
+  page, which makes them one by one in one undo step. Sent back as a new text they'd be one change from the first use to the last.
+- Found by asking Lean 4.37 directly (`lake serve`):
+  - It replaces each use whole, so renaming `bar` where it's declared turns `Foo.bar` into `baz`: `renamedUse` keeps the namespace.
+  - It offers to rename library names, with edits all through Mathlib (thousands of files for `symm`). So the definition is looked
+    up first, and one in a library is refused.
+  - `this`, from a `have` with no name, is renamed only where it's used, so it's refused.
+  - It doesn't check for clashes with other names, and gives a poor error for a new name that isn't an identifier.
+- Lean's uses are for the text it last checked, so Rename waits up to 3 s for it, and every use's text is checked before any change.
+- **In a math field**, `letterAtCursor` says which of the field's `x`s the cursor is at, and `nameOfLetter` finds the same one in the
+  field's Lean, as letters come in the same order in both. The field is finished first.
+- **Ctrl+A in a text box of ours** also reaches VS Code, whose own Select All comes back to the page a moment later, selecting what's
+  been typed since: typing `baz` straight after gave `az`. So Rename's box deals with the key itself. Find's boxes don't yet.
+
 ## Autocompletion
 - **From the page:** `autocomplete.ts` (CodeMirror's `autocompletion`, unfiltered) → `EditorHost.suggest` → `suggestions.ts`,
   which asks Lean through the Lean extension's client. `vscode.executeCompletionItemProvider` isn't used: it resolves

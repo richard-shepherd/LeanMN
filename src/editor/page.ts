@@ -28,6 +28,7 @@ import {
   selectionInText,
   textWithField,
 } from './math.ts'
+import { rename, runRename } from './rename.ts'
 import { textEditing } from './textEditing.ts'
 
 const isLineCommand = (command: string): command is LineCommand => (lineCommands as string[]).includes(command)
@@ -64,6 +65,9 @@ export function startPage(host: EditorHost) {
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
         host.goToDefinition ? goToDefinition((pos) => host.goToDefinition!(file, pos), host.navigate?.bind(host)) : [],
+        host.prepareRename && host.rename
+          ? rename({ prepare: (pos) => host.prepareRename!(file, pos), rename: (pos, name) => host.rename!(file, pos, name) })
+          : [],
         host.suggest ? autocomplete((pos) => host.suggest!(file, pos), detailsToggled) : [],
         lineNumbersSlot.of(lineNumbers(lineNumbersShown)),
         // The browser's own highlighting of selected text leaves out the math.
@@ -164,7 +168,8 @@ export function startPage(host: EditorHost) {
       else if (command === 'replace') openReplace(view)
       else if (command === 'suggest') {
         if (view.hasFocus) suggest(view, detailsToggled)
-      } else if (command === 'editAsMath' || command === 'editAsLean') runMathCommand(view, command)
+      } else if (command === 'rename') runRename(view)
+      else if (command === 'editAsMath' || command === 'editAsLean') runMathCommand(view, command)
       // Only for the text or math being typed, not elsewhere in the page, such as in Find.
       else if (isLineCommand(command) && (view.hasFocus || view.state.field(mathState).editing)) runLineCommand(view, command)
     },

@@ -65,10 +65,11 @@ export interface LineNumbersLook {
  * The page's own commands, which a host that binds their keys runs with `Page.run`:
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
  * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, `suggest` (Ctrl+Space) lists Lean's
- * suggestions for the name being typed, or shows and hides their details if they're listed, and the line commands
+ * suggestions for the name being typed, or shows and hides their details if they're listed, `rename` (F2) renames the
+ * name at the cursor, and the line commands
  * (`lineCommands.ts`, such as `copyLineDown`) act on whole lines, as VS Code's text editor's.
  */
-export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | LineCommand
+export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | 'rename' | LineCommand
 
 /** What the page offers its host. */
 export interface Page {
@@ -148,6 +149,13 @@ export interface EditorHost {
    * its name is there, for the page to select. Otherwise the host shows it, if there is one, and gives `null`.
    */
   goToDefinition?(file: PageFile, pos: number): Promise<{ from: number; to: number } | null>
+  /** The name at `pos` in `textOf` the file, for Rename. */
+  prepareRename?(file: PageFile, pos: number): Promise<RenameTarget>
+  /**
+   * Renames the name at `pos` in `textOf` the file to `name`: the host does so in other files, and gives the changes
+   * to this one, with positions in the text as it was when asked, for the page to make.
+   */
+  rename?(file: PageFile, pos: number, name: string): Promise<Renamed>
   /** Lean's suggestions for the name being typed at `pos` in `textOf` the file, or `null` if it has none. */
   suggest?(file: PageFile, pos: number): Promise<Suggestions | null>
   /** The panel of details beside the suggestions was shown or hidden with its key, for the host to remember. */
@@ -155,6 +163,12 @@ export interface EditorHost {
   /** Goes back or forward in the host's own history of places (VS Code's Go Back), once the page's own is used up. */
   navigate?(direction: 'back' | 'forward'): void
 }
+
+/** Where a name to rename is (positions in `textOf`), or why it can't be renamed: empty if there's no name there. */
+export type RenameTarget = { from: number; to: number } | { problem: string }
+
+/** The changes that rename a name in the file, or why it couldn't be renamed. */
+export type Renamed = { edits: { from: number; to: number; insert: string }[] } | { problem: string }
 
 /** Lean's suggestions, in no useful order. There can be tens of thousands. */
 export interface Suggestions {

@@ -83,6 +83,25 @@ const host: EditorHost = {
     asked.push(`definition of ${name}`)
     return null
   },
+  // Every whole use of the name in the file, whatever it means. `trivial` stands for a library's name.
+  async prepareRename(file, pos) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const text = page.textOf(file)
+    const name = nameAt(text, pos)
+    if (!name) return { problem: '' }
+    if (name === 'trivial') return { problem: "It's in a library." }
+    const { index } = [...text.matchAll(/[\p{L}_][\p{L}\p{N}_.']*/gu)].find((match) => pos <= match.index + match[0].length)!
+    return { from: index, to: index + name.length }
+  },
+  async rename(file, pos, name) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    if (/\s/.test(name)) return { problem: `${name} can't be a name.` }
+    const text = page.textOf(file)
+    const old = nameAt(text, pos)
+    asked.push(`rename ${old} to ${name}`)
+    const uses = [...text.matchAll(/[\p{L}_][\p{L}\p{N}_.']*/gu)].filter((match) => match[0] === old)
+    return { edits: uses.map(({ index }) => ({ from: index, to: index + old!.length, insert: name })) }
+  },
   async suggest(file, pos) {
     do await new Promise((resolve) => setTimeout(resolve, 10))
     while (areSuggestionsHeld)

@@ -724,3 +724,47 @@ body {
 body:has(.symbol-list.below) #editor .cm-tooltip:has(.lean-source) {
   visibility: hidden;
 }
+
+/* Rename (F2): a box under the name, as VS Code's, or a note saying why there isn't one. */
+#editor .cm-tooltip.rename-box,
+#editor .cm-tooltip.rename-note {
+  box-sizing: border-box;
+  padding: 4px;
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: 12px;
+  color: var(--vscode-editorWidget-foreground, inherit);
+  background: var(--vscode-editorWidget-background, light-dark(#f3f3f3, #252526));
+  border: 1px solid var(--vscode-widget-border, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 8px 2px var(--vscode-widget-shadow, rgb(0 0 0 / 0.25));
+}
+
+#editor .cm-tooltip.rename-note {
+  max-width: 32rem;
+  padding: 4px 8px;
+}
+
+/* In the editor's font, as what's typed goes in its text. */
+.rename-box input {
+  box-sizing: border-box;
+  width: 16rem;
+  padding: 3px 4px;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 14px;
+  color: var(--vscode-input-foreground, inherit);
+  background: var(--vscode-input-background, light-dark(#fff, #3c3c3c));
+  border: 1px solid var(--vscode-focusBorder, #0078d4);
+  border-radius: 2px;
+  outline: none;
+}
+
+.rename-hint {
+  max-width: 16rem;
+  padding: 3px 2px 0;
+  opacity: 0.8;
+}
+
+.rename-hint.rename-problem {
+  color: var(--vscode-errorForeground, light-dark(#a1260d, #f48771));
+  opacity: 1;
+}

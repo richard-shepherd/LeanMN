@@ -29,6 +29,10 @@ export type FromPage =
    * file is shown in another of our editors.
    */
   | { type: 'definition'; id: number; position: LinePosition }
+  /** Asks for the name at `position`, to rename it, answered with a `renamePrepared` of the same `id`. */
+  | { type: 'prepareRename'; id: number; position: LinePosition }
+  /** Renames the name at `position` to `name`, answered with a `renamed` of the same `id`. */
+  | { type: 'rename'; id: number; position: LinePosition; name: string }
   /** Asks for Lean's suggestions at `position`, answered with a `suggestions` of the same `id`. */
   | { type: 'suggest'; id: number; position: LinePosition }
   /** Asks for the details of a suggestion, by its index in the `suggestions` with this `id`, answered with a `suggestionDetails`. */
@@ -69,6 +73,10 @@ export type ToPage =
   | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
   /** Where the name is defined, for the `definition` with this `id`, if it's in the same file (not otherwise). */
   | { type: 'definition'; id: number; range: { start: LinePosition; end: LinePosition } | null }
+  /** Where the name for the `prepareRename` with this `id` is, or why it can't be renamed (empty if there's none). */
+  | { type: 'renamePrepared'; id: number; target: { range: { start: LinePosition; end: LinePosition } } | { problem: string } }
+  /** The changes the page should make for the `rename` with this `id` (those in other files are made), or why there are none. */
+  | { type: 'renamed'; id: number; result: { edits: { range: { start: LinePosition; end: LinePosition }; insert: string }[] } | { problem: string } }
   /** Lean's suggestions for the `suggest` with this `id`: their names, and their kinds, as LSP's. */
   | { type: 'suggestions'; id: number; names: string[]; kinds: number[]; isIncomplete: boolean }
   /** The type and documentation of the suggestion at `index` in the `suggestions` with this `id`. */

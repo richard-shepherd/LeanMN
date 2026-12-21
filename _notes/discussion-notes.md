@@ -8,10 +8,11 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 38 (2026-12-21).** A short one: fixed Lean's warnings and icons on the wrong line (his report). Reproduced
-  in unit tests, not in his file; most likely also the cause of the ✓✓ marks he saw misplaced once. He hasn't tried it
-  yet, and `npm run test:vscode` hasn't been run since (warn him first). Autocompletion (sessions 36 and 37) is finished, and he's happy with it.
+- **Last session: 39 (2026-12-21).** Built Rename (F2), brought forward at his request, in the text and in math fields. He
+  hasn't tried it yet. Session 38 fixed Lean's warnings and icons on the wrong line (his report), reproduced in unit tests,
+  not in his file; most likely also the cause of the ✓✓ marks he saw misplaced once. Autocompletion (sessions 36 and 37) is finished, and he's happy with it.
 - **Awaiting from him:**
+  - How Rename feels in use, especially in a math field, which it closes first. No preview of the changes (VS Code's Ctrl+Enter).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
@@ -40,6 +41,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Goals in MN in the infoview** (`vscode/infoview/drawGoals.ts`, `src/core/goalMath.ts`): a **MN / Lean** switch at the
   top, a command, and a setting (`leanMN.infoview.mathNotation`, on by default).
 - **Go to Definition** (F12, Ctrl+click), with Go Back/Forward through its jumps, here or in another LeanMN tab.
+- **Rename** (F2; `rename.ts`, `vscode/src/renames.ts`), through Lean, with the project's other files left unsaved. Not library names.
 - **The cursor's position in the status bar** (Lean's line and column, or the open math's columns), and **Go to Line**
   (Ctrl+G, or clicking it).
 - **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
@@ -56,8 +58,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 794 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
-  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 11 with real Lean (`npm run test:lean`).
+- **Tests:** 800 unit tests and browser tests on a minimal test page (`npm test`), 35 in a real VS Code
+  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 12 with real Lean (`npm run test:lean`).
 
 ## Decisions
 

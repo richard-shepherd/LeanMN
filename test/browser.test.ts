@@ -532,6 +532,86 @@ test('F12 goes to a definition in the same file, and Alt+← and Alt+→ go back
   await cursorIsAt(DEFINED.replace('trivial', 'trivial!'))
 })
 
+const RENAMING = `theorem t1 {x y : ℝ} (h : x = 2) : x ^ 2 / y + x = 4 := by
+  simp [h, trivial]
+`
+const renameInput = () => page.locator('.rename-box input')
+
+test('F2 renames the name at the cursor, everywhere, in one undo step', async () => {
+  await open(RENAMING)
+  await page.locator('.cm-line').nth(1).click()
+  await press('Home')
+  for (let i = 0; i < 'simp [h'.length; i++) await press('ArrowRight')
+  await press('F2')
+  await renameInput().waitFor()
+  expect(await renameInput().inputValue()).toBe('h')
+  // Esc leaves it, and so does the same name.
+  await press('Escape')
+  await vi.waitFor(async () => expect(await renameInput().count()).toBe(0), 3000)
+  await press('F2')
+  await renameInput().waitFor()
+  await press('Enter')
+  await vi.waitFor(async () => expect(await renameInput().count()).toBe(0), 3000)
+  await fileIs(RENAMING)
+  // The old name is selected, so typing replaces it, with Lean's abbreviations.
+  await press('F2')
+  await renameInput().waitFor()
+  await type('h2 a')
+  await press('Enter')
+  await vi.waitFor(async () => expect(await page.locator('.rename-problem').textContent()).toBe("h2 a can't be a name."), 3000)
+  await press('Control+a')
+  await type('hx\\1')
+  await press('Enter')
+  const renamed = RENAMING.replace('(h :', '(hx₁ :').replace('[h,', '[hx₁,')
+  await fileIs(renamed)
+  // The cursor is still after the name, and has the keyboard.
+  await type('!')
+  await fileIs(renamed.replace('[hx₁,', '[hx₁!,'))
+  await press('Control+z')
+  await fileIs(renamed)
+  await press('Control+z')
+  await fileIs(RENAMING)
+})
+
+test('F2 in a math field renames the name at its cursor, and redraws its uses', async () => {
+  await open(RENAMING)
+  await openMath(1)
+  // At the end, after `4`, there's no name.
+  await press('End')
+  await press('F2')
+  await vi.waitFor(async () => expect(await page.locator('.rename-note').textContent()).toContain('Put the cursor on a name'), 3000)
+  await openMath(1)
+  await press('Home')
+  // In the denominator, before `y`: past `x`, its exponent and into the bottom of the fraction.
+  await page.evaluate(() => {
+    const field = document.querySelector('math-field') as HTMLElement & { value: string; position: number; lastOffset: number; getElementInfo(i: number): { latex?: string } | undefined }
+    for (let i = 0; i <= field.lastOffset; i++) if (field.getElementInfo(i)?.latex === 'y') field.position = i
+  })
+  await press('F2')
+  await renameInput().waitFor()
+  expect(await renameInput().inputValue()).toBe('y')
+  // Below the fraction, not over it.
+  const [box, math] = [(await page.locator('.rename-box').boundingBox())!, (await page.locator('.math').nth(1).boundingBox())!]
+  expect(box.y).toBeGreaterThanOrEqual(math.y + math.height)
+  await type('z')
+  await press('Enter')
+  const renamed = RENAMING.replace('{x y', '{x z').replace('/ y', '/ z')
+  await fileIs(renamed)
+  expect(await page.locator('.math').nth(1).textContent()).toContain('z')
+})
+
+test("F2 on a name that can't be renamed says why, until the cursor moves", async () => {
+  await open(RENAMING)
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+  await press('ArrowLeft')
+  await press('F2')
+  await vi.waitFor(async () => expect(await page.locator('.rename-note').textContent()).toBe("It's in a library."), 3000)
+  await press('ArrowLeft')
+  await vi.waitFor(async () => expect(await page.locator('.rename-note').count()).toBe(0), 3000)
+  await fileIs(RENAMING)
+})
+
 test('a definition out of view is put in the middle of the window, with its name selected', async () => {
   await open(`example : True := by\n  exact far\n${'\n'.repeat(200)}theorem far : True := trivial\n`)
   await page.locator('.cm-line').nth(1).click()

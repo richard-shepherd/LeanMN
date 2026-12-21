@@ -1,5 +1,5 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
-import type { EditorHost, HoverInfo, Page, PageFile, SuggestionDetails, Suggestions } from '../../src/editor/host.ts'
+import type { EditorHost, HoverInfo, Page, PageFile, Renamed, RenameTarget, SuggestionDetails, Suggestions } from '../../src/editor/host.ts'
 import { isCommandKey } from '../../src/editor/math.ts'
 import { lineCommandOf } from '../../src/editor/lineCommands.ts'
 import { isToggleInfoview } from '../src/keys.ts'
@@ -112,6 +112,13 @@ export function vscodeHost(): EditorHost {
   const definitions = new Map<number, (name: { from: number; to: number } | null) => void>()
   let nextDefinition = 0
 
+  /** Rename's requests waiting for the extension's answer, by id. */
+  const preparing = new Map<number, (target: RenameTarget) => void>()
+  const renaming = new Map<number, (renamed: Renamed) => void>()
+  /** The page's text when each rename was asked for, which its changes are for. */
+  const renamingText = new Map<number, string>()
+  let nextRename = 0
+
   /** Requests for suggestions waiting for the extension's answer, by id, and for their details, by id and index. */
   const suggesting = new Map<number, (suggestions: Suggestions | null) => void>()
   const suggestionDetails = new Map<string, (details: SuggestionDetails) => void>()
@@ -157,6 +164,23 @@ export function vscodeHost(): EditorHost {
       if (!message.range || !opened) return resolve(null)
       const offsetOf = offsetsIn(page.textOf(opened.file))
       return resolve({ from: offsetOf(message.range.start), to: offsetOf(message.range.end) })
+    } else if (message.type === 'renamePrepared') {
+      const { id, target } = message
+      const offsetOf = offsetsIn(opened ? page.textOf(opened.file) : '')
+      preparing.get(id)?.('problem' in target ? target : { from: offsetOf(target.range.start), to: offsetOf(target.range.end) })
+      preparing.delete(id)
+      return
+    } else if (message.type === 'renamed') {
+      const { id, result } = message
+      const offsetOf = offsetsIn(renamingText.get(id) ?? '')
+      renaming.get(id)?.(
+        'problem' in result
+          ? result
+          : { edits: result.edits.map(({ range, insert }) => ({ from: offsetOf(range.start), to: offsetOf(range.end), insert })) },
+      )
+      renaming.delete(id)
+      renamingText.delete(id)
+      return
     } else if (message.type === 'suggestions') {
       const { id, names, kinds, isIncomplete } = message
       const detailsOf = (index: number) => {
@@ -210,6 +234,24 @@ export function vscodeHost(): EditorHost {
       const id = nextDefinition++
       post({ type: 'definition', id, position: positionIn(page.textOf(file), pos) })
       return new Promise((resolve) => definitions.set(id, resolve))
+    },
+    async prepareRename(file, pos) {
+      if (file !== opened?.file) return { problem: '' }
+      const position = positionIn(page.textOf(file), pos)
+      // Lean answers for the document, so it needs what's just been typed.
+      await opened.sync.settled()
+      const id = nextRename++
+      post({ type: 'prepareRename', id, position })
+      return new Promise((resolve) => preparing.set(id, resolve))
+    },
+    async rename(file, pos, name) {
+      if (file !== opened?.file) return { problem: '' }
+      const text = page.textOf(file)
+      await opened.sync.settled()
+      const id = nextRename++
+      renamingText.set(id, text)
+      post({ type: 'rename', id, position: positionIn(text, pos), name })
+      return new Promise((resolve) => renaming.set(id, resolve))
     },
     async suggest(file, pos) {
       if (file !== opened?.file) return null

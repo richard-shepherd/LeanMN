@@ -21,6 +21,7 @@ import { Suggester, type LeanSuggest } from './suggestions.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { FromPage, ToPage } from './messages.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
+import { prepareRename, renameAt } from './renames.ts'
 import { cursorText, goToLineTarget, offsetsIn, type LinePosition } from './positions.ts'
 
 /** The page's line commands (`lineCommands.ts`), each bound to VS Code's key for it in `package.json`. */
@@ -122,6 +123,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.find', () => provider.runInPage('find')),
     vscode.commands.registerCommand('leanMN.replace', () => provider.runInPage('replace')),
     vscode.commands.registerCommand('leanMN.suggest', () => provider.runInPage('suggest')),
+    vscode.commands.registerCommand('leanMN.rename', () => provider.runInPage('rename')),
     vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
     ...LINE_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
   )
@@ -476,6 +478,25 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.editors.add(editor)
     this.senders.set(panel, send)
 
+    /**
+     * Waits for Lean to have checked the latest text, for up to `RENAME_WAIT_MS`, as until then what it knows of the
+     * names is for an earlier one. Gives whether it has. Lean says it's started a moment after an edit.
+     */
+    const isChecked = async () => {
+      const deadline = Date.now() + RENAME_WAIT_MS
+      const isWaiting = () => Date.now() - lastEdit < 300 || this.progress.of(document.uri).some(({ kind }) => kind !== 2)
+      while (isWaiting() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50))
+      return !isWaiting()
+    }
+    const forRename = async <T>(ask: () => Promise<T>): Promise<T | { problem: string }> => {
+      try {
+        return (await isChecked()) ? await ask() : { problem: 'Lean is still checking this file. Try again when the progress bar has gone.' }
+      } catch (e) {
+        this.log.appendLine(`Rename: ${String(e)}`)
+        return { problem: String(e) }
+      }
+    }
+
     const suggester = new Suggester(document.uri, send, this.log, () => this.suggest)
     const subscriptions = [
       suggester,
@@ -520,6 +541,12 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
               send({ type: 'definition', id: message.id, range: null })
             },
           )
+        } else if (message.type === 'prepareRename') {
+          const { id, position } = message
+          void forRename(() => prepareRename(document, position)).then((target) => send({ type: 'renamePrepared', id, target }))
+        } else if (message.type === 'rename') {
+          const { id, position, name: newName } = message
+          void forRename(() => renameAt(document, position, newName)).then((result) => send({ type: 'renamed', id, result }))
         } else if (message.type === 'suggest') void suggester.suggest(message.id, message.position)
         else if (message.type === 'suggestionDetails') void suggester.detailsOf(message.id, message.index)
         else if (message.type === 'suggestionDetailsToggled') {
@@ -597,6 +624,9 @@ interface Place {
   head: LinePosition
   top: number
 }
+
+/** How long Rename waits for Lean to finish checking the file. */
+const RENAME_WAIT_MS = 3000
 
 const DETAILS_SHOWN = 'leanMN.suggestionDetailsShown'
 const placeKey = (uri: vscode.Uri) => `leanMN.place:${uri.toString()}`

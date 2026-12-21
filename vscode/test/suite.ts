@@ -654,6 +654,66 @@ test("line commands are VS Code's, with its keys, so they can be remapped, and e
   await waitFor('the ! typed', documentText, (text) => text.length === START.length + 1 && text.includes('!'))
 })
 
+test('F2 renames a name here and in another file, keeping its namespace, but not in a library', async () => {
+  const TEXT = 'theorem bar : 1 = 1 := by\n  simp\n\nexample := Foo.bar\n'
+  await setDocument(TEXT)
+  const frame = await editor()
+  const other = vscode.Uri.joinPath(uri, '..', 'Uses.lean')
+  await vscode.workspace.fs.writeFile(other, new TextEncoder().encode('-- Uses it\nexample := Foo.bar\n'))
+  const library = vscode.Uri.joinPath(uri, '..', '.lake', 'packages', 'Lib', 'Used.lean')
+  await vscode.workspace.fs.writeFile(library, new TextEncoder().encode('example := bar\n'))
+  let isInLibrary = true
+  // Made up, as Lean does it: the whole of each use is replaced.
+  const provider = vscode.languages.registerRenameProvider({ pattern: '**/Test.lean' }, {
+    prepareRename(document, position) {
+      const range = document.getWordRangeAtPosition(position)
+      if (!range || document.getText(range) !== 'bar') throw new Error("The element can't be renamed.")
+      return range
+    },
+    provideRenameEdits(document, _position, name) {
+      if (/\s/.test(name)) throw new Error(`Can't rename: \`${name}\` is not an identifier`)
+      const edit = new vscode.WorkspaceEdit()
+      edit.replace(document.uri, new vscode.Range(0, 8, 0, 11), name)
+      edit.replace(document.uri, new vscode.Range(3, 11, 3, 18), name)
+      edit.replace(other, new vscode.Range(1, 11, 1, 18), name)
+      if (isInLibrary) edit.replace(library, new vscode.Range(0, 11, 0, 14), name)
+      return edit
+    },
+  })
+  const problem = (text: string) => waitFor('the problem', () => frame.locator('.rename-problem').textContent({ timeout: 1000 }).catch(() => undefined), (t) => t !== null && t.includes(text))
+  try {
+    await frame.locator('.cm-line').nth(3).click()
+    await press('End')
+    await press('F2')
+    await frame.locator('.rename-box input').waitFor()
+    assert.equal(await frame.locator('.rename-box input').inputValue(), 'bar')
+    await type('a b')
+    await press('Enter')
+    await problem("`a b` can't be a name in Lean.")
+    await press('Control+A')
+    await type('baz')
+    await press('Enter')
+    await problem('library')
+    assert.equal(documentText(), TEXT)
+    isInLibrary = false
+    await press('Enter')
+    await documentIs(TEXT.replaceAll('bar', 'baz'))
+    const used = await vscode.workspace.openTextDocument(other)
+    assert.equal(lf(used.getText()), '-- Uses it\nexample := Foo.baz\n')
+    assert.ok(used.isDirty)
+    await press('Control+Z')
+    await documentIs(TEXT)
+    // Not a name: a note says so.
+    await press('Control+Home')
+    await press('F2')
+    await waitFor('the note', () => frame.locator('.rename-note').count(), (n) => n === 1)
+    await press('ArrowRight')
+    await used.save()
+  } finally {
+    provider.dispose()
+  }
+})
+
 test('F12 goes to a definition in the same file in the page, and to one elsewhere in another LeanMN tab; Alt+← comes back', async () => {
   await setDocument(START)
   const frame = await editor()

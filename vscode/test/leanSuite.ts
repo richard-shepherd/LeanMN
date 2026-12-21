@@ -266,6 +266,53 @@ test("Lean's suggestions for lemmas and tactics, with their types", async () => 
   }
 })
 
+test('F2 renames a hypothesis with Lean, but not a name of its own', async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  const document = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString())!
+  const text = () => document.getText().replaceAll('\r\n', '\n')
+  const before = text()
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor('our page', async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('.cm-content').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    const TEXT = `namespace Foo
+theorem bar (a b : Nat) (h : a = b) : b = a := by
+  exact h.symm
+end Foo
+example (h : 1 = 2) : 2 = 1 := Foo.bar 1 2 h
+`
+    await setText(TEXT)
+    await frame.locator('.cm-line').first().click()
+    const rename = async (line: number, character: number, name: string) => {
+      api.select(uri, at(line, character))
+      await waitFor('the cursor there', () => api.selection(uri), (s) => s.start.line === line && s.start.character === character, 10_000)
+      await workbench.keyboard.press('F2')
+      await frame.locator('.rename-box input').waitFor()
+      await workbench.keyboard.type(name)
+      await workbench.keyboard.press('Enter')
+    }
+    await rename(2, 9, 'hab')
+    const first = TEXT.replace('(h : a', '(hab : a').replace('h.symm', 'hab.symm')
+    await waitFor('the hypothesis renamed', text, (t) => t === first, 10_000)
+    await rename(1, 9, 'baz')
+    await waitFor('the theorem renamed, with its namespace', text, (t) => t === first.replaceAll('bar', 'baz'), 10_000)
+    // `symm`, which is Lean's own.
+    api.select(uri, at(2, 14))
+    await waitFor('the cursor in symm', () => api.selection(uri), (s) => s.start.character === 14, 10_000)
+    await workbench.keyboard.press('F2')
+    await waitFor('the note', () => frame.locator('.rename-note').textContent({ timeout: 1000 }).catch(() => undefined), (t) => t !== null && t.includes('library'), 10_000)
+    await workbench.keyboard.press('ArrowLeft')
+  } finally {
+    await setText(before)
+    await browser.close()
+  }
+})
+
 test("F12 on a name defined in Lean itself opens its file in our editor, read-only", async () => {
   const { chromium } = await import('playwright-core')
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)

@@ -34,6 +34,9 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
   Lean itself), read-only for a library's file. The name is selected, in the middle of the window. Holding Ctrl underlines the name under the mouse. Alt+← and Alt+→ go back and
   forward, as in VS Code, including between those tabs.
+- F2 renames the name at the cursor, in the text or in a math field, everywhere Lean finds it used: a variable, a hypothesis, or
+  a theorem or definition of yours. Other files of the project are changed too, and left unsaved. Names in comments aren't
+  renamed, library names can't be, and Lean doesn't warn if the new name is already in use. F2 is a VS Code key binding (`leanMN.rename`).
 - The status bar shows the cursor's line and column in the Lean file, as for a text editor (in a math field, the columns its Lean
   covers). Ctrl+G, or clicking it, goes to a line, or a line and column such as `5:12`.
 - Ctrl+F finds, and Ctrl+H replaces, in a box at the top right as in VS Code. It looks in the Lean, including the Lean of drawn

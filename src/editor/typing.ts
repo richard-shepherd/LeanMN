@@ -4,6 +4,7 @@
  */
 import type { MathfieldElement } from 'mathlive'
 import { endsWithFunction } from '../core/fromLatex.ts'
+import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
 import type { Piece } from './pieces.ts'
 
@@ -90,6 +91,39 @@ export function commandBeforeCursor(field: MathfieldElement): string | null {
   let name = ''
   for (; isLetter(atom); atom = atom!.leftSibling) name = atom!.value + name
   return atom?.type === 'latex' && atom.value === '\\' ? name : null
+}
+
+/** The letters an item is, such as `x`, or `sin`. */
+const lettersOf = (atom: Atom | undefined) => (/^\p{L}+$/u.test(atom?.value ?? '') ? atom!.value! : '')
+
+/** The first letter of the name at the cursor, or of the selection, for finding it in the field's Lean. */
+export function letterAtCursor(field: MathfieldElement): FieldLetter | undefined {
+  const model = modelOf(field)
+  if (!model) return undefined
+  const { position } = field
+  let at: number | undefined
+  if (field.selectionIsCollapsed) {
+    // The digits and primes after a letter are part of its name: `h₁`, `y'`. Past those, it's the letter before.
+    let atom: Atom | undefined = model.at(position)
+    while (atom && !lettersOf(atom)) {
+      if (atom.type === 'subsup' && /^(_\{?\d+\}?|\^\{?(\\prime)+\}?)+$/.test(field.getElementInfo(model.offsetOf(atom))?.latex ?? '')) atom = atom.leftSibling
+      else if (atom.parentBranch === 'subscript' && atom.parent?.type === 'subsup') atom = atom.parent.leftSibling
+      else atom = undefined
+    }
+    if (atom) at = model.offsetOf(atom)
+    else if (position < field.lastOffset && lettersOf(model.at(position + 1))) at = position + 1
+  } else {
+    const [from, to] = field.selection.ranges[0]!
+    for (let i = Math.min(from, to) + 1; i <= Math.max(from, to) && at === undefined; i++) if (lettersOf(model.at(i))) at = i
+  }
+  if (at === undefined) return undefined
+  const letter = plainLetter(lettersOf(model.at(at))[0]!)
+  let [index, count] = [0, 0]
+  for (let i = 0; i <= field.lastOffset; i++) {
+    if (i === at) index = count
+    count += [...lettersOf(model.at(i))].filter((c) => plainLetter(c) === letter).length
+  }
+  return { letter, index, count }
 }
 
 const SPACE = '\\,'
