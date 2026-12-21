@@ -215,6 +215,9 @@ Worth it only where it makes a bug less likely or a change easier to place. In o
 1. **One precedence table that matches Lean's,** used by `parser`, `toLean`, `toLatex` and `fromLatex`. `fromLatex`
    now decides brackets from `last`, the previous token as a string, which is the cause of B2. Each operator should have Lean's
    level for itself and each side; `\` then can't be got wrong in one place and right in another. **B1, B2 and this are one job.**
+   **Check the table against Lean's,** or generate it from Lean, rather than keep it right by hand (agreed with the user). A simple
+   check, not tried: for every pair of operators, have Lean parse `a op1 b op2 c`, and see that it groups them, or refuses, as the
+   table says. It can be part of the script in F1.
 2. **The document's half of the sync in its own module, without VS Code** (`applyEdit` and the change handler,
    `extension.ts:440-461` and `:573-580`). Both halves can then be tested together, in the real message order. A1 lived in the gap
    between them, and the test page's stand-in host (`test/page/main.ts`) also sends messages in an order VS Code doesn't.
@@ -240,7 +243,7 @@ generously and leaving validity to Lean; "theirs wins" on a real clash; and `hov
 
 ## F. Making it easier for Claude
 
-1. **Check our output against real Lean, automatically.** The most useful thing to add. The probe took 3 seconds for 1,802
+1. **Keep our own converters, but test them against Lean's parser** (agreed with the user). The most useful thing to add. The probe took 3 seconds for 1,802
    statements, needs no window and no typing, and found every case in B1, all of which the unit tests had missed or held in place. As a script
    (`npm run test:syntax`, say): generate statements, write them as Lean, have Lean parse each as written and again with
    every bracket put in from our tree, and compare. How, in brief:
@@ -248,6 +251,9 @@ generously and leaving validity to Lean; "theirs wins" on a real clash; and `hov
      `Term.paren` nodes and positions, and `Syntax.structEq`.
    - Run the toolchain's `lean.exe` with `LEAN_PATH` set to the Scratchpad packages' `.lake/build/lib/lean` folders.
      It only reads them.
+   - Also have Lean parse what `fromLatex` gives for typed math: the 1,802 statements were written by `toLean`, and `fromLatex`
+     adds its brackets separately.
+   - Run it before each commit that touches conversion, and after each Mathlib update. Add that to `CLAUDE.md`'s testing rules.
 2. **Keep the round-trip fuzzer** (Lean → LaTeX → Lean, about 45,000 statements in seconds) as a unit test with a fixed seed.
 3. **Keep the race simulator** for the sync, with messages in the real order: page and document must end the same, with
    nothing lost.
