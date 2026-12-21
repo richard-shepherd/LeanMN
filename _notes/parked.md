@@ -2,13 +2,6 @@
 
 Set aside at the user's request, not forgotten. Read when one is taken up.
 
-## ✓✓ marks in the wrong place
-Seen once, after adding a doc comment above a finished `example` (the mark was on `calc` rather than the `example` line);
-Reopen as Text and back fixed it. He couldn't reproduce it, and will bring more if it comes back. Feedback positions are
-moved through edits by diffing Lean's text against the page's (`changesFrom` in `feedbackRanges.ts`): a suspect for an
-insertion of lines like those around it. When taken up: try to reproduce it in a test (a doc comment added above a
-finished `example`; the mark should stay on the `example` line), with variations of that edit if the first doesn't.
-
 ## Notation: to decide
 The quick choices first, then mock-ups of the bigger ones.
 

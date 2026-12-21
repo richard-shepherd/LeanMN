@@ -1,12 +1,24 @@
 /** Where Lean's feedback goes in the page's text. */
-import { ChangeSet, type ChangeDesc, type Text } from '@codemirror/state'
+import { ChangeSet, Text, type ChangeDesc } from '@codemirror/state'
 import { minimalChange } from './minimalChange.ts'
 import type { Piece } from './pieces.ts'
+import { tidyingOf } from './tidy.ts'
 
-/** The change from `base` to `doc`, to bring positions in the text Lean checked into the page's text. */
+/**
+ * The changes from `base` to `doc`, to bring positions in the text Lean checked into the page's text.
+ *
+ * The file is saved tidied, but the page keeps what was typed, so they can differ in many places at once, for
+ * as long as the file is open. A single change covering them all would move everything between to its end. So
+ * the tidying is kept apart, place by place, and only what else differs, usually one edit, is a single change.
+ */
 export function changesFrom(base: string, doc: string): ChangeSet {
-  const change = minimalChange(base, doc)
-  return ChangeSet.of(change ? [change] : [], base.length)
+  if (base === doc) return ChangeSet.empty(base.length)
+  const [baseText, docText] = [base, doc].map((text) => Text.of(text.split('\n'))) as [Text, Text]
+  const tidyBase = ChangeSet.of(tidyingOf(base), base.length)
+  const tidyDoc = ChangeSet.of(tidyingOf(doc), doc.length)
+  const tidiedBase = tidyBase.apply(baseText)
+  const change = minimalChange(tidiedBase.toString(), tidyDoc.apply(docText).toString())
+  return tidyBase.compose(ChangeSet.of(change ?? [], tidiedBase.length)).compose(tidyDoc.invert(docText))
 }
 
 /** Moves a range along with the text. As in VS Code, it doesn't grow when there's typing at its ends. */

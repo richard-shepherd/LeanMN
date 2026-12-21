@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { bringIn, tidy } from '../src/editor/tidy.ts'
+import { bringIn, tidy, tidyingOf } from '../src/editor/tidy.ts'
 
 test.each([
   ['a', 'a\n'],
@@ -9,7 +9,11 @@ test.each([
   ['\n  a', '\n  a\n'],
   ['', ''],
   [' \n', ''],
-])('tidy %j', (text, expected) => expect(tidy(text)).toBe(expected))
+])('tidy %j', (text, expected) => {
+  expect(tidy(text)).toBe(expected)
+  const changes = tidyingOf(text)
+  expect(changes.reduceRight((result, { from, to, insert }) => result.slice(0, from) + insert + result.slice(to), text)).toBe(expected)
+})
 
 test.each([
   ['a change above the new line', 'a\nb\n  ', 'A\nb\n', 'A\nb\n  '],

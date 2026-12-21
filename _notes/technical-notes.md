@@ -111,6 +111,10 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   can arrive just before the `applied` for its own edit), then maps them onto its own text, which can
   differ (edits on their way, tidying, an open math field) with `changesFrom` in
   `src/editor/feedbackRanges.ts`. Feedback for an older version is dropped, as newer follows.
+- **Marks and underlines on the wrong line** (session 38, the user's reports of a ✓✓ and then a warning): the page keeps
+  spaces at the ends of lines and the file's end as typed, while the file is tidied, so the two can differ in several
+  places for as long as the file is open. `changesFrom` made that one change from the first place to the last, and every
+  message between moved to its end; reopening the file fixed it. The tidying is now mapped place by place (`tidyingOf`).
 - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
   decorations like the long lines', so a message about part of some math underlines all of it. One
   with no length gets the word or character next to it. Hovering shows the messages below the text,

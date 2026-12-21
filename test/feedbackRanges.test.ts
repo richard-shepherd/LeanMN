@@ -1,6 +1,7 @@
 import { ChangeSet, Text } from '@codemirror/state'
 import { describe, expect, test } from 'vitest'
 import { changesFrom, hoverPlace, mapRange, shownRange } from '../src/editor/feedbackRanges.ts'
+import { tidy } from '../src/editor/tidy.ts'
 
 describe('changesFrom', () => {
   test("moves positions in the text Lean checked to the page's text", () => {
@@ -11,6 +12,25 @@ describe('changesFrom', () => {
 
   test('changes nothing if the texts are the same', () => {
     expect(changesFrom('abc', 'abc').empty).toBe(true)
+  })
+
+  // The file is saved tidied, and the page keeps what was typed, so they can differ in several places at once.
+  // As one change from the first to the last, everything between would move to its end.
+  const typed = 'theorem a : p := by \n  simp\n\nexample : q := by\n  · sorry\n  · exact h'
+  test.each([
+    ['a space at the end of a line, and no newline at the end', typed],
+    ['spaces at the ends of lines above and below', typed.replace('sorry', 'sorry  ') + '\n'],
+    ['blank lines at the end', typed + '\n  \n\n'],
+  ])('keeps messages in place with %s', (_, page) => {
+    for (const word of ['theorem', 'simp', 'example', 'sorry', 'exact']) {
+      for (const base of [tidy(page), tidy(page).replace('q', 'q ∧ r'), page.replace('q', 'q ∧ r')]) {
+        const from = base.indexOf(word)
+        const changes = changesFrom(base, page)
+        expect(changes.apply(Text.of(base.split('\n'))).toString()).toBe(page)
+        const start = page.indexOf(word)
+        expect(mapRange({ from, to: from + word.length }, changes)).toEqual({ from: start, to: start + word.length })
+      }
+    }
   })
 })
 

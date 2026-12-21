@@ -9,6 +9,19 @@ export function tidy(text: string): string {
   return lines.map((line) => `${line}\n`).join('')
 }
 
+/** What `tidy` changes in `text`, each place as its own change, in order. */
+export function tidyingOf(text: string): { from: number; to: number; insert: string }[] {
+  const changes: { from: number; to: number; insert: string }[] = []
+  let end = text.length
+  while (end > 0 && ' \t\n'.includes(text[end - 1]!)) end--
+  for (const spaces of text.slice(0, end).matchAll(/[ \t]+(?=\n)/g)) {
+    changes.push({ from: spaces.index, to: spaces.index + spaces[0].length, insert: '' })
+  }
+  const ending = end === 0 ? '' : '\n'
+  if (text.slice(end) !== ending) changes.push({ from: end, to: text.length, insert: ending })
+  return changes
+}
+
 /**
  * Brings a new version of the file into the editor's text, where `old` is how that text was saved.
  * Spaces and blank lines that are only in the editor are kept, except in lines that were changed.
