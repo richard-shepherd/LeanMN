@@ -92,9 +92,16 @@ const host: EditorHost = {
       names: SUGGESTED.map(([name]) => name),
       kinds: SUGGESTED.map(([, kind]) => kind),
       isIncomplete: false,
-      typeOf: async (index) => `type of\n  ${SUGGESTED[index]![0]}`,
+      async detailsOf(index) {
+        const [name] = SUGGESTED[index]!
+        if (name === 'rfl') return {}
+        // As long as some of Mathlib's.
+        const documentation = name === 'simp_all' ? 'Simplifies **everything**.\n\n'.repeat(60) : `About \`${name}\`. <b>not bold</b>`
+        return { type: `type of\n  ${name}`, documentation }
+      },
     }
   },
+  suggestionDetailsToggled: (isShown) => void asked.push(`details ${isShown ? 'shown' : 'hidden'}`),
   navigate: (direction) => void asked.push(direction),
   log: (message) => void logged.push(message),
 }

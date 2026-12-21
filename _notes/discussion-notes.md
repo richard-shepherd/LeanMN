@@ -8,10 +8,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 36 (2026-12-21).** Built autocompletion, step 1: Lean's suggestions for the name being typed in the text,
-  as you type (his choice) or on Ctrl+Space, with a "Loading suggestions…" box (his request). He's tried it: the speed is
-  fine and it looks good, so nothing is kept from one word to the next.
+- **Last session: 37 (2026-12-21).** Built autocompletion, step 2: a panel beside the list with the chosen suggestion's whole
+  type and documentation. As in VS Code (his choice), it's hidden until Ctrl+Space with the list open, and that's remembered.
 - **Awaiting from him:**
+  - How the documentation panel looks and works in use. Possible follow-up: lemmas' types in it in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
     others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
   - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
@@ -21,8 +21,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether the ✓✓ marks in the wrong place came back (parked).
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then **autocompletion,
-  step 2** (the documentation panel: summarise it and get his OK first), then **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised
+- **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then
+  **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised
   and tried before the next. Then the small extras as one batch of whichever he picks, with multiple cursors (**he has
   Ctrl+D as Copy Line Down**, so ask which key he wants). Then E4 (settings, polish, packaging): summarise it and get his
   OK first.
@@ -47,7 +47,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Find and Replace** (Ctrl+F, Ctrl+H; `find.ts`, `findMatches.ts`), in our own box, with **MN in a search**
   (`searchAsLean.ts`).
 - **A list of symbols** for a `\command` in a math field (`symbolList.ts`), of those with a Lean version.
-- **Autocompletion** (`autocomplete.ts`, `completions.ts`): Lean's suggestions as a name is typed, with their types, and Ctrl+Space.
+- **Autocompletion** (`autocomplete.ts`, `completions.ts`): Lean's suggestions as a name is typed, with their types, and Ctrl+Space,
+  which also shows or hides the chosen one's documentation.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
 - **Line commands** (`src/editor/lineCommands.ts`): copy, move, delete, indent and outdent lines, line and block
@@ -56,7 +57,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 788 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
+- **Tests:** 790 unit tests and browser tests on a minimal test page (`npm test`), 34 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 11 with real Lean (`npm run test:lean`).
 
 ## Decisions

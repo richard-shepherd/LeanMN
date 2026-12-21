@@ -344,23 +344,23 @@ body {
   border-top: 1px solid var(--rule);
 }
 
-.lean-hover p {
+:is(.lean-hover, .suggestion-details) p {
   margin: 0.3rem 0;
 }
 
-.lean-hover pre {
+:is(.lean-hover, .suggestion-details) pre {
   margin: 0.2rem 0;
   font-family: 'Cascadia Code', Consolas, monospace;
   font-size: 0.85rem;
   white-space: pre-wrap;
 }
 
-.lean-hover code {
+:is(.lean-hover, .suggestion-details) code {
   font-family: 'Cascadia Code', Consolas, monospace;
   font-size: 0.85em;
 }
 
-.lean-hover a {
+:is(.lean-hover, .suggestion-details) a {
   color: light-dark(#0b63c4, #4daafc);
 }
 
@@ -606,6 +606,31 @@ body {
   font-weight: bold;
   text-decoration: none;
   color: var(--vscode-editorSuggestWidget-highlightForeground, light-dark(#0066bf, #2aaaff));
+}
+
+/* The chosen one's details, beside the list (`placeDetails` in autocomplete.ts), hidden until Ctrl+Space. */
+#editor .cm-tooltip.cm-completionInfo {
+  width: max-content;
+  padding: 0.3rem 0.6rem;
+  overflow: auto;
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--vscode-editorSuggestWidget-foreground, light-dark(#1f2937, #e5e7eb));
+  background: var(--vscode-editorSuggestWidget-background, light-dark(#f8f8f8, #202020));
+  border: 1px solid var(--vscode-editorSuggestWidget-border, light-dark(#c8c8c8, #454545));
+  border-radius: 3px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgb(0 0 0 / 0.16));
+}
+
+#editor .cm-completionInfo.cm-completionInfo-under {
+  left: -1px;
+}
+
+:root:not(.shows-suggestion-details) .cm-completionInfo,
+.cm-completionInfo:has(> .suggestion-details:empty) {
+  visibility: hidden;
 }
 
 .suggestion-type {

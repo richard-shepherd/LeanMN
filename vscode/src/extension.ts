@@ -89,7 +89,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const infoview = new Infoview(context, log, errors)
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter, context.workspaceState)
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter, context.workspaceState, context.globalState)
   let listening: vscode.Disposable[] = []
   const listenToLean = async () => {
     for (const watching of listening.splice(0)) watching.dispose()
@@ -256,6 +256,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private hasOpenedInfoview = false
   /** Where each file was left (`Place`, by `placeKey`), kept with the workspace, as VS Code keeps its text editors'. */
   private readonly places: vscode.Memento
+  /** What's remembered for every workspace: whether suggestions' details are shown (`DETAILS_SHOWN`). */
+  private readonly global: vscode.Memento
 
   constructor(
     extensionUri: vscode.Uri,
@@ -266,6 +268,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     infoview: Infoview,
     starter: LeanStarter,
     places: vscode.Memento,
+    global: vscode.Memento,
   ) {
     this.extensionUri = extensionUri
     this.log = log
@@ -276,6 +279,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.infoview = infoview
     this.starter = starter
     this.places = places
+    this.global = global
   }
 
   /**
@@ -482,6 +486,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           sendProgress()
           sendLook()
           sendLineNumbers()
+          send({ type: 'suggestionDetailsShown', isShown: this.global.get(DETAILS_SHOWN, false) })
           sendGutter()
           sendUnsolvedGoals()
           this.ready.add(editor)
@@ -516,7 +521,11 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
             },
           )
         } else if (message.type === 'suggest') void suggester.suggest(message.id, message.position)
-        else if (message.type === 'suggestionType') void suggester.typeOf(message.id, message.index)
+        else if (message.type === 'suggestionDetails') void suggester.detailsOf(message.id, message.index)
+        else if (message.type === 'suggestionDetailsToggled') {
+          void this.global.update(DETAILS_SHOWN, message.isShown)
+          for (const [other, sendTo] of this.senders) if (other !== panel) sendTo({ type: 'suggestionDetailsShown', isShown: message.isShown })
+        }
         else if (message.type === 'scrolled') keepPlace({ top: message.top })
         else if (message.type === 'log') {
           // Where VS Code's focus is, once it's settled, for when the page has lost it.
@@ -589,6 +598,7 @@ interface Place {
   top: number
 }
 
+const DETAILS_SHOWN = 'leanMN.suggestionDetailsShown'
 const placeKey = (uri: vscode.Uri) => `leanMN.place:${uri.toString()}`
 
 /**

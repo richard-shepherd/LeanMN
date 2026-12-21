@@ -998,6 +998,70 @@ test('Ctrl+Space lists suggestions with nothing typed, and a dot does by itself'
   await vi.waitFor(async () => expect((await suggested()).length).toBe(7))
 })
 
+test("Ctrl+Space with the list open shows and hides the chosen one's details, which follow the choice", { timeout: 30_000 }, async () => {
+  const details = () => page.locator('.cm-completionInfo')
+  await openProof()
+  await type('si')
+  await isListed(['simp', 'simp_all'])
+  await pause(200)
+  expect(await details().isVisible()).toBe(false)
+  await press('Control+Space')
+  await vi.waitFor(async () => expect(await details().isVisible()).toBe(true))
+  expect(await details().innerText()).toMatch(/^type of\s+simp\s+About simp\. <b>not bold<\/b>$/)
+  const list = (await page.locator('.suggestions').boundingBox())!
+  const beside = (await details().boundingBox())!
+  expect(beside.x).toBeGreaterThanOrEqual(list.x + list.width - 2)
+  expect(beside.y).toBeCloseTo(list.y, 0)
+  // Long documentation scrolls, within the window, and scrolling or clicking it leaves the list open.
+  await press('ArrowDown')
+  await vi.waitFor(async () => expect(await details().innerText()).toContain('Simplifies everything.'))
+  const long = (await details().boundingBox())!
+  expect(long.y + long.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+  await page.mouse.move(long.x + 30, long.y + 60)
+  await page.mouse.wheel(0, 200)
+  await vi.waitFor(async () => expect(await details().evaluate((e) => e.scrollTop)).toBeGreaterThan(0))
+  await page.mouse.click(long.x + 30, long.y + 60)
+  await isListed(['simp', 'simp_all'])
+  await press('Control+Space')
+  await vi.waitFor(async () => expect(await details().isVisible()).toBe(false))
+  await isListed(['simp', 'simp_all'])
+  await press('Control+Space')
+  await press('Escape')
+  // Still shown for the next word, but not for one with nothing to say.
+  await type(' ad')
+  await isListed(['add_comm', 'add_left_comm', 'Nat.add_comm'])
+  await vi.waitFor(async () => expect(await details().isVisible()).toBe(true))
+  await press('Escape')
+  await type(' rf')
+  await isListed(['rfl'])
+  await pause(200)
+  expect(await details().isVisible()).toBe(false)
+  expect((await asked()).filter((a) => a.startsWith('details'))).toEqual(['details shown', 'details hidden', 'details shown'])
+})
+
+test('the details go left of the list, or under it, where there is no room to the right', { timeout: 30_000 }, async () => {
+  await openProof('example : True := by\n  ' + 'x '.repeat(30) + '\n')
+  const boxes = async (width: number) => {
+    await page.setViewportSize({ width, height: 700 })
+    await press('End')
+    await type(' si')
+    await isListed(['simp', 'simp_all'])
+    if (!(await page.locator('.cm-completionInfo').isVisible())) await press('Control+Space')
+    await vi.waitFor(async () => expect(await page.locator('.cm-completionInfo').isVisible()).toBe(true))
+    await pause(200)
+    const found = [(await page.locator('.suggestions').boundingBox())!, (await page.locator('.cm-completionInfo').boundingBox())!] as const
+    await press('Escape')
+    return found
+  }
+  const [list, left] = await boxes(1150)
+  expect(left.x + left.width).toBeLessThanOrEqual(list.x + 2)
+  expect(left.x).toBeGreaterThanOrEqual(0)
+  const [narrowList, under] = await boxes(700)
+  expect(under.y).toBeGreaterThanOrEqual(narrowList.y + narrowList.height - 2)
+  expect(under.x).toBeCloseTo(narrowList.x, 0)
+  expect(under.x + under.width).toBeLessThanOrEqual(700)
+})
+
 test('a box says suggestions are loading if they take a while, until the list, Escape or another word', { timeout: 30_000 }, async () => {
   await openProof()
   const hold = (isHeld: boolean) => page.evaluate((h) => testHost.holdSuggestions(h), isHeld)

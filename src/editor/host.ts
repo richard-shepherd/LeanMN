@@ -65,7 +65,7 @@ export interface LineNumbersLook {
  * The page's own commands, which a host that binds their keys runs with `Page.run`:
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
  * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, `suggest` (Ctrl+Space) lists Lean's
- * suggestions for the name being typed, and the line commands
+ * suggestions for the name being typed, or shows and hides their details if they're listed, and the line commands
  * (`lineCommands.ts`, such as `copyLineDown`) act on whole lines, as VS Code's text editor's.
  */
 export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | LineCommand
@@ -93,6 +93,8 @@ export interface Page {
   setUnsolvedGoals(file: PageFile, base: string, lines: number[]): void
   /** How Lean's gutter icons and unsolved-goals marks look, in every file. */
   setGutterLook(look: GutterLook): void
+  /** Whether the panel of details is shown beside the suggestions, in every file. It isn't until this is called. */
+  setSuggestionDetails(isShown: boolean): void
   /** How the line numbers look, in every file. */
   setLineNumbers(look: LineNumbersLook): void
   /**
@@ -148,6 +150,8 @@ export interface EditorHost {
   goToDefinition?(file: PageFile, pos: number): Promise<{ from: number; to: number } | null>
   /** Lean's suggestions for the name being typed at `pos` in `textOf` the file, or `null` if it has none. */
   suggest?(file: PageFile, pos: number): Promise<Suggestions | null>
+  /** The panel of details beside the suggestions was shown or hidden with its key, for the host to remember. */
+  suggestionDetailsToggled?(isShown: boolean): void
   /** Goes back or forward in the host's own history of places (VS Code's Go Back), once the page's own is used up. */
   navigate?(direction: 'back' | 'forward'): void
 }
@@ -159,8 +163,15 @@ export interface Suggestions {
   kinds: number[]
   /** Lean left some out, so it should be asked again as more is typed. */
   isIncomplete: boolean
-  /** The type of the one at `index`, which Lean only works out when asked. */
-  typeOf(index: number): Promise<string | null>
+  /** The details of the one at `index`, which Lean only works out when asked. */
+  detailsOf(index: number): Promise<SuggestionDetails>
+}
+
+/** What Lean says about a suggestion. */
+export interface SuggestionDetails {
+  type?: string
+  /** Markdown. */
+  documentation?: string
 }
 
 /** Lean's hover info: Markdown sections, about the text from `from` to `to` (positions in `textOf`). */

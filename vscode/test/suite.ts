@@ -734,7 +734,7 @@ test("Lean's suggestions: as a name is typed, and with Ctrl+Space, where Lean se
   const frame = await editor()
   const seen: string[] = []
   api.suggestWith(async (method, params) => {
-    if (method === 'completionItem/resolve') return { ...(params as object), detail: 'a type' }
+    if (method === 'completionItem/resolve') return { ...(params as object), detail: 'a type', documentation: { kind: 'markdown', value: 'Some **documentation**' } }
     const { position } = params as { position: { line: number; character: number } }
     seen.push(documentText().split('\n')[position.line]!.slice(0, position.character))
     return { items: [{ label: 'trivial', kind: 14 }, { label: 'True.intro', kind: 4 }, { label: 'rfl', kind: 14 }], isIncomplete: false }
@@ -750,6 +750,14 @@ test("Lean's suggestions: as a name is typed, and with Ctrl+Space, where Lean se
     await waitFor('a type', () => frame.locator('.suggestion-type').first().innerText(), (text) => text === 'a type')
     // VS Code's icon font loads, which the security policy would otherwise stop.
     assert.ok(await frame.evaluate(async () => (await document.fonts.load('16px codicon')).length > 0), "The icon font didn't load")
+    // Its details, with the key bound in VS Code, shown and then hidden, which is remembered.
+    const details = () => frame.locator('.cm-completionInfo')
+    assert.equal(await details().isVisible(), false)
+    await press('Control+Space')
+    await waitFor('the details', () => details().isVisible(), (isShown) => isShown)
+    assert.match(await details().innerText(), /^a type\s+Some documentation$/)
+    await press('Control+Space')
+    await waitFor('no details', () => details().isVisible(), (isShown) => !isShown)
     await pause(100)
     await press('ArrowDown')
     await press('Enter')

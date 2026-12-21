@@ -14,6 +14,8 @@ export interface LeanSuggestion {
   kind?: number
   /** Its type, which is only there once it's been resolved. */
   detail?: string
+  /** There from the start for tactics, and otherwise once it's been resolved. */
+  documentation?: string | { value: string }
 }
 
 /** Sends one of LSP's requests for suggestions: `textDocument/completion` or `completionItem/resolve`. */
@@ -25,7 +27,7 @@ export class Suggester {
   private readonly send: (message: ToPage) => void
   private readonly log: vscode.OutputChannel
   private readonly standIn: () => LeanSuggest | undefined
-  /** Lean's last answer, for its types. */
+  /** Lean's last answer, for its details. */
   private last: { id: number; items: LeanSuggestion[] } | undefined
   /** The request being answered, which a newer one makes pointless. */
   private current: vscode.CancellationTokenSource | undefined
@@ -66,16 +68,18 @@ export class Suggester {
     this.send({ type: 'suggestions', id, names: items.map((i) => i.label), kinds: items.map((i) => i.kind ?? 0), isIncomplete })
   }
 
-  async typeOf(id: number, index: number) {
+  async detailsOf(id: number, index: number) {
     const item = this.last?.id === id ? this.last.items[index] : undefined
-    let text: string | null = null
+    let found = item
     try {
       const { token } = new vscode.CancellationTokenSource()
-      if (item) text = ((await this.ask('completionItem/resolve', item, token)) as LeanSuggestion | null)?.detail ?? null
+      if (item) found = ((await this.ask('completionItem/resolve', item, token)) as LeanSuggestion | null) ?? item
     } catch {
       // The file may have changed since, and it's only extra.
     }
-    this.send({ type: 'suggestionType', id, index, text })
+    const { detail, documentation } = found ?? {}
+    const text = typeof documentation === 'object' ? documentation?.value : documentation
+    this.send({ type: 'suggestionDetails', id, index, details: { ...(detail && { type: detail }), ...(text && { documentation: text }) } })
   }
 
   dispose() {

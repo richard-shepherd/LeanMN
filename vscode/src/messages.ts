@@ -1,5 +1,5 @@
 /** What our extension and its editor page send each other. Texts have `\n` line endings. */
-import type { Diagnostic, GutterLook, GutterMark, LineNumbersLook, PageCommand, Progress } from '../../src/editor/host.ts'
+import type { Diagnostic, GutterLook, GutterMark, LineNumbersLook, PageCommand, Progress, SuggestionDetails } from '../../src/editor/host.ts'
 import type { LinePosition } from './positions.ts'
 
 /** From the page. */
@@ -31,8 +31,10 @@ export type FromPage =
   | { type: 'definition'; id: number; position: LinePosition }
   /** Asks for Lean's suggestions at `position`, answered with a `suggestions` of the same `id`. */
   | { type: 'suggest'; id: number; position: LinePosition }
-  /** Asks for the type of a suggestion, by its index in the `suggestions` with this `id`, answered with a `suggestionType`. */
-  | { type: 'suggestionType'; id: number; index: number }
+  /** Asks for the details of a suggestion, by its index in the `suggestions` with this `id`, answered with a `suggestionDetails`. */
+  | { type: 'suggestionDetails'; id: number; index: number }
+  /** The panel of suggestions' details was shown or hidden, which is remembered, and passed on to the other pages. */
+  | { type: 'suggestionDetailsToggled'; isShown: boolean }
   /** Go Back or Go Forward in VS Code's history, as the page has none of its own left. */
   | { type: 'navigate'; direction: 'back' | 'forward' }
   /** The window has been scrolled: `top` is the line (from 0) at its top. */
@@ -69,8 +71,10 @@ export type ToPage =
   | { type: 'definition'; id: number; range: { start: LinePosition; end: LinePosition } | null }
   /** Lean's suggestions for the `suggest` with this `id`: their names, and their kinds, as LSP's. */
   | { type: 'suggestions'; id: number; names: string[]; kinds: number[]; isIncomplete: boolean }
-  /** The type of the suggestion at `index` in the `suggestions` with this `id`, if it has one. */
-  | { type: 'suggestionType'; id: number; index: number; text: string | null }
+  /** The type and documentation of the suggestion at `index` in the `suggestions` with this `id`. */
+  | { type: 'suggestionDetails'; id: number; index: number; details: SuggestionDetails }
+  /** Whether the panel of suggestions' details is shown. */
+  | { type: 'suggestionDetailsShown'; isShown: boolean }
   /** Take the focus, keeping the cursor where it is. */
   | { type: 'focus' }
   /**

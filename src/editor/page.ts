@@ -3,7 +3,7 @@ import { isolateHistory } from '@codemirror/commands'
 import { Annotation, Compartment, EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
-import { autocomplete, suggest } from './autocomplete.ts'
+import { autocomplete, showSuggestionDetails, suggest } from './autocomplete.ts'
 import { highlighting } from './highlighting.ts'
 import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Selection } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
@@ -51,6 +51,7 @@ export function startPage(host: EditorHost) {
   /** The files that aren't being shown, as they were left. */
   const states = new Map<PageFile, EditorState>()
   let lineNumbersShown: LineNumbersShown = 'on'
+  const detailsToggled = (isShown: boolean) => host.suggestionDetailsToggled?.(isShown)
 
   const stateOf = (file: PageFile): EditorState =>
     file === shown ? view.state : (states.get(file) ?? createState(file))
@@ -63,7 +64,7 @@ export function startPage(host: EditorHost) {
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
         host.goToDefinition ? goToDefinition((pos) => host.goToDefinition!(file, pos), host.navigate?.bind(host)) : [],
-        host.suggest ? autocomplete((pos) => host.suggest!(file, pos)) : [],
+        host.suggest ? autocomplete((pos) => host.suggest!(file, pos), detailsToggled) : [],
         lineNumbersSlot.of(lineNumbers(lineNumbersShown)),
         // The browser's own highlighting of selected text leaves out the math.
         drawSelection(),
@@ -131,6 +132,8 @@ export function startPage(host: EditorHost) {
 
     setGutterLook,
 
+    setSuggestionDetails: showSuggestionDetails,
+
     setLineNumbers(look) {
       setLineNumbersStyle(look)
       if (look.show === lineNumbersShown) return
@@ -160,7 +163,7 @@ export function startPage(host: EditorHost) {
       if (command === 'find') openFind(view)
       else if (command === 'replace') openReplace(view)
       else if (command === 'suggest') {
-        if (view.hasFocus) suggest(view)
+        if (view.hasFocus) suggest(view, detailsToggled)
       } else if (command === 'editAsMath' || command === 'editAsLean') runMathCommand(view, command)
       // Only for the text or math being typed, not elsewhere in the page, such as in Find.
       else if (isLineCommand(command) && (view.hasFocus || view.state.field(mathState).editing)) runLineCommand(view, command)

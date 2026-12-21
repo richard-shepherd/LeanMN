@@ -1,5 +1,5 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
-import type { EditorHost, HoverInfo, Page, PageFile, Suggestions } from '../../src/editor/host.ts'
+import type { EditorHost, HoverInfo, Page, PageFile, SuggestionDetails, Suggestions } from '../../src/editor/host.ts'
 import { isCommandKey } from '../../src/editor/math.ts'
 import { lineCommandOf } from '../../src/editor/lineCommands.ts'
 import { isToggleInfoview } from '../src/keys.ts'
@@ -112,9 +112,9 @@ export function vscodeHost(): EditorHost {
   const definitions = new Map<number, (name: { from: number; to: number } | null) => void>()
   let nextDefinition = 0
 
-  /** Requests for suggestions waiting for the extension's answer, by id, and for their types, by id and index. */
+  /** Requests for suggestions waiting for the extension's answer, by id, and for their details, by id and index. */
   const suggesting = new Map<number, (suggestions: Suggestions | null) => void>()
-  const suggestionTypes = new Map<string, (type: string | null) => void>()
+  const suggestionDetails = new Map<string, (details: SuggestionDetails) => void>()
   let nextSuggest = 0
 
   function receive(message: ToPage) {
@@ -159,19 +159,20 @@ export function vscodeHost(): EditorHost {
       return resolve({ from: offsetOf(message.range.start), to: offsetOf(message.range.end) })
     } else if (message.type === 'suggestions') {
       const { id, names, kinds, isIncomplete } = message
-      const typeOf = (index: number) => {
-        post({ type: 'suggestionType', id, index })
-        return new Promise<string | null>((resolve) => suggestionTypes.set(`${id}:${index}`, resolve))
+      const detailsOf = (index: number) => {
+        post({ type: 'suggestionDetails', id, index })
+        return new Promise<SuggestionDetails>((resolve) => suggestionDetails.set(`${id}:${index}`, resolve))
       }
-      suggesting.get(id)?.({ names, kinds, isIncomplete, typeOf })
+      suggesting.get(id)?.({ names, kinds, isIncomplete, detailsOf })
       suggesting.delete(id)
       return
-    } else if (message.type === 'suggestionType') {
+    } else if (message.type === 'suggestionDetails') {
       const key = `${message.id}:${message.index}`
-      suggestionTypes.get(key)?.(message.text)
-      suggestionTypes.delete(key)
+      suggestionDetails.get(key)?.(message.details)
+      suggestionDetails.delete(key)
       return
-    } else if (message.type === 'focus') return page.focus()
+    } else if (message.type === 'suggestionDetailsShown') return page.setSuggestionDetails(message.isShown)
+    else if (message.type === 'focus') return page.focus()
     else if (message.type === 'select') {
       if (!opened) return
       const offsetOf = offsetsIn(page.textOf(opened.file))
@@ -227,6 +228,7 @@ export function vscodeHost(): EditorHost {
         if (isBlank) sync.sendAsTyped(false)
       }
     },
+    suggestionDetailsToggled: (isShown) => post({ type: 'suggestionDetailsToggled', isShown }),
     navigate: (direction) => post({ type: 'navigate', direction }),
     scrolled(file, top) {
       if (file === opened?.file) post({ type: 'scrolled', top })

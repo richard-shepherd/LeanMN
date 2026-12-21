@@ -226,6 +226,8 @@ test("Lean's suggestions for lemmas and tactics, with their types", async () => 
     await waitFor('the lemma', names, (all) => all[0] === 'add_comm', 30_000)
     const type1 = await waitFor('its type', () => frame.locator('.suggestion-type').first().innerText(), (t) => t.trim() !== '', 10_000)
     assert.match(type1, /n \+ m = m \+ n/)
+    // CodeMirror doesn't take Enter as choosing one until the list has been there for a moment.
+    await new Promise((resolve) => setTimeout(resolve, 200))
     await workbench.keyboard.press('Enter')
     await waitFor('the lemma put in', lines, (all) => all[2] === '  exact Nat.add_comm', 10_000)
     // Tactics, on a blank line.
@@ -240,6 +242,12 @@ test("Lean's suggestions for lemmas and tactics, with their types", async () => 
     await workbench.keyboard.press('Enter')
     await type('omeg')
     await waitFor('omega', names, (all) => all[0] === 'omega', 10_000)
+    // Its documentation, in the panel that Ctrl+Space shows, and then hides again, as it's remembered.
+    const details = frame.locator('.cm-completionInfo')
+    await workbench.keyboard.press('Control+Space')
+    await waitFor('the documentation', () => details.isVisible(), (isShown) => isShown, 10_000)
+    assert.match(await details.innerText(), /omega/)
+    await workbench.keyboard.press('Control+Space')
     await workbench.keyboard.press('Escape')
   } finally {
     await browser.close()

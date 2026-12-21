@@ -2,12 +2,15 @@
  * Lean's suggestions for the name being typed in the text, as in VS Code: as you type, after a short pause, or
  * when asked for (Ctrl+Space). They're asked of Lean through the host at the start of a word, and the list is then
  * narrowed here as more is typed. Not in math fields, which have their own list (`symbolList.ts`).
+ *
+ * Ctrl+Space with the list open shows or hides a panel beside it, with the chosen one's whole type and documentation.
  */
 import {
   acceptCompletion,
   autocompletion,
   closeCompletion,
   completionStatus,
+  currentCompletions,
   moveCompletionSelection,
   selectedCompletion,
   startCompletion,
@@ -16,11 +19,12 @@ import {
   type CompletionResult,
 } from '@codemirror/autocomplete'
 import { Prec, StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
-import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
+import { EditorView, keymap, showTooltip, type Rect, type Tooltip } from '@codemirror/view'
 import '@vscode/codicons/dist/codicon.css'
 import { matchNames, typedPartStart } from '../core/completions.ts'
 import { highlighting } from './highlighting.ts'
-import type { Suggestions } from './host.ts'
+import { hoverHtml } from './hoverHtml.ts'
+import type { SuggestionDetails, Suggestions } from './host.ts'
 import { hostBindsKeys, isInDrawnMath, mathState, toTextWithField } from './math.ts'
 
 /** Lean's suggestions at a position in the text to save, or `null` if it has none. */
@@ -33,11 +37,18 @@ const LOADING_DELAY_MS = 200
 const MAX_LISTED = 100
 /** As in `style.css`. */
 const LIST_WIDTH_REM = 36
+/** The details go under the list if there's less room than this on both sides of it. */
+const MIN_DETAILS_WIDTH_REM = 16
+const MAX_DETAILS_WIDTH_REM = 32
+const MAX_DETAILS_HEIGHT_REM = 22
+/** On the page's root element while the details are shown. */
+const SHOWS_DETAILS = 'shows-suggestion-details'
 
 /** A row of the list, with what it needs to be drawn. */
 interface Row extends Completion {
   ranges: number[]
-  getType(): Promise<string | null>
+  /** Its details, at once if they've been worked out already. */
+  getDetails(): SuggestionDetails | Promise<SuggestionDetails>
 }
 
 /** VS Code's icons for LSP's kinds of suggestion, as Lean uses them: 23, an event, is a theorem. */
@@ -97,7 +108,7 @@ const source = (ask: AskSuggestions) => async (context: CompletionContext): Prom
   clearTimeout(loading)
   if (!suggestions || suggestions.names.length === 0) return null
   const { names, kinds, isIncomplete } = suggestions
-  const types = new Map<number, Promise<string | null>>()
+  const details = new Map<number, SuggestionDetails | Promise<SuggestionDetails>>()
   const asked = state.sliceDoc(from, pos)
 
   /** The list for `typed`, from those in `among` (indices of names) if it's only been narrowed. */
@@ -108,11 +119,15 @@ const source = (ask: AskSuggestions) => async (context: CompletionContext): Prom
     const isDone = matches.length === 1 && names[indices[0]!] === typed
     const options = (isDone ? [] : matches.slice(0, MAX_LISTED)).map(({ ranges }, i): Row => {
       const index = indices[i]!
-      const getType = () => {
-        if (!types.has(index)) types.set(index, suggestions.typeOf(index).catch(() => null))
-        return types.get(index)!
+      const getDetails = () => {
+        if (!details.has(index)) {
+          const asking = suggestions.detailsOf(index).catch(() => ({}))
+          details.set(index, asking)
+          void asking.then((found) => details.set(index, found))
+        }
+        return details.get(index)!
       }
-      return { label: names[index]!, type: String(kinds[index]), ranges, getType }
+      return { label: names[index]!, type: String(kinds[index]), ranges, getDetails, info: drawDetails }
     })
     return {
       from,
@@ -171,12 +186,73 @@ function drawType(completion: Completion): Node {
   // Something to be in view.
   dom.textContent = '\u00a0'
   waiting.set(dom, () => {
-    void (completion as Row).getType().then((type) => {
+    void Promise.resolve((completion as Row).getDetails()).then(({ type }) => {
       if (type) dom.textContent = type.replace(/\s+/g, ' ')
     })
   })
   inView.observe(dom)
   return dom
+}
+
+/**
+ * The panel's contents. It's drawn even while the panel is hidden, as CodeMirror only asks for it when the choice
+ * changes, and is empty until Lean has answered, which leaves the panel hidden (`style.css`).
+ */
+function drawDetails(completion: Completion): Node {
+  const dom = document.createElement('div')
+  dom.className = 'suggestion-details'
+  // Clicking or scrolling it leaves the keyboard in the text, or the list would close.
+  dom.addEventListener('mousedown', (event) => event.preventDefault())
+  const fill = ({ type, documentation }: SuggestionDetails) => {
+    const parts = [type && `\`\`\`lean\n${type}\n\`\`\``, documentation].filter((part) => part?.trim())
+    dom.innerHTML = hoverHtml(parts as string[])
+  }
+  const details = (completion as Row).getDetails()
+  if (details instanceof Promise) void details.then(fill)
+  else fill(details)
+  return dom
+}
+
+/**
+ * Puts the details to the right of the list, or the left if there's only room there. If there's little on either
+ * side, they go under the list, or over it if it's above the line being typed, and so never over that line.
+ */
+function placeDetails(view: EditorView, list: Rect, _option: Rect, _details: Rect, space: Rect) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const isAbove = view.dom.querySelector('.cm-tooltip-autocomplete.cm-tooltip-above') !== null
+  const right = space.right - list.right
+  const left = list.left - space.left
+  const isBeside = Math.max(right, left) >= MIN_DETAILS_WIDTH_REM * rem
+  let side: 'top' | 'bottom' = isAbove ? 'bottom' : 'top'
+  let offset = -1
+  let width = space.right - list.left
+  let height = isAbove ? list.bottom - space.top : space.bottom - list.top
+  let place = 'under'
+  if (isBeside) {
+    const isRight = right >= MIN_DETAILS_WIDTH_REM * rem
+    width = isRight ? right : left
+    place = isRight ? 'right' : 'left'
+  } else {
+    const beyond = isAbove ? list.top - space.top : space.bottom - list.bottom
+    const pastLine = list.bottom - list.top + view.defaultLineHeight + 4
+    const across = isAbove ? space.bottom - list.top - pastLine : list.bottom - pastLine - space.top
+    const isBeyond = beyond >= 8 * rem || beyond >= across
+    height = isBeyond ? beyond : across
+    offset = isBeyond ? list.bottom - list.top - 1 : pastLine
+    // Past the line being typed is the other way from the list.
+    if (!isBeyond) side = isAbove ? 'top' : 'bottom'
+  }
+  const maxWidth = Math.min(MAX_DETAILS_WIDTH_REM * rem, width - 4)
+  const maxHeight = Math.min(MAX_DETAILS_HEIGHT_REM * rem, height - 4)
+  return {
+    style: `${side}: ${offset}px; max-width: ${maxWidth}px; max-height: ${maxHeight}px`,
+    class: `cm-completionInfo-${place}`,
+  }
+}
+
+/** Shows or hides the panel of details, for all lists of suggestions from now on. */
+export function showSuggestionDetails(isShown: boolean) {
+  document.documentElement.classList.toggle(SHOWS_DETAILS, isShown)
 }
 
 /** Enter or Tab. If it's all been typed already, the key does what it normally does, such as a new line after `rfl`. */
@@ -204,12 +280,21 @@ const KEYS: Record<string, (view: EditorView) => boolean> = {
   Escape: closeCompletion,
 }
 
-/** Asks for suggestions at the cursor, as by Ctrl+Space. */
-export function suggest(view: EditorView): boolean {
+/** Told when the panel of details is shown or hidden. */
+export type DetailsToggled = (isShown: boolean) => void
+
+/** Ctrl+Space: asks for suggestions at the cursor or, if they're listed already, shows or hides their details. */
+export function suggest(view: EditorView, toggled: DetailsToggled): boolean {
+  if (currentCompletions(view.state).length > 0) {
+    const isShown = !document.documentElement.classList.contains(SHOWS_DETAILS)
+    showSuggestionDetails(isShown)
+    toggled(isShown)
+    return true
+  }
   return view.state.field(mathState).editing === null && startCompletion(view)
 }
 
-export const autocomplete = (ask: AskSuggestions): Extension => [
+export const autocomplete = (ask: AskSuggestions, toggled: DetailsToggled): Extension => [
   autocompletion({
     override: [source(ask)],
     activateOnTypingDelay: TYPING_PAUSE_MS,
@@ -217,6 +302,7 @@ export const autocomplete = (ask: AskSuggestions): Extension => [
     icons: false,
     maxRenderedOptions: MAX_LISTED,
     tooltipClass: () => 'suggestions',
+    positionInfo: placeDetails,
     addToOptions: [
       { render: drawIcon, position: 20 },
       { render: drawType, position: 80 },
@@ -235,5 +321,5 @@ export const autocomplete = (ask: AskSuggestions): Extension => [
     }),
   ),
   // A host that binds the key runs `suggest` itself.
-  keymap.of([{ key: 'Ctrl-Space', run: (view) => !view.state.facet(hostBindsKeys) && suggest(view) }]),
+  keymap.of([{ key: 'Ctrl-Space', run: (view) => !view.state.facet(hostBindsKeys) && suggest(view, toggled) }]),
 ]

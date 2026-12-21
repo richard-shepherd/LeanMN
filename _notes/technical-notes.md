@@ -272,8 +272,13 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   suggests names, not tactics. On a blank line it always gives tactics.
 - **The document must have what's been typed** when Lean is asked: `DocumentSync.settled`. On a blank line it's also sent the
   line's spaces for that moment (`sendAsTyped`), as Lean goes by the indentation.
+- **Enter in the list's first 75 ms** is a new line, not a choice (CodeMirror's `interactionDelay`), so tests pause before it.
 - **Testing a wait:** Playwright can take half a second to notice something, so the test page holds the suggestions back until
   told (`holdSuggestions`), rather than using delays.
+- **The details panel** (`drawDetails`, `placeDetails`) is CodeMirror's `info`, always drawn but hidden by CSS until it's wanted:
+  CodeMirror only asks for it when the choice changes, and drops one that arrives late, so it's given an element at once, filled
+  once Lean answers. Whether it's shown is a class on the root element, kept in the extension's `globalState`, and sent to
+  every page. Lean gives documentation for tactics with the list, and for the rest when resolved.
 - **Keys** are handled as events, ahead of the math's, which are events too and so come before any keymap.
 
 ## Status bar position and Go to Line

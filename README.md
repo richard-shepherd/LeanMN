@@ -6,7 +6,7 @@ on paper, and typed in the way Wolfram Alpha accepts it, while the file stays or
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
 it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, with the goals in MN too, and its hover info and its ✓✓ marks and icons
 in the gutter work as in VS Code, as do Go to Definition and Find and Replace. The plan is in `_notes/extension-plan.md`. Next are more editor features from VS Code
-(documentation for suggestions, quick fixes), then settings, polish and packaging (E4).
+(quick fixes and others), then settings, polish and packaging (E4).
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -14,7 +14,8 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
-  a blank line. A box says they're loading while Lean looks them up.
+  a blank line. A box says they're loading while Lean looks them up. With the list open, Ctrl+Space shows a panel beside it with
+  the chosen one's whole type and its documentation, or hides it, and that's remembered.
 - Typing `\` and a letter in a math field lists the symbols that start that way, only those with a Lean version. ↑ and ↓ choose one, and
   Enter, Tab or a click takes it. Space finishes the name as typed.
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. `:` or `)` ends it and carries on in the text.
