@@ -548,3 +548,82 @@ body {
 .find-note[hidden] {
   display: none;
 }
+
+/*
+ * The list of symbols while a \command is typed in a math field. It's MathLive's (a dark box with large symbols),
+ * made to look like VS Code's suggestions. `body` is there to win over MathLive's own rules, added after ours.
+ */
+body #mathlive-suggestion-popover {
+  padding: 2px 0;
+  font-size: 0.9rem;
+  color: var(--vscode-editorSuggestWidget-foreground, light-dark(#1f2937, #e5e7eb));
+  background: var(--vscode-editorSuggestWidget-background, light-dark(#f8f8f8, #202020));
+  border: 1px solid var(--vscode-editorSuggestWidget-border, light-dark(#c8c8c8, #454545));
+  border-radius: 3px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgb(0 0 0 / 0.16));
+}
+
+/* No arrow to the cursor, so the box can be nearer to it. */
+body #mathlive-suggestion-popover::after {
+  display: none;
+}
+
+body #mathlive-suggestion-popover.is-animated {
+  transition: none;
+  animation: none;
+}
+
+body #mathlive-suggestion-popover.bottom-tip {
+  margin-top: 8px;
+}
+
+body #mathlive-suggestion-popover.top-tip {
+  margin-top: -8px;
+}
+
+body #mathlive-suggestion-popover ul {
+  /* Ten or so, then it scrolls. */
+  max-height: 15rem;
+}
+
+body #mathlive-suggestion-popover li {
+  box-sizing: border-box;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  min-height: 1.5rem;
+  margin: 0;
+  padding: 0 0.75rem 0 0.25rem;
+  column-gap: 0.4rem;
+  border-radius: 0;
+}
+
+body #mathlive-suggestion-popover li:hover {
+  background: var(--vscode-list-hoverBackground, light-dark(#f0f0f0, #2a2d2e));
+}
+
+body #mathlive-suggestion-popover li.ML__popover__current {
+  color: var(--vscode-editorSuggestWidget-selectedForeground, inherit);
+  background: var(--vscode-editorSuggestWidget-selectedBackground, light-dark(#dbe7f7, #04395e));
+}
+
+/* The symbol comes first, where VS Code has an icon, and is the size it will be in the math. */
+body #mathlive-suggestion-popover .ML__popover__command {
+  order: -1;
+  min-width: 1.75rem;
+  font-size: var(--math-size);
+  text-align: center;
+}
+
+body #mathlive-suggestion-popover .ML__popover__latex {
+  font-family: 'Cascadia Code', Consolas, monospace;
+}
+
+body #mathlive-suggestion-popover .ML__popover__keybinding {
+  display: none;
+}
+
+/* Below the line, the list is where the math's Lean preview is, which waits until the command is finished. */
+body:has(#mathlive-suggestion-popover.is-visible.top-tip) #editor .cm-tooltip:has(.lean-source) {
+  visibility: hidden;
+}

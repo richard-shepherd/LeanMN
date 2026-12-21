@@ -10,7 +10,11 @@ rather than adding to it. This is the only file read every session, so keep it s
 ## Where we are
 - **Last session: 34 (2026-12-21).** Goals and hypotheses in MN in the infoview, with a switch back to Lean's own. He
   tried it, finds it much clearer, and had it made the default. No key for the switch: the button is fine (user).
+- **Session 35 (2026-12-21), in progress:** he found the list of symbols for a `\command` in a math field intrusive, and
+  wants it sorted out before autocompletion, which should look the same. Restyled like VS Code's suggestions.
 - **Awaiting from him:**
+  - How the restyled list looks in VS Code, and his OK for the next step: listing only symbols that have a Lean version
+    (it's MathLive's LaTeX list, so `\l` offers `\lb`, `\lg`, `\ll` first, and choosing those can't be saved).
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
   - Whether the ✓✓ marks in the wrong place came back (parked).
@@ -55,7 +59,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 658 unit tests and browser tests on a minimal test page (`npm test`), 33 in a real VS Code
+- **Tests:** 659 unit tests and browser tests on a minimal test page (`npm test`), 33 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 10 with real Lean (`npm run test:lean`).
 
 ## Decisions
@@ -161,6 +165,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   controls were removed; these become settings in E4.
 - Colours follow the user's VS Code (Quiet Light, comments `#397621`), hard-coded as `--lean-*` in `src/ui/colours.css`.
   Tactic and keyword colours come from word lists in `src/core/highlight.ts`.
+- **Lists of suggestions look like VS Code's** (`#mathlive-suggestion-popover` in `style.css`, with VS Code's
+  `editorSuggestWidget` colours): small rows, the symbol first at the math's size, no arrow or animation. Autocompletion
+  should match.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together

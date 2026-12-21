@@ -859,3 +859,23 @@ test("the infoview's goals are drawn in MN, kept up to date, and put back as Lea
   await vi.waitFor(async () => expect(await drawn()).toEqual(['n / 2 = 1']))
   expect(await page.evaluate(() => infoviewErrors)).toEqual([])
 })
+
+test("the list of symbols for a \\command is in the math's size, and not covered by the Lean preview", { timeout: 30_000 }, async () => {
+  await open(START)
+  await openMath(1)
+  await press('End')
+  await type('+1')
+  const preview = page.locator('.cm-tooltip:has(.lean-source)')
+  await preview.waitFor()
+  await type('\\or')
+  const list = page.locator('#mathlive-suggestion-popover.is-visible')
+  await list.waitFor()
+  const size = (selector: string) => page.locator(selector).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+  expect(await size('#mathlive-suggestion-popover .ML__popover__command')).toBeCloseTo(await size('math-field'), 0)
+  // The list is below the line here, where there's more room.
+  expect(await list.getAttribute('class')).toContain('top-tip')
+  expect(await preview.isVisible()).toBe(false)
+  await press('Enter')
+  await list.waitFor({ state: 'detached' })
+  await preview.waitFor()
+})
