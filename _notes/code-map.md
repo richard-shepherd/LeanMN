@@ -6,7 +6,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 
 ## How math gets drawn and typed
 - **Drawing:** `scanner.ts` finds the ranges → `parser.ts` makes a tree → `toLatex.ts` → `pieces.ts` (one piece per
-  line) → `math.ts` draws them.
+  line) → `math.ts` draws them. In the infoview: `goalMath.ts` → `drawGoals.ts`.
 - **Typing:** `slot.ts` decides whether a key opens math → `math.ts` opens a MathLive field, with keys in `typing.ts` →
   `convertEdit.ts` → `fromLatex.ts` gives the Lean, with names from `scope.ts`.
 - **Asking Lean for something** (hover is the simplest example to copy; search for `hover`): `EditorHost` in
@@ -51,5 +51,5 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `checkAll` (`npm run check`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`)
 
 ## Tests
-- `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`)
+- `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

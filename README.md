@@ -4,7 +4,7 @@ Write Lean 4 / Mathlib proofs in **mathematical notation** (MN): the math is dra
 on paper, and typed in the way Wolfram Alpha accepts it, while the file stays ordinary Lean.
 
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
-it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, and its hover info and its ✓✓ marks and icons
+it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, with the goals in MN too, and its hover info and its ✓✓ marks and icons
 in the gutter work as in VS Code, as do Go to Definition and Find and Replace. The plan is in `_notes/extension-plan.md`. Next are more editor features from VS Code
 (autocompletion, quick fixes), then settings, polish and packaging (E4).
 
@@ -78,7 +78,7 @@ the line where unsolved goals are. They follow the Lean extension's settings (`l
 
 The **LeanMN Infoview** opens beside the editor, the first time a LeanMN tab is active (unless the Lean extension's
 `lean4.infoview.autoOpen` setting is off). It's Lean's own infoview, the Lean extension's copy, following the cursor in
-LeanMN: goals, messages, and hovering over terms. In an open math field, its cursor is at the end of the math. **LeanMN:
+LeanMN: goals and messages. In an open math field, its cursor is at the end of the math. **LeanMN:
 Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopens it. Its settings are the Lean
 extension's (`lean4.infoview.*`), shared with the standard infoview, which stays for text editors.
 
@@ -103,7 +103,7 @@ go through VS Code's own handling as they would for a person.
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
 - `src/editor/`: the editor. `page.ts` is the editor itself, and `host.ts` its link to whatever hosts it: VS Code, or the
   browser tests' page (`test/page/`), which keeps the document in memory
-- `src/ui/`: the stylesheet, and drawing math
+- `src/ui/`: the stylesheets, and drawing math
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`) and its tests (`test/`)
 - `scripts/`: the combined check (`npm run check`), and surveys of the math in Lean files
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan

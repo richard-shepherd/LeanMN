@@ -6,11 +6,11 @@ plan is in git (before session 33).
 
 ## Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn and typed as MN.
-Lean's errors are shown in place, and the standard infoview, hosted by us, follows our cursor. The normal text editor
+Lean's errors are shown in place, and the standard infoview, hosted by us, follows our cursor, with its goals in MN. The normal text editor
 stays available, and VS Code, the Lean extension and Claude in VS Code keep working as usual.
 
 **Not for now:** publishing on the Marketplace (a local `.vsix` is enough), replacing the Lean extension, Claude seeing the
-selection in our editor, goals drawn in MN.
+selection in our editor.
 
 ## Architecture
 ```
@@ -54,10 +54,15 @@ Go to Line, Find and Replace, and the line commands.
    Alt+click) are a small CodeMirror add-on; he has Ctrl+D as Copy Line Down, so ask which key he wants. With only
    CodeMirror's fixed keys so far: select line, bracket matching and others.
 
+## If he asks: more of the infoview in MN
+Goals still shown as Lean's text (`Even n`, `↑n`; see `parked.md`, (f)), messages, and highlighting only the part a tactic
+changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's, so a lot more work).
+
 ## Then
 **E4: settings, polish, packaging.** Summarise it and get his OK first.
-- **Settings** for how the math looks (now fixed in `style.css`: `--math-size`, `--math-thickness`), colours (or the
-  theme's), math in comments, and the live preview. Follow the line numbers' pattern (`vscode/src/lineNumbers.ts`).
+- **Settings** for how the math looks (now fixed in `colours.css`: `--math-size`, `--math-thickness`; the
+  infoview's size is in `infoview.css`), colours (or the theme's), math in comments, the live preview, and dimming
+  tactic text (off by default). Follow the line numbers' pattern (`vscode/src/lineNumbers.ts`).
 - **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). The
   other commands' keys are already remappable.
 - **A `.vsix`** for his normal VS Code, not only the development window. Check the key bindings again with it.

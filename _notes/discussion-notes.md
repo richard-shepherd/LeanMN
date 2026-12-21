@@ -159,13 +159,13 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The temporary
   controls were removed; these become settings in E4.
-- Colours follow the user's VS Code (Quiet Light, comments `#397621`), hard-coded as `--lean-*` in `src/ui/style.css`.
+- Colours follow the user's VS Code (Quiet Light, comments `#397621`), hard-coded as `--lean-*` in `src/ui/colours.css`.
   Tactic and keyword colours come from word lists in `src/core/highlight.ts`.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
-- The standing rules are in `CLAUDE.md`, including the check to make before saying the notes are up to date. The user wants frank views on design, especially against common guidelines,
-  and likes quick experiments.
+- The standing rules are in `CLAUDE.md`, including the check of the notes. The user wants frank views on design, especially against common
+  guidelines, and likes quick experiments.
 - Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
 - The user tries the extension with `_run-vs.cmd`, never F5.
 
@@ -191,5 +191,4 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 
 ## Ideas for later
 - Help with `rw`: show the hidden grouping on demand, or highlight what `rw [h]` will match.
-- Settings: how the math looks, configurable colours (or from the VS Code theme), the live preview, dimming tactic text
-  (off by default). In VS Code, an extension declares them in `contributes.configuration` and is told when they change.
+- Settings: see E4 in `extension-plan.md`.

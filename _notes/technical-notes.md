@@ -160,11 +160,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   infoview's group, without the focus, so it's behind the infoview's tab, and closes it once there's a
   client for the file (up to 30 s). Start Lean does the same by hand. Once the Lean extension has
   started, it starts Lean for each Lean file opened, so nothing else is needed.
-- **Tests:** `npm run test:vscode` (no Lean) has 20: the infoview opening and saying it needs the
+- **Tests:** `npm run test:vscode` (no Lean) covers the infoview opening and saying it needs the
   Lean extension, the cursor passed on (in text and in a math field), the cursor moved by the
-  infoview, and toggling (also by the key). **`npm run test:lean`** (new, slower, about 40 s) uses real Lean: a copy of
+  infoview, and toggling (also by the key). **`npm run test:lean`** (slower, about 40 s) uses real Lean: a copy of
   the user's Lean extension and a small project of its own (no Mathlib) in a temporary folder, with a
-  toolchain elan already has. 6 tests: Lean starts by itself with only our editor open, the brief
+  toolchain elan already has. Among its tests: Lean starts by itself with only our editor open, the brief
   text editor goes, goals follow the cursor, errors show, toggling, and the key toggling ours.
 
 ## Goals in MN (the infoview)
@@ -174,6 +174,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   hypothesis's names, a `span.font-code` child for each type and value, and messages being in a `pre`. If an update
   changes these, goals stay as Lean's text, and `npm run test:lean` fails.
 - **The style sheets** are bundled by esbuild into `dist/infoview/infoview.css`, with the math fonts beside it.
+- **Tests:** `goalMath.test.ts`; a browser test on made-up infoview markup (`test/page/infoview.html`); and one in
+  `test:lean`, whose other tests run with MN off, as they read the goals as text.
+- **Running tests together:** not `test:vscode` with `test:lean` (both need the focus, and both rebuild `vscode/dist`; to
+  build once, run `vscode/test/run.ts` then `runLean.ts` with Node). A script of one's own using Vite timed out next to
+  the browser tests, and worked with its own `cacheDir`.
 
 ## Lean's hover info
 - **After E3: Lean's hover info** (session 16, the user's request, agreed). Resting the mouse on text
