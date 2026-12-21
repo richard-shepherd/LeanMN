@@ -12,6 +12,8 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function.
 - Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
+- Typing `\` and a letter in a math field lists the symbols that start that way, only those with a Lean version. ↑ and ↓ choose one, and
+  Enter, Tab or a click takes it. Space finishes the name as typed.
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. `:` or `)` ends it and carries on in the text.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.

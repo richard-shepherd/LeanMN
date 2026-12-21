@@ -904,13 +904,18 @@ test('the symbols listed for a \\command have a Lean version, are the size of th
   await fileIs(START.replace('x = 1 :=', 'x = 1 < 2 :='))
 })
 
-test('a symbol in the list can be clicked, a space takes the one chosen, and the list goes when the field does', { timeout: 30_000 }, async () => {
+test('a symbol in the list can be clicked, a space only finishes what is typed, and the list goes when the field does', { timeout: 30_000 }, async () => {
   await open(START)
   await openMath(1)
   await press('End')
   await type('\\an')
   await page.locator('.symbol-name', { hasText: '\\and' }).click()
-  await type('x\\g 2\\')
+  await type('x\\g ')
+  const latex = () => page.locator('math-field').evaluate((e) => (e as HTMLInputElement).value)
+  expect(await latex()).toMatch(/\\g$/)
+  await type('\\ln ')
+  expect(await latex()).toMatch(/\\ln$/)
+  await type('2\\')
   await type('o')
   await page.locator('.symbol-list').waitFor()
   await page.locator('.cm-line').first().click()

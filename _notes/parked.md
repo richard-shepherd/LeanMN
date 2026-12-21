@@ -24,8 +24,8 @@ Rerun `npm run survey` after each batch. Also check how MathLive gives `\sin`/`\
 (not tried in the editor yet).
 
 ## Smaller things offered, not done
-- MathLive's `\command` popup could list Lean's abbreviations (as in the text) rather than LaTeX names. Not wanted: Space
-  taking the option (`\or` is a prefix of `\oplus`).
+- The list of symbols for a `\command` in math (`symbolList.ts`) has LaTeX names and a few of Lean's (`\and`, `\or`, `\a`): it
+  could have all of Lean's abbreviations, as in the text. Not wanted: Space taking the option chosen.
 - Typing a search as drawn math in a math field.
 - Multi-line input: Shift+Enter to split a line (playground plan, M3 step 4).
 - Adding the checks in `typing-checks.md` to the browser test (M3 step 6).

@@ -69,7 +69,8 @@ export function handleSymbolKey(field: MathfieldElement, event: KeyboardEvent): 
   const { length } = list.symbols
   if (event.key === 'ArrowDown') choose(list, (list.chosen + 1) % length)
   else if (event.key === 'ArrowUp') choose(list, (list.chosen + length - 1) % length)
-  else if (['Enter', 'Tab', ' '].includes(event.key)) accept(field, list.symbols[list.chosen]!)
+  // Not space, which finishes the command as typed (MathLive does that): `\ln` and a space mustn't give `\lnot`.
+  else if (event.key === 'Enter' || event.key === 'Tab') accept(field, list.symbols[list.chosen]!)
   else return false
   return true
 }

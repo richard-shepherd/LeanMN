@@ -77,7 +77,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   LaTeX and can't be filtered. The command is still in MathLive's model: choosing types the rest of its name, then runs
   `complete`. The symbols come from `fromLatex.ts`'s tables (`SYMBOLS`), so a new one is listed by itself. MathLive has no
   `\naturals`, `\integers`, `\rationals` or `\complexes`, so those aren't listed. With no list, Tab finishes the command in
-  `handleTyping`, as MathLive's own left it unfinished.
+  `handleTyping`, as MathLive's own left it unfinished. Space always finishes it as typed.
+- **MathLive's `input` event comes before it draws**, in the next frame. So the cursor's place on the page is one letter
+  behind until then (`updateList` in `symbolList.ts` waits).
 
 ## Edits, saving and undo (E1)
 - Edits: `vscode/webview/documentSync.ts`. One edit on its way at a time, as a replacement in the

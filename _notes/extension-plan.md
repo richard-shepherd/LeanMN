@@ -34,14 +34,15 @@ Go to Line, Find and Replace, and the line commands.
 1. **Autocompletion** of lemma and tactic names: Ctrl+Space and as you type, in the text (maybe in math
    fields later). `@codemirror/autocomplete`, fed by `vscode.executeCompletionItemProvider`. Probably the
    biggest gap for someone learning Mathlib's names. Medium.
-   **Summarised to him at the end of session 31 (his OK awaited):** in the text only (math fields keep MathLive's
-   popup; Lean names in math later). Lean's suggestions through the extension (`executeCompletionItemProvider` at
+   **Summarised to him in sessions 31 and 35 (his OK awaited):** in the text only (math fields keep their list of
+   symbols, `symbolList.ts`; Lean names in math later). Lean's suggestions through the extension (`executeCompletionItemProvider` at
    the cursor, as VS Code's editor gets them); Lean asked again only after `.` or at a new word, the list narrowed
-   in the page meanwhile; accepting applies the item's edit. Looks like VS Code's: kind icon, name with the typed
-   part bold, type beside it, documentation panel for the highlighted item (resolved as you move). Keys: ↑/↓,
+   in the page meanwhile; accepting applies the item's edit. Looks like VS Code's, and like the list of symbols
+   (`.symbol-list` in `style.css`), in our font: VS Code's kind icon (the orange bolt for a theorem), name with the typed
+   part bold and coloured, down and to the right of the cursor, type beside it, documentation panel for the highlighted item (resolved as you move). Keys: ↑/↓,
    Enter or Tab to accept, Escape; Ctrl+Space as a remappable LeanMN command. **His choice:** (a) the list as you
-   type, after a short pause (recommended), or (b) only on Ctrl+Space and after `.`. Built in steps (list and keys,
-   then the documentation panel). Tests: browser test with stand-in suggestions; VS Code test with a stand-in
+   type, after a short pause (recommended), or (b) only on Ctrl+Space and after `.`. Built in steps: (1) list and keys,
+   (2) the documentation panel, to the right of the list. Tests: browser test with stand-in suggestions; VS Code test with a stand-in
    provider for `.lean` (no Lean extension there); `test:lean` against real Lean.
 2. **Quick fixes: Ctrl+. and a lightbulb.** `vscode.executeCodeActionProvider`, then apply the action's
    edit (or run its command). Lean and Mathlib offer some, including "Try this" suggestions. Small to medium.

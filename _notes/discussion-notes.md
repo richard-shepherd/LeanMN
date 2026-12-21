@@ -8,23 +8,20 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 34 (2026-12-21).** Goals and hypotheses in MN in the infoview, with a switch back to Lean's own. He
-  tried it, finds it much clearer, and had it made the default. No key for the switch: the button is fine (user).
-- **Session 35 (2026-12-21), in progress:** he found the list of symbols for a `\command` in a math field intrusive, and
-  wanted it sorted out before autocompletion, which should look the same. It's now ours, looks like VS Code's
-  suggestions, and lists only symbols with a Lean version (his OK).
+- **Last session: 35 (2026-12-21).** Before autocompletion, he wanted the list of symbols for a `\command` in a math field
+  sorted out, as MathLive's was intrusive. It's now our own (`src/editor/symbolList.ts`), looks like VS Code's suggestions,
+  and lists only symbols with a Lean version.
 - **Awaiting from him:**
-  - Whether the list of symbols is right now: he finds it much better than MathLive's, and VS Code's better still, for
-    its place (down and to the right of the cursor) and icons. The place, row height and highlighting now match.
-    Autocompletion should have VS Code's icons, in our font.
+  - **Autocompletion, step 1:** his OK, and whether the list appears as you type, after a short pause (VS Code's default;
+    recommended, with a setting if it's noisy), or only on Ctrl+Space and after `.`. Asked at the end of session 35.
+    The plan is in `extension-plan.md`.
+  - How the list of symbols looks in VS Code, now that it's placed and highlighted as VS Code's is (tested on the test page
+    only). He found the version before that much better than MathLive's, but VS Code's better still.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
   - Whether the ✓✓ marks in the wrong place came back (parked).
-  - **Autocompletion:** his OK, and when the list appears: (a) as you type, after a short pause (VS Code's default;
-    recommended, with a setting for (b) if it's noisy) or (b) only on Ctrl+Space and after `.`. The summary is in
-    `extension-plan.md`.
-  - **Goals in MN in the infoview:** which goals left as Lean's text he'd want drawn (`Even n`, `↑n`?), and whether
-    highlighting the whole of a changed expression is all right.
+  - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
+    drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
 - **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then **autocompletion**,
   then **quick fixes** (Ctrl+., including "Try this"). One at a time, each summarised and tried before the next. Then the
   small extras as one batch of whichever he picks, with multiple cursors (**he has Ctrl+D as Copy Line Down**, so ask
@@ -43,16 +40,13 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   started by itself, **Lean's hover info**, and **Lean's ✓✓ marks and gutter icons**.
 - **Goals in MN in the infoview** (`vscode/infoview/drawGoals.ts`, `src/core/goalMath.ts`): a **MN / Lean** switch at the
   top, a command, and a setting (`leanMN.infoview.mathNotation`, on by default).
-- **Go to Definition** (F12, Ctrl+click, with the name underlined while Ctrl is held), with Go Back/Forward through its
-  jumps. The name is selected, in the middle of the window if it was out of view. A definition in another file opens in
-  LeanMN, as a preview tab, read-only for library files.
+- **Go to Definition** (F12, Ctrl+click), with Go Back/Forward through its jumps, here or in another LeanMN tab.
 - **The cursor's position in the status bar** (Lean's line and column, or the open math's columns), and **Go to Line**
   (Ctrl+G, or clicking it).
 - **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
-- **Find and Replace** (Ctrl+F, Ctrl+H; `src/editor/find.ts`, with its choices about matches in `findMatches.ts`): our own
-  box over `@codemirror/search`'s query, highlighting and Replace All, with our own stepping, so a match in drawn math
-  selects the whole math. **MN in a search** (`searchAsLean.ts`, and `flexiblePattern`/`searchFor` in `findMatches.ts`):
-  the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
+- **Find and Replace** (Ctrl+F, Ctrl+H; `find.ts`, `findMatches.ts`), in our own box, with **MN in a search**
+  (`searchAsLean.ts`).
+- **A list of symbols** for a `\command` in a math field (`symbolList.ts`), of those with a Lean version.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
 - **Line commands** (`src/editor/lineCommands.ts`): copy, move, delete, indent and outdent lines, line and block
@@ -168,8 +162,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - Colours follow the user's VS Code (Quiet Light, comments `#397621`), hard-coded as `--lean-*` in `src/ui/colours.css`.
   Tactic and keyword colours come from word lists in `src/core/highlight.ts`.
 - **Lists of suggestions look like VS Code's** (`.symbol-list` in `style.css`, with VS Code's `editorSuggestWidget`
-  colours): small rows, the symbol first at the math's size, no arrow or animation. Autocompletion
-  should match.
+  colours), as he prefers VS Code's: down and to the right of the cursor, small rows, typed letters in bold colour, no
+  arrow or animation. In our font, which he likes better. The symbol list has each symbol, at the math's size, where VS
+  Code has an icon; autocompletion should have VS Code's icons.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
