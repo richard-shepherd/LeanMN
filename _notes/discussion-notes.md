@@ -112,8 +112,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for any new notes from the
-  book, and deal with them first. Ask whether the ✓✓ marks (item 5) came back. Then **autocompletion**: its summary
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask how session 32's
+  new places look in use (tested on the test page only, not in a real VS Code), and for any new notes from the book, and
+  deal with them first. Ask whether the ✓✓ marks (item 5) came back (asked in session 32, not answered). Then **autocompletion**: its summary
   was given at the end of session 31 (in `extension-plan.md`, "Before E4", item 3); **his OK and his choice of when
   the list appears are awaited**: (a) as you type, after a short pause (VS Code's default; recommended, with a
   setting for (b) if it's noisy) or (b) only on Ctrl+Space and after `.`. Recap it briefly, get his answer, and build it.
@@ -324,6 +325,10 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - `fromLatex.ts` must match how `toLatex.ts` hides required brackets; a test checks every fixture line.
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
   throwaway `playwright-core` script outside the repo.
+- **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.
+- **Running the tests faster:** the browser tests take most of `npm test` (~40 s). They're independent, so run them in
+  parts at the same time (`npx vitest run test/browser.test.ts -t "<titles>"`, three parts take ~20 s), next to
+  `npx vitest run --exclude test/browser.test.ts` (2 s) and the typecheck. Make sure the parts add up to every test.
 - `npm run test:lean` uses the newest toolchain elan has. Running `lean --version` outside a project once installed
   `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
 - After the folder rename, a VS Code window may remember a tab under an old editor name and load forever: close it and
