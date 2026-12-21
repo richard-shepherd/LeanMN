@@ -21,8 +21,9 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: judge `code-review.md`** (2026-12-21, nothing changed yet) and agree with him what to fix. Its first items can lose
-  typing or corrupt a character in the file, or save Lean that Lean rejects.
+- **Next: fix what `code-review.md` found.** Its main findings were checked and hold up (session 41); nothing's changed yet.
+  Steps proposed, awaiting his OK: (1) protecting the file: A1, A2, A3, A5, and A4 if it fits; (2) correct Lean: B1, B2, one
+  precedence table (E1), `test:syntax` (F1); (3) C1 to C3, D1, and F's notes and comments. Then park the rest and delete it.
 - **Then:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then
   **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of
   whichever he picks, then E4 (settings, polish, packaging). Details in `extension-plan.md`.
@@ -178,6 +179,11 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Rendering:** how to show coercions (`↑n`, `(n : ℝ)`)? Flag floor division on ℤ/ℕ (drawn as an ordinary fraction
   for now)? Are optional brackets in a numerator, e.g. `((3 * b - 8) ^ 2) / 3`, too heavy? Keep −1 in `-1/3`'s
   numerator, or put the minus in front as WA does?
+- **To discuss later** (from the code review; he has no view yet):
+  - How to draw `n % 2 * k`: it looks like n mod 2k, but Lean means (n mod 2)·k. Claude suggests drawing those brackets, an
+    exception to "brackets are kept as written", as a dot alone (n mod 2·k) could still be misread.
+  - Whether Lean that we misread should stay as text, as `3x` does: `√f x` and `n ! - 1` are drawn as if they were right,
+    which hides the mistake Lean reports. Claude suggests yes.
 - **Typing:** which key adds a calc step? How exactly does WA's editor behave (`/`, `^`, leaving an exponent), and can
   MathLive get close enough? The input rules are provisional, to tune by use. Cursor movement at the end of a line needs
   refining.

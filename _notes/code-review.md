@@ -74,6 +74,8 @@ Two ways the extension might get there:
 
 **Fix:** send the current version and text with every refusal. That also makes A1 simpler to reason about, as a refusal then
 always carries what's needed to recover. If edits keep being refused, tell the user.
+**Judged (session 41):** that doesn't help when `applyEdit` returns false, as the version is the same, and resending at once could
+loop for ever. Resend only if the version has changed; otherwise tell the user.
 
 ### A4. Rename can stop halfway (`src/editor/rename.ts:120-142`, `vscode/src/renames.ts`)
 - **Run:** Lean's positions are brought up to date with `mapPos(from, 1)` and `mapPos(to, -1)`. If the text changed on both
