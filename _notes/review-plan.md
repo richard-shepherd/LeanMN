@@ -10,6 +10,15 @@ on); this one says what to do, in what order, and what's done. Start at the firs
   and reading.
 - Mark the step done here, and put any lasting findings in `technical-notes.md`.
 
+**Sessions** (the user's request, to save cost and context):
+- Do one step a session, and don't start the next in the same one. Split a big step over several, at a point where the
+  tests pass and the work is committed. Steps 1 and 3 may need it: for example, step 3's `test:syntax` first, then the fixes.
+- If a step is split, note in it what's done and what's next, so a new session can carry on from this file alone.
+- **At the end of each step or part,** once it's committed and the notes are checked (see `CLAUDE.md`), tell the user:
+  - what changed, and anything to try in VS Code (`_run-vs.cmd`);
+  - that it's a good time to check and push, and how many commits there are;
+  - to start a new session after that, and what to type to begin it, such as "start step 2 of the review plan".
+
 | Step | What | Findings | Status |
 |---|---|---|---|
 | 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3 | To do |
