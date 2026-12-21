@@ -116,9 +116,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   places for as long as the file is open. `changesFrom` made that one change from the first place to the last, and every
   message between moved to its end; reopening the file fixed it. The tidying is now mapped place by place (`tidyingOf`).
 - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
-  decorations like the long lines', so a message about part of some math underlines all of it. One
-  with no length gets the word or character next to it. Hovering shows the messages below the text,
-  and the math's Lean source above. They move with the text while it's edited (not growing with typing
+  decorations, so a message about part of some math underlines all of it. One
+  with no length gets the word or character next to it. Hovering shows the messages and the math's
+  Lean source in one tooltip, above the mouse's line (`hoverPlace`). They move with the text while it's edited (not growing with typing
   at their ends, as in VS Code), until Lean sends new ones. While a math field is open, its line's
   underlines are held as they were: changing them redraws the line, which moves the field and closes
   it (found by the user). The line catches up when the field closes.
@@ -126,8 +126,6 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   (`vscode/src/lean.ts`), giving the file and the line ranges still being checked (kind 2 = stopped).
   Shown as a 4 px orange bar in a gutter left of the line numbers, red where Lean stopped. The
   extension keeps the latest report per file, so a newly opened page gets it.
-- The page's host says whether it passes on Lean's feedback (`EditorHost.hasLean`). If so, our own
-  long-line underline and the long-line note in the field's preview are left out.
 - Tests in VS Code: made-up diagnostics in a collection of the test's own, and made-up progress
   through the test API (`reportProgress`), as the tests have no Lean extension.
 

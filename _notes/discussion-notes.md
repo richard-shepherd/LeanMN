@@ -8,11 +8,9 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Session 38 (2026-12-21), in progress.** Fixed Lean's warnings and icons on the wrong line (his report, reproduced in a
-  unit test; most likely the ✓✓ marks he saw once too).
-- **Session 37.** Built autocompletion, step 2: a panel beside the list with the chosen suggestion's whole
-  type and documentation. As in VS Code (his choice), it's hidden until Ctrl+Space with the list open, and that's remembered.
-  Also fixed: tactics are now listed after a case's `· ` (his report), `by ` and `| inl h => `. He's tried both and is happy.
+- **Last session: 38 (2026-12-21).** A short one: fixed Lean's warnings and icons on the wrong line (his report). Reproduced
+  in unit tests, not in his file; most likely also the cause of the ✓✓ marks he saw misplaced once. He hasn't tried it
+  yet, and `npm run test:vscode` hasn't been run since (warn him first). Autocompletion (sessions 36 and 37) is finished, and he's happy with it.
 - **Awaiting from him:**
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
@@ -21,7 +19,7 @@ rather than adding to it. This is the only file read every session, so keep it s
     only). He found the version before that much better than MathLive's, but VS Code's better still.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
-  - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix.
+  - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
 - **Next:** any new notes from the book (*The Mechanics of Proof*) first, as they matter most, then
@@ -188,8 +186,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   The problem is telling our breaks from the user's when reading the file back.
 - **Recognising tactics** without a fixed list: by position, or from Lean's semantic tokens.
 - Whether Lean's code in the hover should use our Lean colours rather than VS Code's red (the user likes it as is).
-- Worth hearing about if they come up: the error lines across taller lines, the 🛠, underlines in the wrong place after
-  typing quickly, how long messages read in the hover, the orange progress bar.
+- Worth hearing about if they come up: the error lines across taller lines, the 🛠, how long messages read in the hover, the orange progress bar.
 
 ## Ideas for later
 - Help with `rw`: show the hidden grouping on demand, or highlight what `rw [h]` will match.
