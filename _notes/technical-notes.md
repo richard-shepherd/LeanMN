@@ -73,7 +73,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Each file's cursor and top line** are kept in the workspace's storage (`leanMN.place:<uri>`).
 - **Line commands** (`lineCommands.ts`) are LeanMN commands with VS Code's default keys, so a remap of VS Code's own
   doesn't carry over. The page leaves those keys to VS Code; without a host (the test page) it runs them itself.
-- **Tab in MathLive's `\command` popup** is ours (`handleTyping` in `typing.ts`): MathLive's own left the command unfinished.
+- **The list for a `\command`** is ours (`symbolList.ts`), with MathLive's turned off (`popoverPolicy`): its list is all of
+  LaTeX and can't be filtered. The command is still in MathLive's model: choosing types the rest of its name, then runs
+  `complete`. The symbols come from `fromLatex.ts`'s tables (`SYMBOLS`), so a new one is listed by itself. MathLive has no
+  `\naturals`, `\integers`, `\rationals` or `\complexes`, so those aren't listed. With no list, Tab finishes the command in
+  `handleTyping`, as MathLive's own left it unfinished.
 
 ## Edits, saving and undo (E1)
 - Edits: `vscode/webview/documentSync.ts`. One edit on its way at a time, as a replacement in the

@@ -150,6 +150,22 @@ const LETTERS: Record<string, string> = {
   R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', reals: 'ℝ', naturals: 'ℕ', integers: 'ℤ', rationals: 'ℚ', complexes: 'ℂ',
 }
 
+/**
+ * The commands that have a Lean version, without their backslashes, and what each gives. For the list shown while
+ * one is typed, so not those that only change how letters look, such as `\mathrm`.
+ */
+export const SYMBOLS: ReadonlyMap<string, string> = new Map([
+  ...[OPERATORS, SYMBOL_NAMES, QUANTIFIERS, RELATIONS, BIG_OPS]
+    .flatMap((table) => Object.entries(table))
+    .concat(Object.entries(DELIMITERS).map(([command, { lean }]) => [command, lean]))
+    .concat([...NOT].map((command) => [command, '¬']))
+    .filter(([command]) => /^\\[a-zA-Z]+$/.test(command))
+    .map(([command, lean]) => [command.slice(1), lean] as const),
+  ...Object.entries(LETTERS),
+  ['frac', 'a / b'], ['sqrt', '√'], ['pmod', '[ZMOD n]'],
+  ['langle', '⟨'], ['rangle', '⟩'], ['lbrace', '{'], ['rbrace', '}'],
+])
+
 /** Functions that are known without being declared. */
 const FUNCTIONS = new Set(['abs', 'cos', 'exp', 'gcd', 'lcm', 'log', 'max', 'min', 'sin', 'sqrt', 'tan'])
 const isBuiltIn = (name: string) => FUNCTIONS.has(name.replace(/^(Real|Nat|Int|Complex)\./, ''))

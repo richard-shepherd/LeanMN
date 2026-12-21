@@ -14,7 +14,7 @@ import type { Piece } from './pieces.ts'
 const SHORTCUTS = { '<=': '\\le', '>=': '\\ge', '!=': '\\ne', '*': '\\cdot' }
 
 /** Lean's abbreviations that MathLive doesn't have, or uses for something else. */
-const ABBREVIATIONS: Record<string, string> = {
+export const ABBREVIATIONS: Record<string, string> = {
   and: '\\land', or: '\\lor',
   a: '\\alpha', b: '\\beta', g: '\\gamma', e: '\\varepsilon', m: '\\mu',
 }
@@ -33,6 +33,9 @@ export const readLatex = (field: MathfieldElement): string =>
 /** The parts of MathLive's internal tree that are used here. Its public API doesn't have these. */
 interface Atom {
   type: string
+  /** The character, in a `\command` that's being typed. */
+  value?: string
+  rightSibling?: Atom
   parent?: Atom
   parentBranch?: string
   leftSibling?: Atom
@@ -69,6 +72,26 @@ function beforeCursor(field: MathfieldElement): Before | null {
   return { items, starts, branch: cursor.parentBranch ?? 'body', isNested: cursor.parent?.type !== 'root' }
 }
 
+/** The cursor's horizontal position on the page. */
+export function caretX(field: MathfieldElement): number {
+  return (
+    field.getElementInfo(field.position)?.bounds?.right ??
+    field.getElementInfo(field.position + 1)?.bounds?.left ??
+    field.getBoundingClientRect().left
+  )
+}
+
+/** The name of the `\command` being typed, without its backslash, if the cursor is at the end of one. */
+export function commandBeforeCursor(field: MathfieldElement): string | null {
+  if (field.mode !== 'latex' || !field.selectionIsCollapsed) return null
+  let atom: Atom | undefined = modelOf(field)?.at(field.position)
+  const isLetter = (a?: Atom) => a?.type === 'latex' && /^[a-zA-Z]$/.test(a.value ?? '')
+  if (isLetter(atom?.rightSibling)) return null
+  let name = ''
+  for (; isLetter(atom); atom = atom!.leftSibling) name = atom!.value + name
+  return atom?.type === 'latex' && atom.value === '\\' ? name : null
+}
+
 const SPACE = '\\,'
 const isOperator = (item: string | undefined) =>
   item !== undefined &&
@@ -80,8 +103,8 @@ const isEmpty = (item: string | undefined) => item === undefined || item.include
  * `names` is only called if it's needed.
  */
 export function handleTyping(field: MathfieldElement, event: KeyboardEvent, names: () => Names): boolean {
-  // While a \command is being typed, Tab takes the option chosen in the popup, as Enter does.
-  // MathLive's own Tab only fills in the rest of its name, leaving the command still being typed.
+  // While a \command is being typed, Tab finishes it, as Enter does. MathLive's own Tab wouldn't.
+  // If there are symbols listed for it, `symbolList.ts` has already dealt with the key.
   const isPlainTab = event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
   if (field.mode === 'latex' && isPlainTab) {
     field.executeCommand(['complete', 'accept-all'])

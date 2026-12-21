@@ -53,8 +53,9 @@ import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
-import { endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
+import { caretX, endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
 import type { Selection } from './host.ts'
+import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
 import { lineCommandOf, runLineCommand } from './lineCommands.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
@@ -301,6 +302,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   // its contents, so that has to come before finding a position from coordinates.
   field.menuItems = []
   setUpTyping(field)
+  setUpSymbolList(field)
   field.focus()
   // MathLive waits 60 ms before taking the keyboard focus. Keys pressed in that time would be lost.
   field.shadowRoot?.querySelector<HTMLElement>('[part=keyboard-sink]')?.focus({ preventScroll: true })
@@ -457,7 +459,7 @@ function createField(view: EditorView, latex: string): MathfieldElement {
         ;(isUndo ? undo : redo)(view)
         return
       }
-      if (endField(view, field, event) || handleTyping(field, event, () => namesInField(view))) {
+      if (handleSymbolKey(field, event) || endField(view, field, event) || handleTyping(field, event, () => namesInField(view))) {
         event.preventDefault()
         event.stopPropagation()
         return
@@ -850,15 +852,6 @@ function stopEditing(view: EditorView, pos: number, goalColumn?: number) {
     scrollIntoView: true,
   })
   view.focus()
-}
-
-/** The cursor's horizontal position on the page. */
-function caretX(field: MathfieldElement): number {
-  return (
-    field.getElementInfo(field.position)?.bounds?.right ??
-    field.getElementInfo(field.position + 1)?.bounds?.left ??
-    field.getBoundingClientRect().left
-  )
 }
 
 /**
