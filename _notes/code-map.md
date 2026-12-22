@@ -39,7 +39,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)
-- `lean` (all use of the Lean extension's internals), `marks`, `definitions`, `renames`, `suggestions`, `lineNumbers`, `keys`
+- `lean` (the Lean extension's clients), `leanCheck` (a list of everything we use of the Lean extension, checked at start: add to it), `marks`, `definitions`, `renames`, `suggestions`, `lineNumbers`, `keys`
 - `infoview` (the infoview's host), `rpc` (its link to its page)
 
 ## `vscode/webview/` (the editor's page in VS Code)
@@ -56,4 +56,5 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `test/notation.test.ts`: every operator in `tree.ts` survives each conversion, naming any that a table lacks
 - `test/roundTrip.test.ts`: Lean → MN → Lean on random math, from `test/randomMath.ts`, which `syntaxCheck` uses too
 - `test/documentRaces.test.ts`: both halves of the sync against random edits on both sides
+- `test/fakeVscode.ts`: stands in for VS Code's API and the Lean extension, for unit tests of `infoview.ts` and `lean.ts`
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

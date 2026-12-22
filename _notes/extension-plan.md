@@ -59,6 +59,6 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
 - **A `.vsix`** for his normal VS Code, not only the development window. Check the key bindings again with it.
 
 ## Risks
-- **The Lean extension's internals** may change in an update (last checked against v0.0.246), and so may its infoview's
-  files. Run `npm run test:lean` after it updates.
+- **The Lean extension's internals** may change in an update (last checked against v0.0.247), and so may its infoview's
+  files. We check for what we use at start (`leanCheck.ts`). Run `npm run test:lean` after it updates.
 - **VS Code's internal `reopenActiveEditorWith`**: `npm run test:vscode` covers it.

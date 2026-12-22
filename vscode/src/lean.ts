@@ -1,12 +1,13 @@
 /**
- * What we use of the Lean extension (`leanprover.lean4`) that isn't in VS Code's own API: its clients
- * (one Lean server per project), for the infoview, their progress reports, the orange bar in its
- * gutter, Lean's messages with its tags, for its gutter icons, and those icons, and what the clients
- * keep of the last two, for files Lean checked before we started listening. These are the
- * extension's internals, not a documented API, so check them when it updates (written for v0.0.246).
- * Lean's errors don't need it: they're VS Code's diagnostics.
+ * The Lean extension (`leanprover.lean4`): its clients (one Lean server per project), for the infoview and suggestions, their
+ * progress reports, for the orange bar in the gutter, Lean's messages with its tags, for its gutter icons, and what the
+ * clients keep of the last two, for files Lean checked before we started listening. These are the extension's
+ * internals, not a documented API. `leanCheck.ts` lists them, with everything else of the extension's that we use elsewhere
+ * (its files, settings and markup), and checks they're there. Lean's errors don't need any of it: they're VS Code's diagnostics.
  */
+import { readFile } from 'node:fs/promises'
 import * as vscode from 'vscode'
+import { ICONS_FOLDER, keepsMessages, LeanCheck, missingFromClient, missingFromFiles, missingFromProvider } from './leanCheck.ts'
 
 /** Part of a file that Lean is still checking, as in Lean's `$/lean/fileProgress` notifications. */
 export interface LeanFileProgress {
@@ -60,7 +61,6 @@ export interface LeanClient {
   /** All of Lean's messages about each file (a URI as a string), silent ones too, as they are now. */
   readonly diagnosticCollection?: { diags?: unknown }
   getDiagnostics(): vscode.DiagnosticCollection | undefined
-  restart(): Promise<void>
   /** Notifications sent to Lean: `textDocument/didChange` and `textDocument/didClose` (their params). */
   didChange: vscode.Event<unknown>
   didClose: vscode.Event<unknown>
@@ -69,8 +69,6 @@ export interface LeanClient {
   /** Lean's notifications whose method starts with `$`. */
   customNotification: vscode.Event<{ method: string; params: unknown }>
   restarted: vscode.Event<void>
-  /** Lean stopped, with the reason if it failed. */
-  stopped: vscode.Event<{ message: string; reason: string } | undefined>
 }
 
 /** The Lean extension's clients, and its events about them. */
@@ -99,31 +97,100 @@ export const leanExtension = () => vscode.extensions.getExtension<LeanExports>('
 
 let clients: Promise<LeanClients | undefined> | undefined
 let started: LeanClients | undefined
+let check: LeanCheck | undefined
+const waiting = new Set<(clients: LeanClients) => void>()
 
 /**
  * The Lean extension's clients, once it has started its Lean features (see `allFeatures`).
- * `undefined` if the Lean extension isn't installed or has changed, which is said in `log`.
+ * `undefined` if the Lean extension isn't installed or has changed, which is said in `log`. That isn't kept, so
+ * asking again tries again.
  */
 export function leanClients(log: vscode.OutputChannel): Promise<LeanClients | undefined> {
-  clients ??= (async () => {
-    const extension = leanExtension()
-    if (!extension) {
-      log.appendLine("The Lean extension isn't installed, so Lean's feedback can't be shown.")
-      return undefined
-    }
-    try {
-      const provider = (await (await extension.activate()).allFeatures()).clientProvider
-      for (const name of ['getClients', 'clientAdded', 'clientStopped', 'progressChanged', 'diagnosticsChanged'] as const) {
-        if (typeof provider[name] !== 'function') throw new Error(`it has no ${name}`)
-      }
-      started = provider
-      return provider
-    } catch (e) {
-      log.appendLine(`Lean's feedback can't be shown, as the Lean extension has changed: ${(e as Error).message ?? e}`)
-      return undefined
-    }
-  })()
+  clients ??= startClients(log).then((provider) => {
+    if (!provider) clients = undefined
+    return provider
+  })
   return clients
+}
+
+/** What was last logged about there being no clients, so that trying again doesn't repeat it. */
+let lastFailure: string | undefined
+
+async function startClients(log: vscode.OutputChannel): Promise<LeanClients | undefined> {
+  const failed = (message: string) => {
+    if (message !== lastFailure) log.appendLine(message)
+    lastFailure = message
+    return undefined
+  }
+  const extension = leanExtension()
+  if (!extension) return failed("The Lean extension isn't installed, so Lean's feedback can't be shown.")
+  const checking = (check ??= startCheck(extension, log))
+  try {
+    const provider = (await (await extension.activate()).allFeatures()).clientProvider
+    const missing = missingFromProvider(provider)
+    checking.add('provider', missing)
+    if (missing.length > 0) return failed("Lean's feedback can't be shown, as the Lean extension has changed.")
+    checkClients(provider, checking)
+    started = provider
+    for (const listener of waiting) {
+      try {
+        listener(provider)
+      } catch (e) {
+        log.appendLine(`Couldn't use the Lean extension's clients: ${(e as Error)?.message ?? e}`)
+      }
+    }
+    waiting.clear()
+    return provider
+  } catch (e) {
+    return failed(`Lean's feedback can't be shown, as the Lean extension didn't start or has changed: ${(e as Error)?.message ?? e}`)
+  }
+}
+
+/** Calls `listener` with the clients once there are any: at once if there are already. Another call to `leanClients` may be what finds them. */
+export function whenLeanStarts(listener: (clients: LeanClients) => void): vscode.Disposable {
+  if (started) listener(started)
+  else waiting.add(listener)
+  return { dispose: () => void waiting.delete(listener) }
+}
+
+// --- Checking that what we use of the Lean extension is there (see `leanCheck.ts`) ---
+
+/** Told what's missing from the Lean extension, and its version. */
+let tellMissing: ((version: string, missing: string[]) => void) | undefined
+export const onLeanChanged = (tell: (version: string, missing: string[]) => void) => void (tellMissing = tell)
+
+/** What the check has found so far, or `undefined` if the Lean extension isn't installed. */
+export const leanCheckResult = () => check?.result
+
+function startCheck(extension: vscode.Extension<LeanExports>, log: vscode.OutputChannel): LeanCheck {
+  const version = String(extension.packageJSON?.version)
+  log.appendLine(`The Lean extension is v${version}.`)
+  const checking = new LeanCheck(version, (line) => log.appendLine(line), (missing) => tellMissing?.(version, missing))
+  const read = (path: string) => readFile(vscode.Uri.joinPath(extension.extensionUri, ...path.split('/')).fsPath, 'utf8').catch(() => undefined)
+  missingFromFiles({ packageJSON: extension.packageJSON, read }).then(
+    (missing) => checking.add('files', missing),
+    (e) => log.appendLine(`Couldn't check the Lean extension's files: ${(e as Error)?.message ?? e}`),
+  )
+  return checking
+}
+
+/** Checks the first client there is, and where it keeps Lean's messages, once it has some. */
+function checkClients(provider: LeanClients, checking: LeanCheck) {
+  const checkClient = (client: LeanClient) => checking.add('client', missingFromClient(client))
+  const checkMessages = () => checking.add('messages', provider.getClients().some(keepsMessages) ? [] : ["a client's diagnosticCollection.diags"])
+  const [first] = provider.getClients()
+  if (first) checkClient(first)
+  else {
+    const adding = provider.clientAdded((client) => {
+      adding.dispose()
+      checkClient(client)
+    })
+  }
+  if (provider.getClients().some(keepsMessages)) return checkMessages()
+  const listening = provider.diagnosticsChanged(() => {
+    listening.dispose()
+    checkMessages()
+  })
 }
 
 /** The Lean extension's clients if it has started its Lean features, without waiting. */
@@ -171,10 +238,7 @@ export async function watchLeanProgress(
   const watching = provider.progressChanged(([uri, progress]) => listener(vscode.Uri.parse(uri), progress))
   // In the same turn as subscribing, so no report falls between the two.
   for (const client of provider.getClients()) {
-    if (!(client.progress instanceof Map)) {
-      log.appendLine("Lean's progress in files it was checking before LeanMN started can't be shown, as the Lean extension has changed.")
-      break
-    }
+    if (!(client.progress instanceof Map)) continue
     for (const [file, progress] of client.progress) listener(file.asUri(), progress)
   }
   return watching
@@ -197,11 +261,9 @@ export async function watchLeanDiagnostics(
   // In the same turn as subscribing, so no change falls between the two. The Lean extension's own
   // gutter doesn't need this, as it listens from the start.
   for (const client of provider.getClients()) {
-    const stored = client.diagnosticCollection?.diags
-    if (!(stored instanceof Map)) {
-      log.appendLine("Lean's ✓✓ marks and gutter icons for files it checked before LeanMN started can't be shown until Lean checks them again, as the Lean extension has changed.")
-      break
-    }
+    // A client that's still starting has none yet.
+    if (!keepsMessages(client)) continue
+    const stored = client.diagnosticCollection!.diags as Map<unknown, unknown>
     for (const { uri, diagnostics } of stored.values() as Iterable<LeanDiagnosticsParams>) listener(vscode.Uri.parse(uri), diagnostics)
   }
   return watching
@@ -210,5 +272,5 @@ export async function watchLeanDiagnostics(
 /** The folder of the Lean extension's gutter icons, if it's there. */
 export function leanIconsFolder(): vscode.Uri | undefined {
   const extension = leanExtension()
-  return extension && vscode.Uri.joinPath(extension.extensionUri, 'media', 'diagnostic-gutter-icons')
+  return extension && vscode.Uri.joinPath(extension.extensionUri, ...ICONS_FOLDER.split('/'))
 }

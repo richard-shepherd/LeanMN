@@ -213,10 +213,24 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   toolchain elan already has. Among its tests: Lean starts by itself with only our editor open, the brief
   text editor goes, goals follow the cursor, errors show, toggling, and the key toggling ours.
 
+## When the Lean extension updates
+- **`vscode/src/leanCheck.ts` lists everything we use of it** (files, settings, the infoview's key and markup, the clients' methods) and
+  checks it when we start: the version and what's missing go in the LeanMN log, and the user is told once per version. `test:lean`
+  fails on anything missing. It checks that things are there, not that they behave the same. Add to it anything new that we use.
+- **Looking inside an update:** it's all minified on one line, so search `dist/extension.js` and `dist/lean4-infoview/index.production.min.js`
+  with a small Node script that prints the text around each match.
+- **v0.0.247** added syntax highlighting to the infoview: the setting `lean4.infoview.highlightSyntax`, and `codeTheme` in the infoview's config,
+  which isn't a setting (so `saveConfig` mustn't write it). It uses CSS highlights, not elements, so the goals we draw aren't affected.
+  The Lean extension passes the user's theme's own colours. We pass only its kind (light, dark or high contrast), which has the infoview's own colours.
+- **Getting the clients** can fail and be tried again: a failure isn't kept, and is retried when extensions change. `whenLeanStarts` tells
+  the infoview and the feedback, whichever attempt works. A client is added before it starts, and only keeps messages once it has.
+- **Updates of the infoview** (`Infoview.update`) take several messages. A newer one stops an older one, and the cursor is taken just before
+  it's sent, as the infoview could be left on an older goal.
+
 ## Goals in MN (the infoview)
 - **How:** React owns the infoview's elements, so `drawGoals.ts` changes none of them but for a class that hides Lean's
   text. The drawn math is an extra element just after it. A `MutationObserver` redraws before the browser paints.
-- **What it relies on** in the infoview's markup (checked with v0.0.246): `[data-is-goal]` for the goal, `.goal-hyp` for a
+- **What it relies on** in the infoview's markup (checked with v0.0.247): `[data-is-goal]` for the goal, `.goal-hyp` for a
   hypothesis's names, a `span.font-code` child for each type and value, and messages being in a `pre`. If an update
   changes these, goals stay as Lean's text, and `npm run test:lean` fails.
 - **The style sheets** are bundled by esbuild into `dist/infoview/infoview.css`, with the math fonts beside it.

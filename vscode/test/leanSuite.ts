@@ -36,6 +36,11 @@ test('with only our editor open, Lean starts by itself, and the infoview shows t
   assert.match(text, /h : a = b/)
 })
 
+test('everything we use of the Lean extension is there', async () => {
+  const result = await waitFor('the whole check', () => api.leanCheck(), ({ checked }) => checked.length === 4, 30_000)
+  assert.deepEqual(result.missing, [], `Missing from v${result.version}`)
+})
+
 test('the brief text editor is gone, leaving our editor and the infoview', async () => {
   await waitFor('only two tabs', () => tabs().length, (n) => n === 2, 10_000).catch(() => {
     throw new Error(`The tabs: ${describeTabs()}`)

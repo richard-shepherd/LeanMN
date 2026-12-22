@@ -25,7 +25,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 | 2 | Rename can't stop halfway, or wait for ever | A4, E5 | **Done** (session 43) |
 | 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | **Done** (sessions 44 to 46) |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | **Done** (session 47) |
-| 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
+| 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | **Done** (session 48) |
 | 6 | Notes and comments, then close the review | F5 to F8, F10, part of E7 | To do |
 
 Steps 1 to 3 are the ones that matter: they can lose typing, corrupt a file, or save the wrong Lean. New notes from the book

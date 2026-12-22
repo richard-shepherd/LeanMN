@@ -9,12 +9,15 @@ import { DocumentEdits } from './documentEdits.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, toggleMathNotation, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
   clientFor,
+  leanCheckResult,
   leanClients,
   leanExtension,
   leanIconsFolder,
+  onLeanChanged,
   startedLeanClients,
   watchLeanDiagnostics,
   watchLeanProgress,
+  whenLeanStarts,
   type LeanDiagnostic,
   type LeanFileProgress,
 } from './lean.ts'
@@ -50,6 +53,8 @@ export interface TestApi {
   selection(uri: vscode.Uri): LspRange | undefined
   /** Forgets what Lean has said and starts listening to it again, as if we'd only just started. */
   listenToLeanAgain(): Promise<void>
+  /** What checking the Lean extension for what we use has found so far, or `undefined` if it isn't installed. */
+  leanCheck(): ReturnType<typeof leanCheckResult>
   /** Has suggestions come from `suggest`, as if it were Lean, as the tests run without the Lean extension. */
   suggestWith(suggest: LeanSuggest | undefined): void
   /** The cursor's position shown in the status bar, if it's shown. */
@@ -88,6 +93,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const errors: string[] = []
   const progress = new LeanReports<LeanFileProgress>()
   const messages = new LeanReports<LeanDiagnostic>()
+  onLeanChanged((version, missing) => void tellLeanChanged(version, missing, log, context.globalState))
   const infoview = new Infoview(context, log, errors)
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
@@ -101,9 +107,11 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     ])
     listening = watching.filter((w) => w !== undefined)
   }
-  // The Lean extension may only start later, when a Lean project is opened, so this doesn't wait for it.
-  void listenToLean()
+  // The Lean extension may only start later, when a Lean project is opened, or be installed later, so this doesn't wait for it.
+  void leanClients(log)
   context.subscriptions.push(
+    whenLeanStarts(() => void listenToLean()),
+    vscode.extensions.onDidChange(() => void leanClients(log)),
     { dispose: () => listening.forEach((watching) => watching.dispose()) },
     log,
     progress,
@@ -133,6 +141,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     errors,
     reportProgress: (uri, report) => progress.report(uri, report),
     reportLeanMessages: (uri, report) => messages.report(uri, report),
+    leanCheck: leanCheckResult,
     infoview: infoview.testApi(),
     select: (uri, range) => provider.editorFor(uri)?.select(range),
     selection: (uri) => provider.editorFor(uri)?.selection,
@@ -144,6 +153,18 @@ export function activate(context: vscode.ExtensionContext): TestApi {
       return listenToLean()
     },
   }
+}
+
+const TOLD_LEAN_CHANGED = 'leanMN.toldLeanChanged'
+
+/** Tells the user that something we use has gone from the Lean extension: once for each version, as they can't do much about it. */
+async function tellLeanChanged(version: string, missing: string[], log: vscode.OutputChannel, global: vscode.Memento) {
+  const what = `${version}: ${missing.join(', ')}`
+  const told = global.get<string[]>(TOLD_LEAN_CHANGED, []).filter((one) => one.startsWith(`${version}: `))
+  if (told.includes(what)) return
+  await global.update(TOLD_LEAN_CHANGED, [...told, what])
+  const message = `The Lean extension has changed in v${version}, so some of Lean's feedback may not work in LeanMN. The log says what's missing.`
+  if ((await vscode.window.showWarningMessage(message, 'Show Log')) === 'Show Log') log.show()
 }
 
 /**

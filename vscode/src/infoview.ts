@@ -4,9 +4,10 @@
  * the Lean extension's `InfoProvider` does for text editors, through the same Lean clients.
  */
 import * as vscode from 'vscode'
-import type { InfoviewApi, InfoviewConfig, TextInsertKind } from '@leanprover/infoview-api'
+import type { InfoviewApi, TextInsertKind } from '@leanprover/infoview-api'
 import type { HostApi } from '../infoview/main.ts'
-import { clientFor, leanClients, leanExtension, type LeanClient, type LeanClients } from './lean.ts'
+import { clientFor, leanExtension, whenLeanStarts, type LeanClient, type LeanClients } from './lean.ts'
+import { INFOVIEW_FOLDER, INFOVIEW_SCRIPTS, INFOVIEW_SETTINGS, type LeanInfoviewConfig } from './leanCheck.ts'
 import { Rpc } from './rpc.ts'
 
 export const INFOVIEW_VIEW_TYPE = 'leanMN.infoview'
@@ -89,7 +90,11 @@ const STATE_PREFIX = 'leanMN.infoview.persistentState.'
 const NO_LEAN_EXTENSION = "The infoview needs VS Code's Lean 4 extension, which isn't installed."
 
 export class Infoview implements vscode.Disposable {
-  private panel: { webview: vscode.WebviewPanel; rpc: Rpc; api: PageApi; subscriptions: Disposables } | undefined
+  private panel:
+    | { webview: vscode.WebviewPanel; rpc: Rpc; api: PageApi; subscriptions: Disposables; /** Until its page is first told where the cursor is. */ isNew: boolean }
+    | undefined
+  /** Counts updates of the page, so that one can tell it isn't the latest. */
+  private updates = 0
   /** The editor the infoview follows: the last of ours to be active. */
   private editor: InfoviewEditor | undefined
   private clients: LeanClients | undefined
@@ -115,22 +120,26 @@ export class Infoview implements vscode.Disposable {
     this.context = context
     this.log = log
     this.errors = errors
-    void leanClients(log).then((clients) => {
-      if (!clients) return
-      this.clients = clients
-      for (const client of clients.getClients()) this.watchClient(client)
-      this.subscriptions.push(
-        clients.clientAdded((client) => this.watchClient(client)),
-        clients.clientStopped(([client, , reason]) => void this.clientStopped(client, reason)),
-      )
-      void this.update()
-    })
+    const sendConfig = () => void this.panel?.api.changedInfoviewConfig(infoviewConfig())
     this.subscriptions.push(
+      whenLeanStarts((clients) => this.connect(clients)),
+      vscode.window.onDidChangeActiveColorTheme(sendConfig),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration(MATH_NOTATION)) void this.panel?.api.showMathNotation(isMathNotation())
-        if (event.affectsConfiguration('lean4.infoview')) void this.panel?.api.changedInfoviewConfig(infoviewConfig())
+        if (event.affectsConfiguration('lean4.infoview')) sendConfig()
       }),
     )
+  }
+
+  /** Lean's features have started. */
+  private connect(clients: LeanClients) {
+    this.clients = clients
+    for (const client of clients.getClients()) this.watchClient(client)
+    this.subscriptions.push(
+      clients.clientAdded((client) => this.watchClient(client)),
+      clients.clientStopped(([client, , reason]) => void this.clientStopped(client, reason)),
+    )
+    void this.update()
   }
 
   get isOpen() {
@@ -186,11 +195,11 @@ export class Infoview implements vscode.Disposable {
     const rpc = new Rpc((message) => void webview.webview.postMessage(message))
     rpc.register(this.hostApi())
     const subscriptions: Disposables = [webview.webview.onDidReceiveMessage((message) => rpc.received(message))]
-    this.panel = { webview, rpc, api: rpc.api<PageApi>(), subscriptions }
+    this.panel = { webview, rpc, api: rpc.api<PageApi>(), subscriptions, isNew: true }
     webview.onDidDispose(() => this.panelClosed())
     webview.webview.html = this.html(webview.webview, extension?.extensionUri)
     this.currentNote = undefined
-    await this.update(true)
+    await this.update()
   }
 
   private panelClosed() {
@@ -220,9 +229,9 @@ export class Infoview implements vscode.Disposable {
       return `<!DOCTYPE html><html><head><link rel="stylesheet" href="${ours('infoview/infoview.css')}"></head>
 <body><div id="note"><p>${NO_LEAN_EXTENSION}</p></div></body></html>`
     }
-    const infoviewFolder = vscode.Uri.joinPath(leanExtensionUri, 'dist', 'lean4-infoview')
+    const infoviewFolder = vscode.Uri.joinPath(leanExtensionUri, ...INFOVIEW_FOLDER.split('/'))
     const lean = (file: string) => webview.asWebviewUri(vscode.Uri.joinPath(infoviewFolder, file)).toString()
-    const attribute = (name: string, file: string) => `data-${name}="${lean(file)}"`
+    const scripts = Object.entries(INFOVIEW_SCRIPTS).map(([name, file]) => `data-${name}="${lean(file)}"`).join('\n  ')
     // No security policy, as in the Lean extension's infoview: widgets from Lean (such as ProofWidgets)
     // bring their own code, which the infoview's module loader runs from `blob:` URLs.
     return `<!DOCTYPE html>
@@ -241,12 +250,7 @@ export class Infoview implements vscode.Disposable {
 <div id="note" hidden><p id="note-text"></p><button id="note-button" hidden></button></div>
 <div id="react_root"></div>
 <script type="module" src="${ours('infoview/infoview.js')}"
-  ${attribute('loader', 'loader.production.min.js')}
-  ${attribute('infoview', 'index.production.min.js')}
-  ${attribute('react', 'react.production.min.js')}
-  ${attribute('react-jsx-runtime', 'react-jsx-runtime.production.min.js')}
-  ${attribute('react-dom', 'react-dom.production.min.js')}
-  ${attribute('react-dom-client', 'react-dom-client.production.min.js')}></script>
+  ${scripts}></script>
 </body>
 </html>`
   }
@@ -255,35 +259,61 @@ export class Infoview implements vscode.Disposable {
 
   /**
    * Brings the infoview up to date with the followed file: whether Lean is running for it, and if so,
-   * Lean's state and the cursor. `isNew` if the page has just been created.
+   * Lean's state and the cursor. It takes several messages, so it stops if a newer update begins, and takes the cursor
+   * just before sending it: the infoview could otherwise be left showing an older goal.
    */
-  private async update(isNew = false) {
+  private async update() {
+    const update = ++this.updates
+    try {
+      await this.sendUpdate(() => update === this.updates)
+    } catch (e) {
+      this.log.appendLine(`The infoview couldn't be brought up to date: ${(e as Error)?.message ?? e}`)
+    }
+  }
+
+  private async sendUpdate(isLatest: () => boolean) {
     const panel = this.panel
     const editor = this.editor
     if (!panel) return
     // The page then says so by itself, as it can't load the infoview.
     if (!leanExtension()) return void (this.currentNote = { text: NO_LEAN_EXTENSION })
     if (!editor) {
-      if (isNew) await this.setNote({ text: 'Click in a file opened with LeanMN to see its goals here.' })
+      if (panel.isNew) await this.setNote({ text: 'Click in a file opened with LeanMN to see its goals here.' })
       return
     }
-    const location = this.location(editor)
+    const initialize = async () => {
+      panel.isNew = false
+      await panel.api.initialize(this.location(editor))
+    }
     const client = this.clientForEditor()
     if (!client || !client.isRunning() || !client.initializeResult) {
       await this.setNote({ text: `Lean isn't running for ${baseName(editor.document.uri)}.`, button: 'Start Lean' })
-      if (isNew) await panel.api.initialize(location)
+      if (panel.isNew && isLatest()) await initialize()
       return
     }
-    await this.setNote(undefined)
-    await panel.api.initialize(location)
-    await panel.api.changedInfoviewConfig(infoviewConfig())
-    const failure = this.failed.get(client.getClientFolder().toString())
-    await panel.api.serverStopped(failure)
-    if (failure) return
-    await panel.api.serverRestarted(client.initializeResult as never)
-    await this.sendDiagnostics(client)
-    await this.sendProgress(client)
-    await panel.api.changedCursorLocation(location)
+    const steps = [
+      () => this.setNote(undefined),
+      initialize,
+      () => panel.api.changedInfoviewConfig(infoviewConfig()),
+      () => panel.api.serverStopped(this.failureOf(client)),
+    ]
+    if (!this.failureOf(client)) {
+      steps.push(
+        () => panel.api.serverRestarted(client.initializeResult as never),
+        () => this.sendDiagnostics(client, isLatest),
+        () => this.sendProgress(client, isLatest),
+        () => panel.api.changedCursorLocation(this.location(editor)),
+      )
+    }
+    for (const step of steps) {
+      if (!isLatest()) return
+      await step()
+    }
+  }
+
+  /** Why Lean stopped, if `client` stopped with an error. */
+  private failureOf(client: LeanClient) {
+    return this.failed.get(client.getClientFolder().toString())
   }
 
   private async setNote(note: { text: string; button?: string } | undefined) {
@@ -294,7 +324,7 @@ export class Infoview implements vscode.Disposable {
   private async sendCursor() {
     if (!this.panel || !this.editor) return
     const client = this.clientForEditor()
-    if (!client?.initializeResult || this.failed.get(client.getClientFolder().toString())) return
+    if (!client?.initializeResult || this.failureOf(client)) return
     await this.panel.api.changedCursorLocation(this.location(this.editor))
   }
 
@@ -306,12 +336,13 @@ export class Infoview implements vscode.Disposable {
     return this.clients && this.editor ? clientFor(this.clients, this.editor.document.uri) : undefined
   }
 
-  private async sendDiagnostics(client: LeanClient) {
+  private async sendDiagnostics(client: LeanClient, isLatest: () => boolean) {
     const collection = client.getDiagnostics()
     if (!collection || !this.panel) return
     const all: [vscode.Uri, readonly vscode.Diagnostic[]][] = []
     collection.forEach((uri, diagnostics) => void all.push([uri, diagnostics]))
     for (const [uri, diagnostics] of all) {
+      if (!isLatest()) return
       await this.panel.api.gotServerNotification('textDocument/publishDiagnostics', {
         uri: uri.toString(),
         diagnostics: diagnostics.map(lspDiagnostic),
@@ -319,8 +350,9 @@ export class Infoview implements vscode.Disposable {
     }
   }
 
-  private async sendProgress(client: LeanClient) {
+  private async sendProgress(client: LeanClient, isLatest: () => boolean) {
     for (const [file, processing] of client.progress) {
+      if (!isLatest()) return
       await this.panel?.api.gotServerNotification('$/lean/fileProgress', {
         textDocument: { uri: file.asUri().toString(), version: 0 },
         processing,
@@ -329,6 +361,8 @@ export class Infoview implements vscode.Disposable {
   }
 
   private watchClient(client: LeanClient) {
+    // Said in the log by `leanCheck.ts`. The infoview still works until Lean restarts.
+    if (typeof client.restarted !== 'function') return void this.update()
     this.subscriptions.push(
       client.restarted(async () => {
         this.clearRpcSessions(client)
@@ -410,9 +444,11 @@ export class Infoview implements vscode.Disposable {
 
   private hostApi(): HostApi & { startLean(): Promise<void> } {
     return {
-      saveConfig: async (config: InfoviewConfig) => {
+      saveConfig: async (config) => {
         const settings = vscode.workspace.getConfiguration('lean4.infoview')
         for (const [key, value] of Object.entries(config)) {
+          // Not `codeTheme`, which isn't a setting.
+          if (!(key in INFOVIEW_SETTINGS)) continue
           await settings.update(key, value, vscode.ConfigurationTarget.Global)
         }
       },
@@ -551,29 +587,17 @@ const baseName = (uri: vscode.Uri) => uri.path.split('/').at(-1) ?? ''
 const findDocument = (uri: string) => vscode.workspace.textDocuments.find((d) => d.uri.toString() === vscode.Uri.parse(uri).toString())
 
 /** The infoview's settings, which are the Lean extension's (`lean4.infoview.*`), so both infoviews share them. */
-function infoviewConfig(): InfoviewConfig {
+function infoviewConfig(): LeanInfoviewConfig {
   const settings = vscode.workspace.getConfiguration('lean4.infoview')
-  const get = <K extends keyof InfoviewConfig>(key: K) => settings.get<InfoviewConfig[K]>(key) ?? DEFAULT_CONFIG[key]
-  const config = {} as Record<keyof InfoviewConfig, unknown>
-  for (const key of Object.keys(DEFAULT_CONFIG) as (keyof InfoviewConfig)[]) config[key] = get(key)
-  return config as InfoviewConfig
+  const config = Object.entries(INFOVIEW_SETTINGS).map(([key, normally]) => [key, settings.get(key) ?? normally])
+  return { ...Object.fromEntries(config), codeTheme: codeTheme() }
 }
 
-/** The infoview's own defaults (`defaultInfoviewConfig`), for when the Lean extension's settings are missing. */
-const DEFAULT_CONFIG: InfoviewConfig = {
-  allErrorsOnLine: true,
-  autoOpenShowsGoal: true,
-  debounceTime: 50,
-  expectedTypeVisibility: 'Expanded by default',
-  showGoalNames: true,
-  emphasizeFirstGoal: false,
-  reverseTacticState: false,
-  hideTypeAssumptions: false,
-  hideInstanceAssumptions: false,
-  hideInaccessibleAssumptions: false,
-  hideLetValues: false,
-  showTooltipOnHover: true,
-  messageOrder: 'Sort by proximity to text cursor',
+/** The infoview's own colours for VS Code's kind of theme. The Lean extension's infoview uses the theme's colours, where it can. */
+function codeTheme(): string {
+  const { Dark, HighContrast, HighContrastLight } = vscode.ColorThemeKind
+  const kind = vscode.window.activeColorTheme.kind
+  return kind === Dark ? 'dark' : kind === HighContrast ? 'high-contrast' : kind === HighContrastLight ? 'high-contrast-light' : 'light'
 }
 
 /** The style the Lean extension gives its infoview: the editor's line height, and the user's `lean4.infoview.style`. */
