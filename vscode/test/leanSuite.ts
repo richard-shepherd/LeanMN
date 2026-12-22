@@ -419,7 +419,7 @@ test("F12 on a name defined in Lean itself opens its file in our editor, read-on
 })
 
 export async function run() {
-  const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')
+  const extension = vscode.extensions.getExtension<TestApi>('richard-shepherd.lean-mn')
   assert.ok(extension, 'The extension is not loaded')
   api = await extension.activate()
   uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, 'Test.lean')

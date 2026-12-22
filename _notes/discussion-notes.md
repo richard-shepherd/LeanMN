@@ -26,7 +26,7 @@ rather than adding to it. This is the only file read every session, so keep it s
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor when he moves it quickly (fixed in session 48).
 - **Next**, unless new notes from the book (*The Mechanics of Proof*) come first, as they matter most. Details in `extension-plan.md`.
-  1. **E4** (settings, polish, packaging), on its own, perhaps as two sessions: settings, then the `.vsix`. Summarise it and get his OK first.
+  1. **E4** (settings, polish, packaging), on its own, in the order: the `.vsix`, settings, then the fixed keys (in a session of its own). He OKed the first two, without theme colours (session 50).
   2. **Find All References, Peek Definition and multiple cursors**: only if he misses them.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
@@ -65,6 +65,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   in a custom editor, Lean still checks it, its errors can be read, goals and hovers work. VS Code is Lean's officially
   supported editor, and the people this is for use it. The core doesn't depend on the host (`src/editor/host.ts`), so a
   web version stays possible.
+- **The extension's ID is `richard-shepherd.lean-mn`**: he registered the publisher `richard-shepherd` on the VS Code Marketplace (session 50), as an ID can't
+  be changed once people have it installed. Nothing is published. `_run-vs.cmd`'s copy replaces an installed one with the same ID, in its own window.
 - **The infoview** is the official one, run in our own panel (a separate panel, like the standard one), following our
   cursor. **Goals and hypotheses are drawn in MN by default**, by the editor's rules for what's drawn; messages stay Lean's text.
   In MN, Lean's hovers and clicks are lost, which the user is fine with, **as long as the switch gives back the original

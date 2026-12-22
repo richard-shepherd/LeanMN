@@ -6,7 +6,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "publisher": "local",
+  "publisher": "richard-shepherd",
   "engines": {
     "vscode": "^1.95.0"
   },
