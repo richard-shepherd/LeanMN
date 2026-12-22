@@ -26,6 +26,8 @@ const state = {
   fromPage: new Emitter<any>(),
   onToPage: undefined as ((message: any) => void) | undefined,
   settings: {} as Record<string, unknown>,
+  /** The error messages shown to the user. */
+  errorsShown: [] as string[],
   reset() {
     this.lean = undefined
     this.extensionsChanged = new Emitter()
@@ -33,6 +35,7 @@ const state = {
     this.fromPage = new Emitter()
     this.onToPage = undefined
     this.settings = {}
+    this.errorsShown = []
   },
 }
 
@@ -62,6 +65,7 @@ export const vscode = {
   window: {
     activeColorTheme: { kind: 1 },
     onDidChangeActiveColorTheme: none,
+    showErrorMessage: async (message: string) => void fake.errorsShown.push(message),
     createWebviewPanel: () => ({
       webview: {
         html: '',

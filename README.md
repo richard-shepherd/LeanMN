@@ -6,7 +6,7 @@ on paper, and typed in the way Wolfram Alpha accepts it, while the file stays or
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
 it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, with the goals in MN too, and its hover info and its ✓✓ marks and icons
 in the gutter work as in VS Code, as do Go to Definition and Find and Replace. The plan is in `_notes/extension-plan.md`. Next are more editor features from VS Code
-(quick fixes and others), then settings, polish and packaging (E4).
+(Find All References and others), then settings, polish and packaging (E4).
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -39,6 +39,11 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
   a theorem or definition of yours. Other files of the project are changed too, and left unsaved. If the file changes while
   Lean is answering, nothing is renamed, and Esc cancels until then. Names in comments aren't
   renamed, library names can't be, and Lean doesn't warn if the new name is already in use. F2 is a VS Code key binding (`leanMN.rename`).
+- Ctrl+. lists Lean's quick fixes at the cursor, such as "Try this" after `simp?`. A lightbulb beside the line shows that there are some,
+  and clicking it lists them too. ↑ and ↓ choose one, Enter or a click makes it, and Esc closes the list. From a math field, the math is finished first.
+- With the cursor on a name, in the text or in a math field, its uses in the file are highlighted: Lean's, so not another variable of the same name.
+- Ctrl+Shift+X (**LeanMN: Restart File**) has Lean check the file again from the start, building the files it imports if they've changed.
+  The infoview's own restart does the same. Both keys are VS Code key bindings (`leanMN.quickFix` and `leanMN.restartFile`).
 - The status bar shows the cursor's line and column in the Lean file, as for a text editor (in a math field, the columns its Lean
   covers). Ctrl+G, or clicking it, goes to a line, or a line and column such as `5:12`.
 - Ctrl+F finds, and Ctrl+H replaces, in a box at the top right as in VS Code. It looks in the Lean, including the Lean of drawn

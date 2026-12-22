@@ -324,6 +324,55 @@ example (h : 1 = 2) : 2 = 1 := Foo.bar 1 2 (h)
   }
 })
 
+test("Lean's quick fixes, and its uses of a name, and Restart File", async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  const document = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString())!
+  const text = () => document.getText().replaceAll('\r\n', '\n')
+  const before = text()
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor('our page', async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('.cm-content').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    const TEXT = 'example (a b : Nat) (h : a = b) : a + 0 = b := by\n  simp? [h]\nexample (h : 1 = 2) : 2 = 1 := h.symm\n'
+    await setText(TEXT)
+    await frame.locator('.cm-line').first().click()
+    api.select(uri, at(1, 4))
+    await frame.locator('.lightbulb').waitFor({ timeout: 30_000 })
+    await workbench.keyboard.press('Control+.')
+    const titles = await waitFor('the fixes', () => frame.locator('.quick-fixes li').allInnerTexts(), (all) => all.length > 0, 30_000)
+    assert.match(titles[0]!, /simp only/)
+    await workbench.keyboard.press('Enter')
+    const fixed = await waitFor('the fix made', text, (t) => t !== TEXT, 10_000)
+    assert.match(fixed, /^.*\n  simp only \[.*h.*\]\nexample/)
+    // `h`, but not the other example's.
+    api.select(uri, at(0, 21))
+    await waitFor('the uses', () => frame.locator('.name-use').allInnerTexts(), (all) => all.join() === 'h,h', 30_000)
+
+    // This gives another number each time Lean checks the file.
+    await setText('#eval IO.monoNanosNow\nexample (a b : Nat) (h : a = b) : b = a := by\n  exact h.symm\n')
+    const time = () => vscode.languages.getDiagnostics(uri).map((d) => d.message).find((m) => /^\d+$/.test(m))
+    const first = await waitFor('the first time', time)
+    api.select(uri, at(2, 2))
+    await waitFor('the goal', () => api.infoview.text(), (t) => t.includes('⊢ b = a'))
+    await workbench.keyboard.press('Control+Shift+X')
+    await waitFor('another time', time, (t) => t !== first)
+    // The infoview and the page carry on with the file as Lean has it now.
+    api.select(uri, at(1, 0))
+    api.select(uri, at(2, 2))
+    await waitFor('the goal after the restart', () => api.infoview.text(), (t) => t.includes('⊢ b = a'))
+    await setText('example (a b : Nat) (h : a = b) : b = a := by\n  exact nonsense\n')
+    await waitFor("Lean's error for the next edit", () => vscode.languages.getDiagnostics(uri).map((d) => d.message).join(), (m) => /nonsense/.test(m))
+  } finally {
+    await setText(before)
+    await browser.close()
+  }
+})
+
 test("F12 on a name defined in Lean itself opens its file in our editor, read-only", async () => {
   const { chromium } = await import('playwright-core')
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)

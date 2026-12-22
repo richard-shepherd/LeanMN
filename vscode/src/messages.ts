@@ -29,6 +29,14 @@ export interface Requests {
   suggest: { params: { position: LinePosition }; answer: { list: number; names: string[]; kinds: number[]; isIncomplete: boolean } }
   /** The type and documentation of the suggestion at `index` in the `list`. */
   suggestionDetails: { params: { list: number; index: number }; answer: SuggestionDetails }
+  /** Whether there are quick fixes for `range`. */
+  hasQuickFixes: { params: { range: Range }; answer: boolean }
+  /** The quick fixes for `range`. `list` is to ask for one of them to be made with. */
+  quickFixes: { params: { range: Range }; answer: { list: number; titles: string[] } }
+  /** Makes the quick fix at `index` in the `list`. Gives why if it wasn't made. */
+  applyQuickFix: { params: { list: number; index: number }; answer: { problem: string } | null }
+  /** The uses of the name at `position` that are in the file. */
+  uses: { params: { position: LinePosition }; answer: Range[] }
 }
 export type Ask = { [K in keyof Requests]: { kind: K; params: Requests[K]['params'] } }[keyof Requests]
 

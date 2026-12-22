@@ -8,9 +8,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 48 (2026-12-22).** The code review's work is finished (steps 5 and 6): everything we use of the Lean extension is
-  checked at start, with what's missing logged, and the notes and comments are done. What was left is in `parked.md`.
+- **Last session: 49 (2026-12-22).** Quick fixes (Ctrl+. and a lightbulb), a name's uses highlighted, and Restart File
+  (Ctrl+Shift+X, the Lean extension's key). Tested with real Lean; he hasn't tried them yet.
 - **Awaiting from him:**
+  - How quick fixes, the lightbulb and the highlighting feel, and whether Ctrl+Shift+X suits him (it's VS Code's Extensions view elsewhere).
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
   - How typing bars feels: they work, but stay at normal height, rather than growing, until the math is finished.
   - Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, as before, but is now drawn as (n mod 2)k, so it shows.
@@ -25,9 +26,8 @@ rather than adding to it. This is the only file read every session, so keep it s
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor when he moves it quickly (fixed in session 48).
 - **Next**, unless new notes from the book (*The Mechanics of Proof*) come first, as they matter most. Details in `extension-plan.md`.
-  1. **Quick fixes** (Ctrl+., including "Try this"): summarise it and get his OK first.
-  2. **The small extras**, as one batch of whichever he picks. It could share a session with 1, if he decides both at the start.
-  3. **E4** (settings, polish, packaging), on its own, perhaps as two sessions: settings, then the `.vsix`.
+  1. **E4** (settings, polish, packaging), on its own, perhaps as two sessions: settings, then the `.vsix`. Summarise it and get his OK first.
+  2. **Find All References, Peek Definition and multiple cursors**: only if he misses them.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -39,10 +39,11 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   on hover, MN in comments, Lean's abbreviations, line numbers and commands, Find and Replace (with MN in a search), Go to Line.
 - **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (not yet F12, Alt+←/→, F3, undo and the infoview's); the cursor in the status bar; each file's
   place kept; reopening as text and back.
-- **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, and Rename (all the files or none, not library names).
+- **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, Rename (all the files or none, not library names),
+  quick fixes, a name's uses, and Restart File.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,070 unit and browser tests on a minimal test page (`npm test`), 38 in a real VS Code
-  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 13 with real Lean (`npm run test:lean`), and our conversions against
+- **Tests:** 1,078 unit and browser tests on a minimal test page (`npm test`), 39 in a real VS Code
+  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
 ## Decisions
@@ -144,8 +145,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
-- **"Try this"** works from the infoview: clicking a suggestion edits the file in LeanMN (the user tried it, 2026-12-22). `exact?` and `apply?`
-  had timed out at Lean's heartbeat limit, in VS Code's text editor too. In the editor itself (Ctrl+.) it's part of quick fixes, not built yet.
+- **"Try this"** works from the infoview (the user tried it) and with Ctrl+. in the editor. `exact?` and `apply?` had timed out at Lean's
+  heartbeat limit, in VS Code's text editor too.
 
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The temporary

@@ -14,6 +14,7 @@ import {
   leanExtension,
   leanIconsFolder,
   onLeanChanged,
+  restartFile,
   startedLeanClients,
   watchLeanDiagnostics,
   watchLeanProgress,
@@ -25,7 +26,9 @@ import { Suggester, type LeanSuggest } from './suggestions.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { Ask, FromPage, Requests, ToPage } from './messages.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
+import { QuickFixer } from './quickFixes.ts'
 import { prepareRename, renameAt } from './renames.ts'
+import { usesAt } from './uses.ts'
 import { cursorText, goToLineTarget, offsetsIn, positionIn, type LinePosition } from './positions.ts'
 
 /** The page's line commands (`lineCommands.ts`), each bound to VS Code's key for it in `package.json`. */
@@ -133,6 +136,8 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.replace', () => provider.runInPage('replace')),
     vscode.commands.registerCommand('leanMN.suggest', () => provider.runInPage('suggest')),
     vscode.commands.registerCommand('leanMN.rename', () => provider.runInPage('rename')),
+    vscode.commands.registerCommand('leanMN.quickFix', () => provider.runInPage('quickFix')),
+    vscode.commands.registerCommand('leanMN.restartFile', () => provider.restartFile()),
     vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
     ...LINE_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
   )
@@ -334,6 +339,12 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     if (editor) this.senders.get(editor.panel)?.({ type: 'run', command })
   }
 
+  /** Has Lean start the active one of our editors' file again. */
+  async restartFile() {
+    const editor = [...this.editors].find((e) => e.panel.active)
+    if (editor) await restartFile(editor.document)
+  }
+
   /** Our editor for `uri`: the active one if there are several. */
   editorFor(uri: vscode.Uri): InfoviewEditor | undefined {
     const all = [...this.editors].filter((e) => e.document.uri.toString() === uri.toString())
@@ -519,6 +530,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     let others: { id: number; change: () => Promise<{ problem: string } | null> } | undefined
     let latestRename = 0
 
+    const quickFixer = new QuickFixer(document)
     const suggester = new Suggester(document.uri, this.log, () => this.suggest)
     const answers: { [K in keyof Requests]: (params: Requests[K]['params']) => Promise<Requests[K]['answer']> } = {
       hover: ({ position }) => hoverAt(document.uri, position).catch(() => null),
@@ -542,6 +554,10 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       },
       suggest: ({ position }) => suggester.suggest(position),
       suggestionDetails: ({ list, index }) => suggester.detailsOf(list, index),
+      hasQuickFixes: ({ range }) => quickFixer.has(range),
+      quickFixes: ({ range }) => quickFixer.list(range),
+      applyQuickFix: ({ list, index }) => quickFixer.apply(list, index),
+      uses: ({ position }) => usesAt(document.uri, position),
     }
     const answer = async (id: number, { kind, params }: Ask) => {
       try {

@@ -80,6 +80,16 @@
         "category": "LeanMN"
       },
       {
+        "command": "leanMN.quickFix",
+        "title": "Quick Fix...",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.restartFile",
+        "title": "Restart File",
+        "category": "LeanMN"
+      },
+      {
         "command": "leanMN.toggleLineNumbers",
         "title": "Toggle Line Numbers",
         "category": "LeanMN"
@@ -183,6 +193,18 @@
       {
         "command": "leanMN.rename",
         "key": "f2",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.quickFix",
+        "key": "ctrl+.",
+        "mac": "cmd+.",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.restartFile",
+        "key": "ctrl+shift+x",
+        "mac": "cmd+shift+x",
         "when": "activeCustomEditorId == leanMN.editor"
       },
       {
@@ -362,6 +384,14 @@
         },
         {
           "command": "leanMN.rename",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.quickFix",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.restartFile",
           "when": "activeCustomEditorId == leanMN.editor"
         },
         {

@@ -779,3 +779,48 @@ body:has(.symbol-list.below) #editor .cm-tooltip:has(.lean-source) {
   color: var(--vscode-errorForeground, light-dark(#a1260d, #f48771));
   opacity: 1;
 }
+
+/* Quick fixes (Ctrl+.): the list has the look of the other lists, but its rows can be long. */
+#editor .cm-tooltip.quick-fixes {
+  max-width: min(46rem, 90vw);
+}
+
+#editor .quick-fixes li {
+  display: block;
+  padding: 0 0.75rem;
+  line-height: 1.3rem;
+  text-overflow: ellipsis;
+}
+
+/* The lightbulb, in the space between the line numbers and the text, so its gutter takes no room. */
+#editor .cm-gutter.quick-fix-gutter {
+  width: 0;
+  overflow: visible;
+}
+
+#editor .quick-fix-gutter .cm-gutterElement {
+  justify-content: flex-start;
+  padding: 0;
+}
+
+#editor .lightbulb {
+  flex: none;
+  padding: 0 0 0 4px;
+  font-size: 15px;
+  color: var(--vscode-editorLightBulb-foreground, light-dark(#ddb100, #ffcc00));
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+#editor .cm-noLineNumbers .lightbulb {
+  padding-left: 0;
+  font-size: 13px;
+}
+
+/* The uses of the name at the cursor. */
+#editor .name-use,
+#editor .name-use-in-math {
+  background: var(--vscode-editor-wordHighlightBackground, light-dark(rgb(87 87 87 / 0.25), rgb(87 87 87 / 0.72)));
+  border-radius: 2px;
+}

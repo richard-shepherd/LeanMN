@@ -661,6 +661,7 @@ const isLeanKey = isModKey('l')
 const isMathKey = isModKey('m')
 const isFindKey = isModKey('f')
 const isReplaceKey = isModKey('h')
+export const isQuickFixKey = isModKey('.')
 
 /**
  * Ctrl+A (Cmd+A), which a text box of ours has to deal with itself. VS Code would do it again a moment later,
@@ -668,9 +669,9 @@ const isReplaceKey = isModKey('h')
  */
 export const isSelectAllKey = isModKey('a')
 
-/** The keys of the page's own commands (`PageCommand`): Ctrl+M, Ctrl+L, Ctrl+F and Ctrl+H (Cmd on a Mac). */
+/** The keys of the page's own commands (`PageCommand`): Ctrl+M, Ctrl+L, Ctrl+F, Ctrl+H and Ctrl+. (Cmd on a Mac). */
 export const isCommandKey = (event: KeyboardEvent) =>
-  isMathKey(event) || isLeanKey(event) || isFindKey(event) || isReplaceKey(event)
+  isMathKey(event) || isLeanKey(event) || isFindKey(event) || isReplaceKey(event) || isQuickFixKey(event)
 
 /**
  * The host binds the keys of the page's commands itself, and runs them with `Page.run`. Those keys are then

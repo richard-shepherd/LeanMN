@@ -1372,3 +1372,140 @@ test('no suggestions in comments, math fields or read-only files', async () => {
   expect(await suggested()).toEqual([])
   expect(await asked()).toEqual([])
 })
+
+const FIXING = `example {x y : ℝ} (h : x = 2) : x = 2 := by
+  simp?
+  ring
+`
+const fixes = () => page.locator('.quick-fixes li')
+const fixNote = () => page.locator('.rename-note')
+const lightbulbs = () => page.locator('.lightbulb')
+const setFixing = (how: Parameters<TestHost['setFixing']>[0]) => page.evaluate((h) => testHost.setFixing(h), how)
+const showsCount = (locator: ReturnType<typeof fixes>, count: number) => vi.waitFor(async () => expect(await locator.count()).toBe(count), 3000)
+
+test('Ctrl+. lists the quick fixes at the cursor, and Enter makes the chosen one, as one undo step', async () => {
+  await open(FIXING)
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+  await press('Control+.')
+  await showsCount(fixes(), 2)
+  // Esc closes it, and so does moving the cursor.
+  await press('Escape')
+  await showsCount(fixes(), 0)
+  await press('Control+.')
+  await showsCount(fixes(), 2)
+  await press('ArrowLeft')
+  await showsCount(fixes(), 0)
+  await press('End')
+  await press('Control+.')
+  await showsCount(fixes(), 2)
+  await press('ArrowDown')
+  expect(await page.locator('.quick-fixes li.chosen').textContent()).toBe('Try this: rfl')
+  await press('ArrowDown')
+  await press('Enter')
+  const fixed = FIXING.replace('simp?', 'simp only [h]')
+  await fileIs(fixed)
+  await showsCount(fixes(), 0)
+  // The keyboard is still in the text, after what was put in.
+  await type('!')
+  await fileIs(fixed.replace('[h]', '[h]!'))
+  await press('Control+z')
+  await press('Control+z')
+  await fileIs(FIXING)
+})
+
+test('a lightbulb shows beside the cursor\'s line while there are quick fixes, and lists them when clicked', async () => {
+  await open(FIXING)
+  await page.locator('.cm-line').nth(2).click()
+  await pause(500)
+  await showsCount(lightbulbs(), 0)
+  const lineLeft = (await page.locator('.cm-line').nth(1).boundingBox())!.x
+  await page.locator('.cm-line').nth(1).click()
+  await showsCount(lightbulbs(), 1)
+  // Beside its own line, before its text, and it takes no room.
+  const [bulb, line] = [(await lightbulbs().boundingBox())!, (await page.locator('.cm-line').nth(1).boundingBox())!]
+  expect(line.x).toBe(lineLeft)
+  // From the gutter's edge, which is 1 px wide.
+  expect(bulb.x).toBeGreaterThanOrEqual(line.x - 1)
+  expect(bulb.x + bulb.width).toBeLessThanOrEqual(line.x + 28)
+  expect(Math.abs(bulb.y + bulb.height / 2 - (line.y + line.height / 2))).toBeLessThan(4)
+  await lightbulbs().click()
+  await showsCount(fixes(), 2)
+  await fixes().nth(1).click()
+  await fileIs(FIXING.replace('simp?', 'rfl'))
+  await showsCount(lightbulbs(), 0)
+})
+
+test("quick fixes aren't listed if the text changed while Lean answered, and problems are said", async () => {
+  await open(FIXING)
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+  await setFixing({ isHeld: true })
+  await press('Control+.')
+  await vi.waitFor(async () => expect(await fixNote().textContent()).toContain('Looking'), 3000)
+  await type(' ')
+  await setFixing({ problem: 'Not possible.' })
+  await pause(200)
+  expect(await fixes().count()).toBe(0)
+  await press('Control+.')
+  await showsCount(fixes(), 2)
+  await press('Enter')
+  await vi.waitFor(async () => expect(await fixNote().textContent()).toBe('Not possible.'), 3000)
+  await page.locator('.cm-line').nth(2).click()
+  await press('Control+.')
+  await vi.waitFor(async () => expect(await fixNote().textContent()).toBe('No quick fixes here.'), 3000)
+})
+
+test('Ctrl+. in a math field finishes the math first, keeping its changes', async () => {
+  const TEXT = 'example {x : ℝ} : x = 2 := by simp?\n'
+  await open(TEXT)
+  await openMath(0)
+  await press('End')
+  await type('+1')
+  await press('Control+.')
+  await showsCount(fixes(), 2)
+  expect(await page.locator('math-field').count()).toBe(0)
+  await fileIs(TEXT.replace('x = 2', 'x = 2 + 1'))
+  await press('Enter')
+  await fileIs(TEXT.replace('x = 2', 'x = 2 + 1').replace('simp?', 'simp only [h]'))
+})
+
+const USES = `example {x₁ x₂ : ℝ} (hx : x₁ ^ 2 / (x₂ + x₁) = x₂ ^ 1) : x₁ = 0 := by
+  simp [hx, x₂]
+example {x₂ : ℝ} : x₂ = 1 := by
+  simp
+`
+/** The text highlighted, and the letters highlighted in each drawn math. */
+const highlighted = () => page.evaluate(() => ({
+  text: [...document.querySelectorAll('.name-use')].map((el) => el.textContent),
+  math: [...document.querySelectorAll('.math')].map((math) => math.querySelectorAll('.name-use-in-math').length),
+}))
+const highlightedIs = (text: string[], math: number[]) => vi.waitFor(async () => expect(await highlighted()).toEqual({ text, math }), 3000)
+
+test('the uses of the name at the cursor are highlighted, in the text and by name in the math', async () => {
+  await open(USES)
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+  await press('ArrowLeft')
+  // In the fraction's denominator and on the right, but not `x₁`, nor the other example's.
+  await highlightedIs(['x₂', 'x₂'], [2, 0, 0])
+  await press('Home')
+  await pause(400)
+  await highlightedIs(['simp'], [0, 0, 0])
+  for (let i = 0; i < 'simp [h'.length; i++) await press('ArrowRight')
+  await highlightedIs(['hx', 'hx'], [0, 0, 0])
+  // They go at once when the text changes.
+  await type('y')
+  expect((await highlighted()).text).toEqual([])
+})
+
+test('the uses of the name at the cursor in a math field are highlighted, and the field stays open', async () => {
+  await open(USES)
+  await openMath(1)
+  await press('Home')
+  await highlightedIs(['x₁'], [2, 0])
+  await type('2')
+  await press('ArrowRight')
+  await highlightedIs(['x₁'], [2, 0])
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD')
+})

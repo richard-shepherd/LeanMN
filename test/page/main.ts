@@ -31,6 +31,11 @@ export interface TestHost {
    * or with this problem in changing the other files.
    */
   setRenaming(how: { isHeld?: boolean; isBroken?: boolean; othersProblem?: string }): void
+  /**
+   * How quick fixes go: held back until it's called again without `isHeld`, with a `problem` in making them. There are two
+   * for any line with `simp?`.
+   */
+  setFixing(how: { isHeld?: boolean; problem?: string }): void
   /** What the page has logged. */
   logged(): string[]
 }
@@ -47,14 +52,22 @@ let edits = 0
 const asked: string[] = []
 const logged: string[] = []
 let areSuggestionsHeld = false
+let fixingHow: Parameters<TestHost['setFixing']>[0] = {}
 let renamingHow: Parameters<TestHost['setRenaming']>[0] = {}
 
 /** The name at `pos` in `text`, if any. */
 function nameAt(text: string, pos: number): string | undefined {
-  for (const match of text.matchAll(/[\p{L}_][\p{L}\p{N}_.']*/gu)) {
+  for (const match of text.matchAll(/[\p{L}_][\p{L}\p{N}_.'₀-₉]*/gu)) {
     if (match.index <= pos && pos <= match.index + match[0].length) return match[0]
   }
   return undefined
+}
+
+/** Where `simp?` is on the line at `pos`, if it is. */
+function fixAt(text: string, pos: number): number | undefined {
+  const start = text.lastIndexOf('\n', pos - 1) + 1
+  const at = text.slice(start).split('\n')[0]!.indexOf('simp?')
+  return at < 0 ? undefined : start + at
 }
 
 /** Suggested whatever is typed, as Lean does not narrow them much either. 23 is a theorem, and 14 a tactic. */
@@ -120,6 +133,35 @@ const host: EditorHost = {
       },
     }
   },
+  async hasQuickFixes(file, from) {
+    return fixAt(page.textOf(file), from) !== undefined
+  },
+  async quickFixes(file, from) {
+    asked.push(`quick fixes at ${from}`)
+    do await new Promise((resolve) => setTimeout(resolve, 10))
+    while (fixingHow.isHeld)
+    const at = fixAt(page.textOf(file), from)
+    if (at === undefined) return { titles: [], apply: async () => undefined }
+    return {
+      titles: ['Try this: simp only [h]', 'Try this: rfl'],
+      async apply(index) {
+        if (fixingHow.problem) return fixingHow.problem
+        const { text } = opened!.document
+        window.testHost.change(text.slice(0, at) + ['simp only [h]', 'rfl'][index] + text.slice(at + 'simp?'.length))
+        return undefined
+      },
+    }
+  },
+  // Every whole use of the name in code after `example`, up to the next, so that two can have the same variables.
+  async uses(file, pos) {
+    const text = page.textOf(file)
+    const name = nameAt(text, pos)
+    const start = Math.max(0, text.lastIndexOf('example', pos))
+    const next = text.indexOf('example', pos + 1)
+    return [...text.matchAll(/[\p{L}_][\p{L}\p{N}_.'₀-₉]*/gu)]
+      .filter((match) => match[0] === name && match.index >= start && (next < 0 || match.index < next))
+      .map(({ index }) => ({ from: index, to: index + name!.length }))
+  },
   async suggest(file, pos) {
     do await new Promise((resolve) => setTimeout(resolve, 10))
     while (areSuggestionsHeld)
@@ -176,6 +218,7 @@ window.testHost = {
   document: () => opened?.document.text ?? '',
   asked: () => asked,
   holdSuggestions: (isHeld) => void (areSuggestionsHeld = isHeld),
+  setFixing: (how) => void (fixingHow = how),
   setRenaming: (how) => void (renamingHow = how),
   edits: () => edits,
   change(text) {

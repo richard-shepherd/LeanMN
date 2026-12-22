@@ -66,10 +66,10 @@ export interface LineNumbersLook {
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
  * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, `suggest` (Ctrl+Space) lists Lean's
  * suggestions for the name being typed, or shows and hides their details if they're listed, `rename` (F2) renames the
- * name at the cursor, and the line commands
+ * name at the cursor, `quickFix` (Ctrl+.) lists Lean's quick fixes there, and the line commands
  * (`lineCommands.ts`, such as `copyLineDown`) act on whole lines, as VS Code's text editor's.
  */
-export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | 'rename' | LineCommand
+export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | 'rename' | 'quickFix' | LineCommand
 
 /** What the page offers its host. */
 export interface Page {
@@ -156,6 +156,12 @@ export interface EditorHost {
    * with positions in the text as it was when asked, and then has the host make those to other files.
    */
   rename?(file: PageFile, pos: number, name: string): Promise<Renamed>
+  /** Whether there are quick fixes for `from` to `to` (the selection, or the cursor) in `textOf` the file. */
+  hasQuickFixes?(file: PageFile, from: number, to: number): Promise<boolean>
+  /** The quick fixes there. */
+  quickFixes?(file: PageFile, from: number, to: number): Promise<QuickFixes>
+  /** The uses of the name at `pos` in `textOf` the file, itself included, that are in the file. */
+  uses?(file: PageFile, pos: number): Promise<{ from: number; to: number }[]>
   /** Lean's suggestions for the name being typed at `pos` in `textOf` the file, or `null` if it has none. */
   suggest?(file: PageFile, pos: number): Promise<Suggestions | null>
   /** The panel of details beside the suggestions was shown or hidden with its key, for the host to remember. */
@@ -180,6 +186,13 @@ export type Renamed =
 export interface OthersProblem {
   problem: string
   isUnknown?: boolean
+}
+
+/** Edits that Lean offers to make. */
+export interface QuickFixes {
+  titles: string[]
+  /** Has the host make the one at `index`, if the file hasn't changed since. Gives what went wrong, if anything did. */
+  apply(index: number): Promise<string | undefined>
 }
 
 /** Lean's suggestions, in no useful order. There can be tens of thousands. */

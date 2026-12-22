@@ -183,9 +183,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   (cancellable), notifications and subscriptions, RPC sessions with keep-alives every 10 s, the
   infoview's settings (the Lean extension's `lean4.infoview.*`, shared with its infoview),
   persistent state, "Try this" style edits (`insertText`, `applyEdit`), and `showDocument`, which moves
-  our cursor if it's our file and opens a text editor otherwise. Not done: **Restart File** from the
-  infoview (it says to use Reopen as Text, as the Lean extension's way needs its own record of a text
-  editor), and the infoview's **right-click menu** (VS Code's menus for webviews are tied to the Lean
+  our cursor if it's our file and opens a text editor otherwise. Not done: the infoview's **right-click menu** (VS Code's menus for webviews are tied to the Lean
   extension's own panel).
 - **The clients:** `vscode/src/lean.ts` now gives the Lean extension's client provider (internals:
   `getClients`, `clientAdded`, `clientStopped`, and each client's `sendRequest`, events and so on),
@@ -334,6 +332,20 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   field's Lean, as letters come in the same order in both. The field is finished first.
 - **Ctrl+A in a text box of ours** also reaches VS Code, whose own Select All comes back to the page a moment later, selecting what's
   been typed since: typing `baz` straight after gave `az`. So Rename's box and Find's deal with the key themselves (`isSelectAllKey`).
+
+## Quick fixes, a name's uses, and Restart File
+- **What Lean offers as fixes:** "Try this", updating `#guard_msgs`, and from Batteries and Mathlib: replacing a deprecated name, a
+  skeleton for an instance or for a definition's equations (at `_`), starting a tactic proof, a pattern match for `cases` or `induction`,
+  adding `·` for each goal, removing tactics after "no goals", a calc block, and changing a binder's brackets. Only "Try this" has been tried.
+- **Edits worked out late:** `vscode.executeCodeActionProvider` only gives an edit that Lean works out when asked if its last argument (how
+  many to resolve) is high enough, and they can't be resolved afterwards. The lightbulb doesn't resolve them, so counts any without a command.
+- **Only edits are offered:** other extensions' fixes can be commands, which act on the active text editor, and ours isn't one.
+- **The lightbulb** has a gutter of no width, drawn over the space before the text, so it doesn't share a place with Lean's icons.
+- **Highlighting in drawn math** adds a class to the letters, as a decoration can't reach inside math, and changing one on a line with an
+  open field closes the field. The HTML isn't in reading order (a fraction's denominator comes first), and doesn't say which digits are
+  subscripts, so `uses.ts` goes by the name as written, and by where the digits are. In an open field, the letters aren't highlighted.
+- **Restart File** is only `didClose` and `didOpen` sent to Lean's server, with `dependencyBuildMode: 'once'` so that imports are built, as
+  the Lean extension does it. Its own command only works from a text editor.
 
 ## Autocompletion
 - **From the page:** `autocomplete.ts` (CodeMirror's `autocompletion`, unfiltered) → `EditorHost.suggest` → `suggestions.ts`,

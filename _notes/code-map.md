@@ -43,14 +43,15 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
   `highlighting`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
-- `goToDefinition`; `rename` (F2, its box); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
+- `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb); `uses` (highlights the name at the cursor's);
+  `cursorRest` (asks for those two once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
 - `math` (draws LaTeX, with numbers and names marked for colouring), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)
-- `lean` (the Lean extension's clients), `leanCheck` (a list of everything we use of the Lean extension, checked at start: add to it), `marks`, `definitions`, `renames`, `suggestions`, `lineNumbers`, `keys`
+- `lean` (the Lean extension's clients, and Restart File), `leanCheck` (a list of everything we use of the Lean extension, checked at start: add to it), `marks`, `definitions`, `renames`, `quickFixes`, `uses`, `suggestions`, `lineNumbers`, `keys`
 - `infoview` (the infoview's host), `rpc` (its link to its page)
 
 ## `vscode/webview/` (the editor's page in VS Code)

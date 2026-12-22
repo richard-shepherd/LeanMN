@@ -235,6 +235,30 @@ export function vscodeHost(): EditorHost {
         if (needsSpace) sync.sendAsTyped(false)
       }
     },
+    async hasQuickFixes(file, from, to) {
+      if (file !== opened?.file) return false
+      const text = page.textOf(file)
+      const range = { start: positionIn(text, from), end: positionIn(text, to) }
+      if (!(await inTime(opened.sync.settled()))) return false
+      return (await asker.ask('hasQuickFixes', { range }).catch(orNull)) ?? false
+    },
+    async quickFixes(file, from, to) {
+      if (file !== opened?.file) return { titles: [], apply: async () => undefined }
+      const text = page.textOf(file)
+      const range = { start: positionIn(text, from), end: positionIn(text, to) }
+      // Lean answers for the document, so it needs what's just been typed.
+      if (!(await inTime(opened.sync.settled()))) throw new Error(CANNOT_EDIT)
+      const { list, titles } = await asker.ask('quickFixes', { range })
+      return { titles, apply: async (index) => (await asker.ask('applyQuickFix', { list, index }))?.problem }
+    },
+    async uses(file, pos) {
+      if (file !== opened?.file) return []
+      const text = page.textOf(file)
+      if (!(await inTime(opened.sync.settled()))) return []
+      const uses = (await asker.ask('uses', { position: positionIn(text, pos) }).catch(orNull)) ?? []
+      const offsetOf = offsetsIn(text)
+      return uses.map(({ start, end }) => ({ from: offsetOf(start), to: offsetOf(end) }))
+    },
     suggestionDetailsToggled: (isShown) => post({ type: 'suggestionDetailsToggled', isShown }),
     navigate: (direction) => post({ type: 'navigate', direction }),
     scrolled(file, top) {

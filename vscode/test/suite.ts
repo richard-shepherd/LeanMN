@@ -957,6 +957,76 @@ test("Lean's suggestions: as a name is typed, and with Ctrl+Space, where Lean se
   }
 })
 
+test('Ctrl+. makes a quick fix, in the text and from a math field, but not one for an earlier text; the uses of a name are highlighted', async () => {
+  const TEXT = 'example (x : ℝ) (h : x = 2) : x = 2 := by\n  simp?\n'
+  await setDocument(TEXT)
+  const frame = await editor()
+  // Made up, as the tests have no Lean. Its edits are only worked out when asked for, as some of Lean's are.
+  const asked: vscode.Range[] = []
+  const provider = vscode.languages.registerCodeActionsProvider({ pattern: '**/Test.lean' }, {
+    provideCodeActions(document, range) {
+      asked.push(range)
+      const at = document.getText().indexOf('simp?')
+      if (at < 0) return []
+      const command = new vscode.CodeAction('Only a command')
+      command.command = { title: '', command: 'noop' }
+      const source = new vscode.CodeAction('Whole file', vscode.CodeActionKind.SourceFixAll)
+      source.edit = new vscode.WorkspaceEdit()
+      return [command, source, new vscode.CodeAction('Second'), Object.assign(new vscode.CodeAction('Try this: simp only [h]'), { isPreferred: true })]
+    },
+    resolveCodeAction(action) {
+      const document = documentOf()
+      const at = document.getText().indexOf('simp?')
+      const edit = new vscode.WorkspaceEdit()
+      edit.replace(uri, new vscode.Range(document.positionAt(at), document.positionAt(at + 5)), action.title === 'Second' ? 'rfl' : 'simp only [h]')
+      return Object.assign(action, action.edit || action.command ? {} : { edit })
+    },
+  })
+  const highlighter = vscode.languages.registerDocumentHighlightProvider({ pattern: '**/Test.lean' }, {
+    provideDocumentHighlights: (document) =>
+      [...document.getText().matchAll(/\bh\b/g)].map(({ index }) => new vscode.DocumentHighlight(new vscode.Range(document.positionAt(index), document.positionAt(index + 1)))),
+  })
+  const titles = () => frame.locator('.quick-fixes li').allInnerTexts()
+  try {
+    await frame.locator('.cm-line').nth(1).click()
+    await press('End')
+    await waitFor('the lightbulb', () => frame.locator('.lightbulb').count(), (n) => n === 1)
+    await press('Control+.')
+    await waitFor('the fixes, the preferred one first', titles, (all) => all.join() === 'Try this: simp only [h],Second')
+    await press('Enter')
+    const fixed = TEXT.replace('simp?', 'simp only [h]')
+    await documentIs(fixed)
+    await waitFor('the lightbulb to go', () => frame.locator('.lightbulb').count(), (n) => n === 0)
+    // One undo step.
+    await press('Control+z')
+    await documentIs(TEXT)
+    // From a math field, whose math is finished and in the document before Lean is asked.
+    await frame.locator('.math').last().click()
+    await waitFor('the math field', () => frame.locator('math-field').count(), (n) => n === 1)
+    await press('End')
+    await type('+1')
+    await press('Control+.')
+    await waitFor('the fixes', titles, (all) => all.length === 2)
+    assert.equal(await frame.locator('math-field').count(), 0)
+    const longer = TEXT.replace(': x = 2 :=', ': x = 2 + 1 :=')
+    await documentIs(longer)
+    // The cursor, which is after the math.
+    assert.equal(asked.at(-1)!.start.character, longer.indexOf(' :='))
+    // A change made elsewhere closes the list.
+    await setDocument(`-- Before\n${longer}`)
+    await waitFor('no list', titles, (all) => all.length === 0)
+    // The uses of the name at the cursor.
+    await setDocument(fixed)
+    await frame.locator('.cm-line').nth(1).click()
+    await press('End')
+    await press('ArrowLeft')
+    await waitFor('the uses', () => frame.locator('.name-use').allInnerTexts(), (all) => all.join() === 'h,h')
+  } finally {
+    provider.dispose()
+    highlighter.dispose()
+  }
+})
+
 type Range = { start: { line: number; character: number }; end: { line: number; character: number } }
 const isSame = (a: Range, b: Range) => JSON.stringify(a) === JSON.stringify(b)
 

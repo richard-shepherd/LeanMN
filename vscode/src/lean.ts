@@ -269,6 +269,26 @@ export async function watchLeanDiagnostics(
   return watching
 }
 
+/**
+ * Has Lean forget `document` and check it again from the start, with its imports as they are now, by closing and opening
+ * it in Lean's server. That's all the Lean extension's own Restart File does, which only works from a text editor.
+ */
+export async function restartFile(document: vscode.TextDocument): Promise<void> {
+  const client = started && clientFor(started, document.uri)
+  if (!client?.isRunning()) {
+    void vscode.window.showErrorMessage("Lean isn't running for this file, so it can't be restarted.")
+    return
+  }
+  const uri = document.uri.toString()
+  // As in the Lean extension: restarting is how a file has the imports it needs built.
+  const buildsAlways = vscode.workspace.getConfiguration('lean4').get<boolean>('automaticallyBuildDependencies') ?? false
+  await client.sendNotification('textDocument/didClose', { textDocument: { uri } })
+  await client.sendNotification('textDocument/didOpen', {
+    textDocument: { uri, languageId: document.languageId, version: document.version, text: document.getText() },
+    dependencyBuildMode: buildsAlways ? 'always' : 'once',
+  })
+}
+
 /** The folder of the Lean extension's gutter icons, if it's there. */
 export function leanIconsFolder(): vscode.Uri | undefined {
   const extension = leanExtension()

@@ -51,7 +51,8 @@ function rowCoords(view: EditorView, pos: number) {
   return { left: at.left, right: at.right, top: Math.min(at.top, ...beside.map((r) => r.top)), bottom: Math.max(at.bottom, ...beside.map((r) => r.bottom)) }
 }
 
-const under = (view: EditorView, dom: HTMLElement, mount?: () => void) => ({
+/** Has `dom` as a box under the cursor's row. */
+export const under = (view: EditorView, dom: HTMLElement, mount?: () => void) => ({
   dom,
   getCoords: (pos: number) => rowCoords(view, pos),
   offset: { x: 0, y: 4 },

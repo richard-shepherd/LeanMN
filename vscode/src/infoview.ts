@@ -6,7 +6,7 @@
 import * as vscode from 'vscode'
 import type { InfoviewApi, TextInsertKind } from '@leanprover/infoview-api'
 import type { HostApi } from '../infoview/main.ts'
-import { clientFor, leanExtension, whenLeanStarts, type LeanClient, type LeanClients } from './lean.ts'
+import { clientFor, leanExtension, restartFile, whenLeanStarts, type LeanClient, type LeanClients } from './lean.ts'
 import { INFOVIEW_FOLDER, INFOVIEW_SCRIPTS, INFOVIEW_SETTINGS, type LeanInfoviewConfig } from './leanCheck.ts'
 import { Rpc } from './rpc.ts'
 
@@ -488,12 +488,8 @@ export class Infoview implements vscode.Disposable {
       },
       showDocument: async ({ uri, selection }) => this.showDocument(vscode.Uri.parse(uri), selection),
       restartFile: async (uri) => {
-        const client = this.clients && clientFor(this.clients, vscode.Uri.parse(uri))
-        if (!client) return
-        // The Lean extension's way needs its own record of the document, which only text editors have.
-        void vscode.window.showInformationMessage(
-          'Restarting a file from the infoview isn\'t available in LeanMN yet. "Reopen as Text" and restart it there.',
-        )
+        const document = findDocument(uri)
+        if (document) await restartFile(document)
       },
       createRpcSession: async (uri) => {
         const client = this.requireClient(uri)

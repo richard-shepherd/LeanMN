@@ -5,7 +5,7 @@ import { fakeClient, fakeProvider } from './fakeVscode.ts'
 /** A Lean extension with all we use, but for `without`. */
 function extension(without: { file?: string; text?: string; setting?: string; kind?: string; key?: boolean } = {}) {
   const names = [
-    'infoview.autoOpen', 'infoview.style', 'decorationEditDelay', 'showDiagnosticGutterDecorations', 'showUnsolvedGoalsDecoration',
+    'infoview.autoOpen', 'infoview.style', 'automaticallyBuildDependencies', 'decorationEditDelay', 'showDiagnosticGutterDecorations', 'showUnsolvedGoalsDecoration',
     'unsolvedGoalsDecorationLightThemeColor', 'unsolvedGoalsDecorationDarkThemeColor', ...Object.keys(INFOVIEW_SETTINGS).map((key) => `infoview.${key}`),
   ].filter((name) => name !== without.setting)
   const kinds = ['Off', 'Double Checkmark', 'Circled Checkmark', 'Octopus', 'Tada'].filter((kind) => kind !== without.kind)

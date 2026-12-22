@@ -39,6 +39,7 @@ export const INFOVIEW_SETTINGS: Omit<LeanInfoviewConfig, 'codeTheme'> = {
 const SETTINGS = [
   'infoview.autoOpen',
   'infoview.style',
+  'automaticallyBuildDependencies',
   'decorationEditDelay',
   'showDiagnosticGutterDecorations',
   'showUnsolvedGoalsDecoration',

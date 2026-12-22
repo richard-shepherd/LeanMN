@@ -31,16 +31,12 @@ VS Code
 Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself
 through the Lean extension's client (as for suggestions), and the page draws the result, usually with a CodeMirror package.
 Summarise each to the user before building it. Done: Go to Definition, Go to Line, Find and Replace, the line commands,
-autocompletion, and Rename.
+autocompletion, Rename, quick fixes, highlighting a name's uses, and Restart File.
 
 1. Autocompletion is built. Maybe later: Lean names in math fields, and lemmas' types in MN in the documentation panel.
-2. **Quick fixes: Ctrl+. and a lightbulb.** `vscode.executeCodeActionProvider`, then apply the action's
-   edit (or run its command). Lean and Mathlib offer some, including "Try this" suggestions. Small to medium.
-3. Then, if the user wants them (each small; agreed in session 26: summarised together, and the ones he picks built as one batch, with multiple cursors): **highlighting other uses of the name under
-   the cursor** (`vscode.executeDocumentHighlights`), **Find All References** (Shift+F12,
-   `vscode.executeReferenceProvider`, results in a list), **Peek Definition** (Alt+F12), **Lean's own commands** that act on the active text
-   editor, such as Restart File (also not done in E3's infoview).
-4. Lower: Outline view, breadcrumbs, Go to Symbol in File (Ctrl+Shift+O). Multiple cursors (Ctrl+D,
+2. If the user misses them: **Find All References** (Shift+F12, `vscode.executeReferenceProvider`, results in a list), **Peek
+   Definition** (Alt+F12), and Lean's other commands that act on the active text editor, such as Restart Server.
+3. Lower: Outline view, breadcrumbs, Go to Symbol in File (Ctrl+Shift+O). Multiple cursors (Ctrl+D,
    Alt+click) are a small CodeMirror add-on; he has Ctrl+D as Copy Line Down, so ask which key he wants. With only
    CodeMirror's fixed keys so far: select line, bracket matching and others.
 

@@ -29,8 +29,10 @@ import {
   selectionInText,
   textWithField,
 } from './math.ts'
+import { quickFixes, runQuickFix } from './quickFixes.ts'
 import { rename, runRename } from './rename.ts'
 import { textEditing } from './textEditing.ts'
+import { nameUses } from './uses.ts'
 
 const isLineCommand = (command: string): command is LineCommand => (lineCommands as string[]).includes(command)
 
@@ -73,6 +75,11 @@ export function startPage(host: EditorHost) {
         abbreviationList,
         host.suggest ? autocomplete((pos) => host.suggest!(file, pos), detailsToggled) : [],
         lineNumbersSlot.of(lineNumbers(lineNumbersShown)),
+        // After the other gutters, as the lightbulb goes between them and the text.
+        host.hasQuickFixes && host.quickFixes
+          ? quickFixes({ has: (from, to) => host.hasQuickFixes!(file, from, to), list: (from, to) => host.quickFixes!(file, from, to) })
+          : [],
+        host.uses ? nameUses((pos) => host.uses!(file, pos)) : [],
         // The browser's own highlighting of selected text leaves out the math.
         drawSelection(),
         scrollPastEnd(),
@@ -172,6 +179,7 @@ export function startPage(host: EditorHost) {
       else if (command === 'suggest') {
         if (view.hasFocus) suggest(view, detailsToggled)
       } else if (command === 'rename') runRename(view)
+      else if (command === 'quickFix') runQuickFix(view)
       else if (command === 'editAsMath' || command === 'editAsLean') runMathCommand(view, command)
       // Only for the text or math being typed, not elsewhere in the page, such as in Find.
       else if (isLineCommand(command) && (view.hasFocus || view.state.field(mathState).editing)) runLineCommand(view, command)
