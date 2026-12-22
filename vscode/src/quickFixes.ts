@@ -38,7 +38,9 @@ export class QuickFixer {
 
   async list(range: LspRange): Promise<{ list: number; titles: string[] }> {
     const { version } = this.document
-    const actions = (await this.find(range, MOST)).filter(({ edit }) => edit)
+    const found = (await this.find(range, MOST)).filter(({ edit }) => edit)
+    // Lean offers the same one again for each goal, as for `all_goals exact?`.
+    const actions = [...new Map(found.map((action) => [JSON.stringify([action.title, action.edit!.entries()]), action])).values()]
     // Lean's own first choices first, as VS Code has them.
     actions.sort((a, b) => Number(b.isPreferred ?? false) - Number(a.isPreferred ?? false))
     const list = this.nextList++

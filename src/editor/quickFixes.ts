@@ -1,7 +1,8 @@
 /**
  * Quick fixes, as VS Code's: the edits that Lean offers at the cursor, such as "Try this", asked of it through the host.
  * Ctrl+. lists them, and a lightbulb beside the cursor's line, which can be clicked, says there are some. The host makes
- * the chosen one's edit, which comes back as a change made elsewhere: one undo step.
+ * the chosen one's edit, which comes back as a change made elsewhere: one undo step. An `[apply]` in one of Lean's messages
+ * makes its own without the list.
  *
  * The list closes when the text or the cursor changes, so that a fix is only ever made to the text it was for. The host
  * checks that too.
@@ -13,6 +14,7 @@ import { whenCursorRests } from './cursorRest.ts'
 import type { QuickFixes } from './host.ts'
 import { finishField, hostBindsKeys, isQuickFixKey, mathState } from './math.ts'
 import { under } from './rename.ts'
+import { fixFor } from './tryThis.ts'
 
 /** Asks the host about a range of the text: the selection, or the cursor. */
 export interface AskQuickFixes {
@@ -22,6 +24,7 @@ export interface AskQuickFixes {
 
 /** Before saying that Lean is being asked, so that it doesn't flash up when Lean is quick. */
 const LOOKING_DELAY_MS = 400
+const TEXT_CHANGED = 'The text changed meanwhile, so nothing was done. Try again.'
 
 interface Shown {
   tooltip: Tooltip
@@ -48,7 +51,8 @@ const shown = StateField.define<Shown | null>({
 
 const close = (view: EditorView) => view.dispatch({ effects: setShown.of(null) })
 
-function showNote(view: EditorView, text: string) {
+/** At the cursor, unless `pos` says where. */
+function showNote(view: EditorView, text: string, pos = view.state.selection.main.head) {
   const create = () => {
     const dom = document.createElement('div')
     dom.className = 'rename-note'
@@ -56,7 +60,7 @@ function showNote(view: EditorView, text: string) {
     dom.textContent = text
     return under(view, dom)
   }
-  view.dispatch({ effects: setShown.of({ tooltip: { pos: view.state.selection.main.head, create }, chosen: 0 }) })
+  view.dispatch({ effects: setShown.of({ tooltip: { pos, create }, chosen: 0 }) })
 }
 
 function drawList(view: EditorView, fixes: QuickFixes) {
@@ -174,6 +178,38 @@ const askers = new WeakMap<EditorView, AskQuickFixes>()
 export function runQuickFix(view: EditorView) {
   const ask = askers.get(view)
   if (ask && (view.hasFocus || view.state.field(mathState).editing)) void openList(view, ask)
+}
+
+/** Says why nothing was done, at the cursor. */
+export const sayTextChanged = (view: EditorView) => showNote(view, TEXT_CHANGED)
+
+/** Whether `[apply]` can be clicked in Lean's messages. */
+export const canApplySuggestions = (view: EditorView) => askers.has(view) && !view.state.readOnly
+
+/**
+ * Makes the fix for an `[apply]`'s `suggestion`, in a message about `from` to `to`. The cursor can be anywhere, so notes
+ * go by the message. Any math being typed has to be finished already, as that can move the message.
+ */
+export async function applySuggestion(view: EditorView, suggestion: string, from: number, to: number) {
+  const ask = askers.get(view)
+  if (!ask) return
+  close(view)
+  const { doc } = view.state
+  const isSame = () => view.state.doc === doc && !view.state.field(mathState).editing
+  const looking = setTimeout(() => isSame() && showNote(view, 'Looking for the edit…', from), LOOKING_DELAY_MS)
+  let problem: string | undefined
+  try {
+    const fixes = await ask.list(from, to)
+    const index = fixFor(suggestion, fixes.titles)
+    if (!isSame()) problem = TEXT_CHANGED
+    else if (index < 0) problem = "Couldn't tell which edit this is. Try the infoview, or Quick Fix."
+    else problem = await fixes.apply(index)
+  } catch (e) {
+    problem = e instanceof Error ? e.message : String(e)
+  }
+  clearTimeout(looking)
+  if (problem) showNote(view, problem, view.state.doc === doc ? from : undefined)
+  else if (view.state.field(shown)) close(view)
 }
 
 /** The lightbulb's gutter takes no room, and is drawn over the space before the text, so it has to come last. */

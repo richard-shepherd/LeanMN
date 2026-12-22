@@ -5,11 +5,13 @@
  * lines where unsolved goals are. They move with the text while it's edited, until newer ones arrive.
  */
 import { RangeSet, StateEffect, StateField, type EditorState, type Extension, type Range, type Text } from '@codemirror/state'
-import { Decoration, EditorView, GutterMarker, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
+import { Decoration, EditorView, GutterMarker, closeHoverTooltips, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
 import type { Diagnostic, GutterLook, GutterMark, Progress, Severity } from './host.ts'
 import { hoverPlace, mapRange, shownRange } from './feedbackRanges.ts'
 import { gutterIcons, hasLineAbove, hasLineBelow, ICON_NAMES } from './gutterIcons.ts'
-import { mathState } from './math.ts'
+import { finishField, mathState } from './math.ts'
+import { applySuggestion, canApplySuggestions, sayTextChanged } from './quickFixes.ts'
+import { messageParts } from './tryThis.ts'
 
 /** Lean's messages, with positions in the page's text. */
 export const setDiagnostics = StateEffect.define<Diagnostic[]>()
@@ -73,6 +75,30 @@ const underlines = StateField.define<DecorationSet>({
   provide: (field) => EditorView.outerDecorations.from(field),
 })
 
+/** An `[apply]` in `diagnostic`'s message, which makes the edit it suggests, as it does in the infoview. */
+function applyButton(view: EditorView, { from, to, message }: Diagnostic, text: string, suggestion: string) {
+  const dom = document.createElement('button')
+  dom.className = 'lean-apply'
+  dom.textContent = text
+  dom.title = 'Apply suggestion'
+  // Not reached with Tab: Ctrl+. does the same.
+  dom.tabIndex = -1
+  dom.addEventListener('mousedown', (event) => event.preventDefault())
+  dom.addEventListener('click', () => {
+    // Lean may have sent its messages again since the box was shown, so it isn't looked for by identity.
+    const index = view.state.field(diagnosticsState).findIndex((d) => d.from === from && d.to === to && d.message === message)
+    view.dispatch({ effects: closeHoverTooltips })
+    // The message has gone or moved, so its suggestion may have too.
+    if (index < 0) return sayTextChanged(view)
+    // This can change the text, which moves the message.
+    finishField(view)
+    view.focus()
+    const now = view.state.field(diagnosticsState)[index]!
+    void applySuggestion(view, suggestion, now.from, now.to)
+  })
+  return dom
+}
+
 /** The messages under the mouse, above the Lean source of math. */
 const messageTooltip = hoverTooltip((view, pos, side) => {
   const found = shownDiagnostics(view.state)
@@ -87,7 +113,9 @@ const messageTooltip = hoverTooltip((view, pos, side) => {
       for (const { diagnostic } of found) {
         const el = document.createElement('div')
         el.className = `lean-message lean-message-${diagnostic.severity}`
-        el.textContent = diagnostic.message
+        if (canApplySuggestions(view)) {
+          el.append(...messageParts(diagnostic.message).map(({ text, suggestion }) => (suggestion === undefined ? text : applyButton(view, diagnostic, text, suggestion))))
+        } else el.textContent = diagnostic.message
         dom.append(el)
       }
       return { dom }

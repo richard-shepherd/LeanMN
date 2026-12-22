@@ -10,6 +10,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 ## Where we are
 - **Last session: 51 (2026-12-22).** The last fixed keys can be changed in Keyboard Shortcuts: F12, Alt+←/→, F3, Shift+F3 and the infoview's.
   Tested, but he hasn't tried it: his installed copy needs `_install-vs.cmd` again. He confirmed session 50's work (the install, his keys, the look).
+- **Session 52 (2026-12-22):** `[apply]` in the hover can be clicked. He hasn't tried it yet.
 - **Awaiting from him:**
   - How dimming the tactics looks (`leanMN.dimTactics`). He hadn't noticed it, as it's off by default.
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
@@ -42,7 +43,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,085 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,092 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -143,7 +144,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
-- **"Try this"** works from the infoview (the user tried it) and with Ctrl+. in the editor.
+- **"Try this"** works from the infoview (the user tried it), with Ctrl+. in the editor, and by clicking `[apply]` in the hover (his request,
+  though VS Code's own editor doesn't).
 
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The first two are settings.

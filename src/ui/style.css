@@ -300,6 +300,20 @@ body {
   margin-top: 0.5rem;
 }
 
+/* `[apply]`, as a link, as in the infoview. */
+.lean-apply {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--vscode-textLink-foreground, light-dark(#006ab1, #3794ff));
+  cursor: pointer;
+}
+
+.lean-apply:hover {
+  text-decoration: underline;
+}
+
 .lean-message-error {
   --message-colour: light-dark(#e51400, #f14c4c);
 }

@@ -38,6 +38,8 @@ export interface TestHost {
    * for any line with `simp?`.
    */
   setFixing(how: { isHeld?: boolean; problem?: string }): void
+  /** Lean's only message: an info about `about`, which is in the text once. */
+  setMessage(about: string, message: string): void
   /** What the page has logged. */
   logged(): string[]
 }
@@ -221,6 +223,11 @@ window.testHost = {
   asked: () => asked,
   holdSuggestions: (isHeld) => void (areSuggestionsHeld = isHeld),
   setFixing: (how) => void (fixingHow = how),
+  setMessage(about, message) {
+    const { file, document } = opened!
+    const from = document.text.indexOf(about)
+    page.setDiagnostics(file, document.text, [{ from, to: from + about.length, severity: 'info', message }])
+  },
   setRenaming: (how) => void (renamingHow = how),
   edits: () => edits,
   change(text) {

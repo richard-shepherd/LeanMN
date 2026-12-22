@@ -40,6 +40,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   renamed, library names can't be, and Lean doesn't warn if the new name is already in use. F2 is a VS Code key binding (`leanMN.rename`).
 - Ctrl+. lists Lean's quick fixes at the cursor, such as "Try this" after `simp?`. A lightbulb beside the line shows that there are some,
   and clicking it lists them too. ↑ and ↓ choose one, Enter or a click makes it, and Esc closes the list. From a math field, the math is finished first.
+  Clicking `[apply]` in the message shown when the mouse rests on `simp?` makes that suggestion's edit too.
 - With the cursor on a name, in the text or in a math field, its uses in the file are highlighted: Lean's, so not another variable of the same name.
 - Ctrl+Shift+X (**LeanMN: Restart File**) has Lean check the file again from the start, building the files it imports if they've changed.
   The infoview's own restart does the same. Both keys are VS Code key bindings (`leanMN.quickFix` and `leanMN.restartFile`).

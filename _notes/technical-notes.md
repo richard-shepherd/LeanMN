@@ -339,6 +339,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   adding `·` for each goal, removing tactics after "no goals", a calc block, and changing a binder's brackets. Only "Try this" has been tried.
 - **Edits worked out late:** `vscode.executeCodeActionProvider` only gives an edit that Lean works out when asked if its last argument (how
   many to resolve) is high enough, and they can't be resolved afterwards. The lightbulb doesn't resolve them, so counts any without a command.
+- **`[apply]` in a message** is a widget that only the infoview can run: elsewhere, VS Code's text editor included, it's only text. In our
+  hover, clicking it makes the quick fix titled `Try this: ` and the suggestion's text (`tryThis.ts`). It isn't found for tactics that give
+  the fix a title of their own. The same fix offered more than once, as for each goal, is listed once.
 - **Only edits are offered:** other extensions' fixes can be commands, which act on the active text editor, and ours isn't one.
 - **The lightbulb** has a gutter of no width, drawn over the space before the text, so it doesn't share a place with Lean's icons.
 - **Highlighting in drawn math** adds a class to the letters, as a decoration can't reach inside math, and changing one on a line with an

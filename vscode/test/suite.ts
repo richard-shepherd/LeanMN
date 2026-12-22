@@ -1092,7 +1092,7 @@ test('Ctrl+. makes a quick fix, in the text and from a math field, but not one f
       command.command = { title: '', command: 'noop' }
       const source = new vscode.CodeAction('Whole file', vscode.CodeActionKind.SourceFixAll)
       source.edit = new vscode.WorkspaceEdit()
-      return [command, source, new vscode.CodeAction('Second'), Object.assign(new vscode.CodeAction('Try this: simp only [h]'), { isPreferred: true })]
+      return [command, source, new vscode.CodeAction('Second'), new vscode.CodeAction('Second'), Object.assign(new vscode.CodeAction('Try this: simp only [h]'), { isPreferred: true })]
     },
     resolveCodeAction(action) {
       const document = documentOf()

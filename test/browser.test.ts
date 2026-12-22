@@ -1308,8 +1308,12 @@ test("Ctrl+Space with the list open shows and hides the chosen one's details, wh
   // Long documentation scrolls, within the window, and scrolling or clicking it leaves the list open.
   await press('ArrowDown')
   await vi.waitFor(async () => expect(await details().innerText()).toContain('Simplifies everything.'))
-  const long = (await details().boundingBox())!
-  expect(long.y + long.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+  // CodeMirror places the panel, which limits its height, a moment after it's filled.
+  const long = await vi.waitFor(async () => {
+    const box = (await details().boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+    return box
+  })
   await page.mouse.move(long.x + 30, long.y + 60)
   await page.mouse.wheel(0, 200)
   await vi.waitFor(async () => expect(await details().evaluate((e) => e.scrollTop)).toBeGreaterThan(0))
@@ -1488,6 +1492,67 @@ test("quick fixes aren't listed if the text changed while Lean answered, and pro
   await page.locator('.cm-line').nth(2).click()
   await press('Control+.')
   await vi.waitFor(async () => expect(await fixNote().textContent()).toBe('No quick fixes here.'), 3000)
+})
+
+const applies = () => page.locator('.lean-apply')
+/** Rests the mouse on `simp?`, with a message suggesting these. */
+async function hoverSuggestions(suggestions: string[], line = 1) {
+  const message = `Try these:${suggestions.map((s) => `\n  [apply] ${s}`).join('')}`
+  await page.evaluate((m) => testHost.setMessage('simp?', m), message)
+  await page.mouse.move(0, 0)
+  const underlined = page.locator('.cm-line').nth(line).locator('[class*="lean-info"]').first()
+  await underlined.hover()
+  await showsCount(applies(), suggestions.length)
+  expect(await page.locator('.lean-message').textContent()).toBe(message)
+}
+
+test("clicking [apply] in a message makes its own suggestion, wherever the cursor is, as one undo step", async () => {
+  await open(FIXING)
+  await page.locator('.cm-line').nth(2).click()
+  await press('End')
+  await hoverSuggestions(['simp only\n    [h]', 'rfl'])
+  await applies().nth(1).click()
+  await fileIs(FIXING.replace('simp?', 'rfl'))
+  await showsCount(page.locator('.lean-messages'), 0)
+  // The keyboard is in the text, where the cursor was.
+  await type('!')
+  await fileIs(FIXING.replace('simp?', 'rfl').replace('ring', 'ring!'))
+  await press('Control+z')
+  await press('Control+z')
+  await fileIs(FIXING)
+  await hoverSuggestions(['simp only\n    [h]', 'rfl'])
+  await applies().first().click()
+  await fileIs(FIXING.replace('simp?', 'simp only [h]'))
+})
+
+test('[apply] changes nothing, and says so, if the text changed while Lean answered, or no fix fits', async () => {
+  await open(FIXING)
+  await page.locator('.cm-line').nth(2).click()
+  await press('End')
+  await hoverSuggestions(['exact other'])
+  await applies().click()
+  await vi.waitFor(async () => expect(await fixNote().textContent()).toContain("Couldn't tell"), 3000)
+  await setFixing({ isHeld: true })
+  await hoverSuggestions(['rfl'])
+  await applies().click()
+  await type('!')
+  await setFixing({})
+  await vi.waitFor(async () => expect(await fixNote().textContent()).toContain('changed meanwhile'), 3000)
+  await fileIs(FIXING.replace('ring', 'ring!'))
+})
+
+test('[apply] finishes the math being typed first, keeping its changes', async () => {
+  const TEXT = 'example {x : ℝ} : x = 2 := by simp?\n'
+  await open(TEXT)
+  await hoverSuggestions(['rfl'], 0)
+  await page.mouse.move(0, 0)
+  await openMath(0)
+  await press('End')
+  await type('+1')
+  await page.locator('[class*="lean-info"]').first().hover()
+  await showsCount(applies(), 1)
+  await applies().click()
+  await fileIs(TEXT.replace('x = 2', 'x = 2 + 1').replace('simp?', 'rfl'))
 })
 
 test('Ctrl+. in a math field finishes the math first, keeping its changes', async () => {

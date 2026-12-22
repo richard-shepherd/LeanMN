@@ -355,6 +355,17 @@ test("Lean's quick fixes, and its uses of a name, and Restart File", async () =>
     await workbench.keyboard.press('Enter')
     const fixed = await waitFor('the fix made', text, (t) => t !== TEXT, 10_000)
     assert.match(fixed, /^.*\n  simp only \[.*h.*\]\nexample/)
+    // The same from the message's `[apply]`, which has to match what Lean calls the fix.
+    await setText(TEXT)
+    const apply = frame.locator('.lean-apply')
+    await waitFor("the message's [apply]", async () => {
+      await workbench.mouse.move(0, 0)
+      await frame.locator('.cm-line').nth(1).locator('[class*="lean-info"]').first().hover({ timeout: 1000 }).catch(() => undefined)
+      await apply.waitFor({ timeout: 1500 }).catch(() => undefined)
+      return apply.count()
+    }, (n) => n === 1, 30_000)
+    await apply.click()
+    assert.equal(await waitFor('the suggestion applied', text, (t) => t !== TEXT, 10_000), fixed)
     // `h`, but not the other example's.
     api.select(uri, at(0, 21))
     await waitFor('the uses', () => frame.locator('.name-use').allInnerTexts(), (all) => all.join() === 'h,h', 30_000)

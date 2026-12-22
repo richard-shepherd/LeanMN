@@ -44,7 +44,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
   `highlighting`, `dimming`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
-- `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb); `uses` (highlights the name at the cursor's);
+- `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb, and making an `[apply]`'s edit); `tryThis` (finds the `[apply]`s in a message, and their fixes); `uses` (highlights the name at the cursor's);
   `cursorRest` (asks for those two once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
