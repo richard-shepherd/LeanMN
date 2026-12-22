@@ -10,9 +10,11 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 46 (2026-12-22).** Part 3 of step 3 of `review-plan.md`, which finishes the step: factorials, bars inside bars and powers of `sᶜ` are
-  saved as Lean that parses. `|` can now be typed in a math field; before, nothing from the first one on was saved.
+  saved as Lean that parses. `|` can now be typed in a math field (before, nothing from the first one on was saved),
+  and opens one, as he asked.
 - **Awaiting from him:**
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
+  - How typing bars feels: they work, but stay at normal height, rather than growing, until the math is finished.
   - The two questions from the code review, under "Open questions", "To discuss later". Neither holds up the plan's other work.
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
@@ -123,7 +125,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 
 ### Typing (MN → Lean)
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
-  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. `|` does too, but not after a calc step, where it's more likely the next case of an `induction`. After `(h : `, a capital, `\` or ℝ stays as text.
+  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital,
+  `\` or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next
+  case of an `induction` (Claude's choice; he was told).
 - **Ctrl+M** opens MN anywhere, or turns the selection into math. **Ctrl+L** switches to plain Lean until the cursor
   leaves the expression.
 - Enter, clicking away or arrowing out keeps the change; **Esc cancels**. Backspace in an empty field deletes it.

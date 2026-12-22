@@ -42,6 +42,9 @@ _ = x                          x ^ 2 = 1 ∧ y = 2 ∨ x / 2 = 3
 | `x=1\or␣y=2` | `x = 1 ∨ y = 2` |
 | `x=\a␣+\b␣+\g␣+\e␣+\m␣` | `x = α + β + γ + ε + μ` |
 | `x=2\pi␣y` | `x = 2 * π * y` |
+| `x=y!-1` | `x = (y !) - 1` |
+| `x=\|y\|-1` | `x = \|y\| - 1` |
+| `x=\|\|y\|-1\|` | `x = \|(\|y\| - 1)\|` |
 | `pq=3`, editing `p * q = 2` | `p * q = 3` (neither is declared) |
 
 ## In the text around it
@@ -49,7 +52,8 @@ _ = x                          x ^ 2 = 1 ∧ y = 2 ∨ x / 2 = 3
 - `_ = 4x` Enter, then `:= by foo`: gives `_ = 4 * x := by foo`, and is drawn the whole time.
 - `_` then Backspace twice: the box goes, and the line can be deleted.
 - Clearing existing math and pressing Enter: no box is left. Typing `_=x y:=` there moves past the `:=` that's already there.
-- `(h : Even n)`, `(x : \R␣)` and `(f : \R \to \R)` stay as text. `have h : x` opens math.
+- `(h : Even n)`, `(x : \R␣)` and `(f : \R \to \R)` stay as text. `have h : x` opens math, and so does `have h : |`.
+- `|` on the line after a finished calc step stays as text.
 - `x = 1 +`, a new line, then `3x`: carries on as math.
 - `-- note` where a calc step could go: a comment, not math.
 - Undo, one step at a time, through `1␣y␣^␣12␣/␣2`.

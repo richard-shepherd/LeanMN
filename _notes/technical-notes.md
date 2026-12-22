@@ -74,6 +74,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **The scanner compares with `toLeanAsRead`,** not `toLean`, which would add brackets to `n ! - 1` in a file and so leave it as text.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
+- **`npm run survey` on all of Mathlib** takes over 100 s. It accepts folders, so four parts at once, of similar size, take well under that. About
+  1% of lines convert back differently: mostly added brackets, and the names in `parked.md`, (g).
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a

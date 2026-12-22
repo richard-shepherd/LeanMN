@@ -11,7 +11,7 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function.
-- Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
+- Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
   a blank line or after a case's `·` and a space. A box says they're loading while Lean looks them up.
@@ -19,7 +19,7 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
   and that's remembered.
 - Typing `\` and a letter in a math field lists the symbols that start that way, only those with a Lean version. ↑ and ↓ choose one, and
   Enter, Tab or a click takes it. Space finishes the name as typed.
-- Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. `:` or `)` ends it and carries on in the text.
+- Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:` or `)` ends it and carries on in the text.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it.
