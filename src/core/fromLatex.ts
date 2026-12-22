@@ -152,6 +152,22 @@ const LETTERS: Record<string, string> = {
   R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', reals: 'ℝ', naturals: 'ℕ', integers: 'ℤ', rationals: 'ℚ', complexes: 'ℂ',
 }
 
+/** Other letters that can be in Lean's names, which MathLive also writes as commands. They aren't in the list of symbols. */
+const OTHER_LETTERS: Record<string, string> = {
+  varrho: 'ϱ', varpi: 'ϖ', varsigma: 'ς', varkappa: 'ϰ', digamma: 'ϝ', ell: 'ℓ', hbar: 'ℏ', aleph: 'ℵ', beth: 'ℶ', gimel: 'ℷ', daleth: 'ℸ',
+  Im: 'ℑ', Re: 'ℜ', wp: '℘', mho: '℧', imath: 'ı', eth: 'ð',
+}
+
+/**
+ * The letters MathLive writes as a command that we give to another: `\\phi` is φ when typed, as in Lean, but is what MathLive
+ * writes for ϕ. So toLatex draws these four as `\\mathit{ϕ}`, and in a name's own font the command means exactly this letter.
+ */
+const EXACT_LETTERS: Record<string, string> = { phi: 'ϕ', epsilon: 'ϵ', vartheta: 'ϑ', Upsilon: 'ϒ' }
+export const AMBIGUOUS_LETTERS = new Set(Object.values(EXACT_LETTERS))
+
+const letterOf = (token: string, isExact = false): string =>
+  token.startsWith('\\') ? ((isExact && EXACT_LETTERS[token.slice(1)]) || (LETTERS[token.slice(1)] ?? OTHER_LETTERS[token.slice(1)] ?? '')) : token
+
 /**
  * The commands that have a Lean version, without their backslashes, and what each gives. For the list shown while
  * one is typed, so not those that only change how letters look, such as `\mathrm`.
@@ -204,7 +220,7 @@ interface NamePart {
 
 /** Whether a token can carry on a name that's already started. */
 const isNameStart = (token = '') =>
-  NAME_COMMANDS.has(token) || /^[\p{L}]$/u.test(token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token)
+  NAME_COMMANDS.has(token) || /^[\p{L}]$/u.test(letterOf(token))
 
 /** `s^{\\complement}`, which is `sᶜ`, or `s^{\\complement\\complement}`. */
 const isComplement = (power: string[]) => {
@@ -418,10 +434,18 @@ class Line {
   private namePart(token: string): NamePart {
     let text: string
     if (NAME_COMMANDS.has(token)) {
-      text = this.argument().join('').replaceAll('\\_', '_')
+      let parts = this.argument()
+      if (token === '\\mathit') {
+        // Letters typed after `\\mathit{ϕ}` join it, but it's still a letter by itself.
+        const rest = parts.slice(1).flatMap((part) => (/^[\\\p{L}]/u.test(part) ? ['\\mathit', '{', part, '}'] : [part]))
+        this.tokens.splice(this.pos, 0, ...rest)
+        parts = parts.slice(0, 1)
+      }
+      // `\\mathrm{h\\alpha b}` is `hαb`: the space only ends the command.
+      text = parts.map((part) => (part === '\\_' ? '_' : /^\\[a-zA-Z]/.test(part) ? letterOf(part, true) || part : part.trim())).join('')
       if (token === '\\mathbb') text = LETTERS[text] ?? ''
     } else if (token === '\\placeholder') throw new UnsupportedError('empty box')
-    else text = token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token
+    else text = letterOf(token)
     if (!/^[\p{L}_][\p{L}\p{N}_'.!?]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}'`)
 
     while (/^\d$/.test(this.peek() ?? '')) text += this.tokens[this.pos++]

@@ -3,7 +3,9 @@ import {
   BINARY,
   BINDER_PREDICATES,
   LOGIC,
+  MOD_KINDS as MOD_KIND_LIST,
   PREC,
+  RELATION_OPS,
   bigOpPrec,
   type BinaryOp,
   type Binder,
@@ -24,8 +26,8 @@ export const KEYWORDS = new Set(
    termination_by try unless using where with`.split(/\s+/),
 )
 
-const RELATIONS = new Set<string>(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣', '≡'] satisfies RelationOp[])
-const MOD_KINDS = new Set<string>(['ZMOD', 'MOD', 'PMOD'] satisfies ModKind[])
+const RELATIONS = new Set<string>(RELATION_OPS)
+const MOD_KINDS = new Set<string>(MOD_KIND_LIST)
 /** Symbols that are names in their own right. */
 export const SYMBOL_NAMES = new Set(['∞', '⊤', '⊥', '∅'])
 
@@ -69,7 +71,12 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       if (!e) return e
       if (isSym('ᶜ') && tokens[pos]!.start === e.end) e = { kind: 'compl', arg: e, start: e.start, end: tokens[pos++]!.end }
       // Not `![a, b]`, a vector.
-      else if (isSym('!') && tokens[pos + 1]?.text !== '[') e = { kind: 'factorial', arg: e, start: e.start, end: tokens[pos++]!.end }
+      else if (isSym('!') && tokens[pos + 1]?.text !== '[') {
+        const mark = tokens[pos++]!
+        // Lean takes a `!` after a space as the start of an argument here: `n ! - 1` is `n` applied to `!(-1)`.
+        if (mark.start > e.end && (isSym('-') || (isSym('ᶜ') && tokens[pos]!.start === mark.end))) fail()
+        e = { kind: 'factorial', arg: e, start: e.start, end: mark.end }
+      }
       else return e
     }
   }
@@ -79,6 +86,8 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     if (!t) return null
     const { start, end, text } = t
     if (t.kind === 'num') {
+      // `1e5` and `0x1F`: typed as MN, these would be products.
+      if (!/^\d+(\.\d+)?$/.test(text)) fail()
       pos++
       return { kind: 'num', text, start, end }
     }
@@ -117,7 +126,8 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     }
     if (text === '√') {
       pos++
-      const arg = arithmetic(PREC.prefix)
+      // `√f x` is `(√f) x`, which then fails as `√f` can't be applied.
+      const arg = atom() ?? fail()
       return { kind: 'sqrt', arg, start, end: arg.end }
     }
     if (text === '∑' || text === '∏' || text === '⋃' || text === '⋂') {

@@ -91,7 +91,7 @@ describe('grouping follows Lean', () => {
     ['¬∀ x, p x', '[¬[∀{x}, [p x]]]'],
     ['∀ f : ℕ → ℕ, f 0 = 0', '[∀{f : [ℕ → ℕ]}, [[f 0] = 0]]'],
     ['|x - |y| | ≤ ‖v‖ ^ 2', '[|[x - |y|]| ≤ [‖v‖ ^ 2]]'],
-    ['√x ^ 2 = √(x + 1) * √f y', '[[[√x] ^ 2] = [[√([x + 1])] * [√[f y]]]]'],
+    ['√x ^ 2 = √(x + 1) * √(f y)', '[[[√x] ^ 2] = [[√([x + 1])] * [√([f y])]]]'],
     ['f ∘ g ∘ h = k', '[[f ∘ [g ∘ h]] = k]'],
     ['s ∩ t ∪ u \\ v ⊆ ∅', '[[[s ∩ t] ∪ [u \\ v]] ⊆ ∅]'],
     ['x < ∞ ∧ a = ⊤', '[[x < ∞] ∧ [a = ⊤]]'],
@@ -203,6 +203,13 @@ test.each([
   '{x : ℤ | ∃ k, x = 2 * k} = {(a, b)}',
 ])('toLean gives back %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
 
+// Lean reads these as `(√f) x`, and as `n` applied to `!(-1)`. Drawing them as they look would hide that.
+test.each(['√f x', 'a * √f x + 1', 'n ! - 1', '(n + 1) ! - 1', 'n !ᶜ', 'f n ! - 1'])("not what Lean reads, so stays as text: %s", (text) => expect(() => parseExpr(text)).toThrow())
+test.each(['√(f x)', '√x', '√|x|', 'f x * √y', '(n !) - 1', '(n + 1)! - 1', 'n ! + 1', '(n !)ᶜ', '-n !'])('what Lean reads, so is drawn: %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
+
+// Typing `1e5` in MN is 1·e5, so editing the line would change these.
+test.each(['1e5 + x', '1.5e-3 = x', '2E3', '1_000 + x', '0x1F + x', 'f 0x1F', 'f 1_000'])('a number that MN has no way to write stays as text: %s', (text) => expect(() => parseExpr(text)).toThrow())
+
 test('toLean brackets a ∀ that something follows', () => {
   const at = { start: 0, end: 0 }
   const p: Expr = { kind: 'name', text: 'p', ...at }
@@ -260,6 +267,14 @@ describe('toLatex', () => {
     ["x₁₂' + 1", "x_{12}' + 1"],
     ['f x * y', 'f\\,x \\cdot y'],
     ['f x ^ 2', '\\left(f\\,x\\right)^{2}'],
+    // `n mod 2k` would be read as `n % (2 * k)`.
+    ['n % 2 * k', '\\left(n \\bmod 2\\right) k'],
+    ['(n % 2) * k', '\\left(n \\bmod 2\\right) k'],
+    ['a * n % 2 * k * m', '\\left(a n \\bmod 2\\right) k m'],
+    ['n % 2 * 3', '\\left(n \\bmod 2\\right) \\cdot 3'],
+    ['k * n % 2', 'k n \\bmod 2'],
+    ['n % 2 / k', '\\frac{n \\bmod 2}{k}'],
+    ['n % (2 * k)', 'n \\bmod \\left(2 k\\right)'],
     // Brackets the layout replaces are dropped; optional ones are still shown.
     ['(3 * w + 1) / 3', '\\frac{3 w + 1}{3}'],
     ['(x * y) / x', '\\frac{\\left(x y\\right)}{x}'],
@@ -286,6 +301,9 @@ describe('toLatexLines keeps line breaks', () => {
     ['a +\r\n  b', ['a +', 'b']],
     ['a +\n\n b', ['a +', '', 'b']],
     ['(a +\n b) / 2', null],
+    // The brackets it's drawn with would be on different lines, and each line is typed by itself.
+    ['n %\n 2 * k', null],
+    ['n % 2 *\n k', ['\\left(n \\bmod 2\\right) \\cdot', 'k']],
     ['x ^ (a +\n b)', null],
     ['a /\n b', null],
   ])('%j', (text, expected) => expect(lines(text)).toEqual(expected))

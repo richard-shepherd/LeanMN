@@ -15,14 +15,23 @@ export interface Token {
   afterComment: boolean
 }
 
-const IDENT_START = 'A-Za-z_\\u0391-\\u039F\\u03A1\\u03A4-\\u03A9\\u03B1-\\u03BA\\u03BC-\\u03C9\\u2100-\\u214F\\u{1D49C}-\\u{1D59F}'
+/** Lean's `isIdFirst`: Greek without λ, Π and Σ, accented Latin without × and ÷, and letters such as ℝ and 𝓝. */
+const IDENT_START =
+  'A-Za-z_\\u0391-\\u039F\\u03A1\\u03A2\\u03A4-\\u03A9\\u03B1-\\u03BA\\u03BC-\\u03FB\\u1F00-\\u1FFE\\u2100-\\u214F\\u{1D49C}-\\u{1D59F}' +
+  '\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u017F'
+/** What Lean's `isSubScriptAlnum` adds after the first letter: subscript digits and letters, such as ₁, ₙ and ᵢ. */
+const SUBSCRIPTS = '\\u2080-\\u2089\\u2090-\\u209C\\u1D62-\\u1D6A\\u2C7C'
 /** One part of a name, between dots, as a regular expression. */
-export const IDENT_PART = `[${IDENT_START}][${IDENT_START}0-9'!?\\u2080-\\u2089\\u2090-\\u209C]*`
+export const IDENT_PART = `[${IDENT_START}][${IDENT_START}0-9'!?${SUBSCRIPTS}]*`
 const IDENT = new RegExp(`${IDENT_PART}(?:\\.${IDENT_PART})*`, 'uy')
 /** Mathlib's `ℝ≥0`, `ℝ≥0∞` and `ℚ≥0` are names, not relations. */
 const NONNEGATIVE = /[ℝℚ]≥0∞?/y
-const NUMBER = /\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y
+const NUMBER = /0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d+(?:_+\d+)*(?:\.\d+(?:_+\d+)*)?(?:[eE][+-]?\d+)?/y
 const STRING = /"(?:\\[^]|[^"\\])*"?/y
+/** `r"…"`, in which `\` is an ordinary character, or `r#"…"#`, which can have a `"` in it. */
+const RAW_STRING = /r(#*)"(?:[^]*?"\1|[^]*)/uy
+/** `'a'` or `'\n'`. Lean has tokens that end in a prime, such as `⁻¹'`, `''`, `∑'` and the `]'` of `a[i]'h`. */
+const CHARACTER = /(?<!['\]¹∘∑∏])'(?:\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|[^])|[^'\\])'/uy
 /** Multi-character symbols, longest first. Any other character is a symbol on its own. */
 const SYMBOL = /<->|<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
 
@@ -104,6 +113,7 @@ export function tokenize(text: string, comments?: { start: number; end: number }
     let kind: TokenKind
     let value: string | null
     if ((value = matchAt(NUMBER, text, pos))) kind = 'num'
+    else if ((value = matchAt(RAW_STRING, text, pos) ?? matchAt(CHARACTER, text, pos))) kind = 'string'
     else if ((value = matchAt(NONNEGATIVE, text, pos) ?? matchAt(IDENT, text, pos))) kind = 'ident'
     else if ((value = matchAt(STRING, text, pos))) kind = 'string'
     else {

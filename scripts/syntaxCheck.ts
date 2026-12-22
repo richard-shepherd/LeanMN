@@ -41,9 +41,6 @@ const WRITTEN: Way[] = ['printed', 'typed', 'bare']
  * fixed, the check says so, and it should come off the list.
  */
 const KNOWN: { cause: string; ways: Way[]; matches: RegExp }[] = [
-  // Whether to go on drawing these two is the user's to decide (see the notes' open questions).
-  { cause: '`√f x` is read as √(f x)', ways: ['read'], matches: /√f / },
-  { cause: '`n ! - 1` and `n !ᶜ` are read as if `!` ended there', ways: ['read'], matches: /! ?[-ᶜ]/ },
   // Lean refuses these alone, but not always after `∀ x,` or `∑ x,`, where what's left over goes outside.
   { cause: "chains of `↔`, and of `\\`, which Lean doesn't have", ways: ['read'], matches: /↔.*↔|[*/%∩\\] .*\\/ },
 ]

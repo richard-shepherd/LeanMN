@@ -6,17 +6,21 @@
 /** `∘` is composition, `∩`, `∪` and `\\` are for sets, and `⊔` and `⊓` are a lattice's. */
 export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '^' | '∘' | '∩' | '∪' | '\\' | '⊔' | '⊓'
 /** Relations keep the spelling used in the source, so `<=` is not rewritten as `≤`. */
-export type RelationOp = '=' | '≠' | '<' | '>' | '≤' | '≥' | '<=' | '>=' | '∈' | '∉' | '⊆' | '⊂' | '∣' | '≡'
+export const RELATION_OPS = ['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣', '≡'] as const
+export type RelationOp = (typeof RELATION_OPS)[number]
 
 /** `a ≡ b [ZMOD n]`: for integers, natural numbers, or anything with a `+` (PMOD). */
-export type ModKind = 'ZMOD' | 'MOD' | 'PMOD'
+export const MOD_KINDS = ['ZMOD', 'MOD', 'PMOD'] as const
+export type ModKind = (typeof MOD_KINDS)[number]
 
-export type BigOp = '∑' | '∏' | '⋃' | '⋂'
+export const BIG_OPS = ['∑', '∏', '⋃', '⋂'] as const
+export type BigOp = (typeof BIG_OPS)[number]
 
 /** As with relations, `->` and `<->` keep their ASCII spelling. */
 export type LogicOp = '∧' | '∨' | '→' | '->' | '↔' | '<->'
 
-export type QuantifierOp = '∀' | '∃' | '∃!'
+export const QUANTIFIER_OPS = ['∀', '∃', '∃!'] as const
+export type QuantifierOp = (typeof QUANTIFIER_OPS)[number]
 
 /** What can follow a bound name instead of a type, as in `∀ ε > 0,`. */
 export const BINDER_PREDICATES = new Set(['>', '<', '≥', '≤', '≠', '∈', '∉', '⊆', '⊂'])

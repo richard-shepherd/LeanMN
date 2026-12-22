@@ -1,3 +1,4 @@
+import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
@@ -190,7 +191,10 @@ class Renderer {
   }
 
   private product(e: InfixExpr): string {
-    const left = this.bracketed(e.left, PREC.mul, PREC.mul)
+    let left = this.bracketed(e.left, PREC.mul, PREC.mul)
+    // `n % 2 * k` would be read as n mod 2k. These brackets aren't in the Lean, so they have to be on one line, as each
+    // line is typed by itself. If they aren't, a break is lost here, and toLatexLines notices.
+    if (e.left.kind === 'binary' && e.left.op === '%') left = brackets(left.replaceAll('\n', ' '))
     // `2 * -1` must not look like 2 − 1.
     const isNegative = e.right.kind === 'neg'
     const right = isNegative ? brackets(this.latex(e.right)) : this.bracketed(e.right, PREC.mul + 1, 'last')
@@ -286,5 +290,5 @@ function nameLatex(name: string): string {
   const subscript = name.replace(/[^₀-₉]/g, '').replace(/./g, (d) => String(d.charCodeAt(0) - 0x2080))
   const [letter] = name
   const primes = name.replace(/[^']/g, '')
-  return letter + (subscript && `_{${subscript}}`) + primes
+  return (AMBIGUOUS_LETTERS.has(letter!) ? `\\mathit{${letter}}` : letter) + (subscript && `_{${subscript}}`) + primes
 }

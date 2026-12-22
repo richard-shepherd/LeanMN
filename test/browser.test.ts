@@ -94,6 +94,22 @@ example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
 `)
 })
 
+test('editing a line leaves the letters of its names as they were, and saves the brackets drawn around a mod', { timeout: 30_000 }, async () => {
+  for (const [math, saved] of [
+    ['ϕ + φ + ϵ + ε + ϑ + θ = x'],
+    ['xᵢ + hα + é1 + é + ℓ + ϱ + ϖ + 𝕜 = x'],
+    ['n % 2 * k = x', '(n % 2) * k = x'],
+  ] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open(`example : ${math} := by\n  simp\n`)
+    await openMath(0)
+    await press('End')
+    await type('+1')
+    await press('Enter')
+    await fileIs(`example : ${saved ?? math} + 1 := by\n  simp\n`)
+  }
+})
+
 test('brackets typed around the parts of fractions and exponents reach the Lean', { timeout: 30_000 }, async () => {
   for (const [typed, lean] of [
     ['(x+1)/2', '((x + 1)) / 2'],

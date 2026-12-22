@@ -88,7 +88,7 @@ test.each(['\\frac{\\left(x + 1\\right)}{2}', 'x^{\\left(n + 1\\right)}', '\\sqr
   (latex) => expect(toLatex(parseExpr(convert(latex)))).toBe(latex),
 )
 
-test.each(['n % f x * (y)', '-f x * (y)', '(a ∘ f x) * (y)', 'a ∘ f x * (y)'])("a bracket after a product with a function doesn't become its argument: %s", (lean) =>
+test.each(['(n % f x) * (y)', '-f x * (y)', '(a ∘ f x) * (y)', 'a ∘ f x * (y)'])("a bracket after a product with a function doesn't become its argument: %s", (lean) =>
   expect(convert(toLatex(parseExpr(lean)))).toBe(lean),
 )
 
@@ -158,6 +158,24 @@ test('brackets that depend on another line are drawn, as each line is typed by i
   expect(toLatexLines(parseExpr(source), source)![0]).toBe('\\left(n!\\right)')
 })
 
-test.each(['n ! - 1', 'n ! ^ 2', '|x - |y| |'])('Lean already in a file is still drawn, whatever brackets we would add: %s', (lean) =>
+test.each(['n ! ^ 2', '|x - |y| |'])('Lean already in a file is still drawn, whatever brackets we would add: %s', (lean) =>
   expect(tryParse(tokenize(lean))).toBeTypeOf('object'),
 )
+
+/** MathLive gives letters back as commands once the math is edited. */
+const AS_COMMANDS: Record<string, string> = { ϕ: '\\phi', φ: '\\varphi', ϵ: '\\epsilon', ε: '\\varepsilon', ϑ: '\\vartheta', α: '\\alpha', ℓ: '\\ell', ϱ: '\\varrho' }
+test.each(['ϕ + φ = ϵ + ε', 'ϕ₁ = ϑ', 'hα + 1 = ϕᵢ', 'hαb = ℓ + ϱ', "ϕ' = α"])('names keep their letters when MathLive writes them as commands: %s', (lean) => {
+  const latex = toLatex(parseExpr(lean)).replace(/([ϕφϵεϑαℓϱ])([a-z])?/g, (_, letter: string, next?: string) => AS_COMMANDS[letter] + (next ? ` ${next}` : ''))
+  expect(convert(latex)).toBe(lean)
+})
+test('letters typed next to ϕ are letters of their own', () => {
+  const names = new Map([['ϕ', 'value'], ['x', 'value']]) as typeof NAMES
+  expect(fromLatex('\\mathit{\\phi x}+1', undefined, names)).toBe('ϕ * x + 1')
+  expect(fromLatex('\\mathit{\\phi1}', undefined, names)).toBe('ϕ1')
+  expect(convert('\\phi')).toBe('φ')
+})
+
+test.each(['xᵢ + 1 = aⱼ', 'é1 = é', 'ϕ + φ = ϵ + ε', 'ϑ + θ = ϱ + ρ', 'x₁ₙ = 𝕜', 'f xᵢ * yᵢ = ℓ'])('names keep their letters: %s', (lean) => {
+  expect(tryParse(tokenize(lean))).toBeTypeOf('object')
+  expect(convert(toLatex(parseExpr(lean)))).toBe(lean)
+})

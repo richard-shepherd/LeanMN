@@ -4,7 +4,7 @@
  * They only have to be grammatical: what the names are, and whether the types fit, makes no difference.
  */
 import type { Names } from '../src/core/scope.ts'
-import { PREC, precOf, type BinaryOp, type Binder, type BigOp, type Expr, type LogicOp, type RelationOp } from '../src/core/tree.ts'
+import { BIG_OPS, BINARY, LOGIC, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
 
 /** `Omit` on each member of a union. */
 type Node<E = Expr> = E extends Expr ? Omit<E, 'start' | 'end'> : never
@@ -36,13 +36,14 @@ interface Construct {
 
 const number = (label: string, count: number, make: Construct['make']): Construct => ({ label, gives: 'number', takes: Array(count).fill('number'), make })
 
-const BINARY: BinaryOp[] = ['+', '-', '*', '/', '%', '^', '∘', '∩', '∪', '\\', '⊔', '⊓']
-const RELATIONS: RelationOp[] = ['=', '≠', '<', '>', '≤', '≥', '∈', '∉', '⊆', '⊂', '∣']
-const LOGIC: LogicOp[] = ['∧', '∨', '→', '↔']
-const BIG_OPS: BigOp[] = ['∑', '∏', '⋃', '⋂']
+// All of `tree.ts`'s, so that a new one is checked. Other spellings of an operator only convert back with `matchSpelling`.
+const isMainSpelling = (op: string) => !['<=', '>=', '->', '<->'].includes(op)
+const BINARY_OPS = Object.keys(BINARY) as BinaryOp[]
+const RELATIONS = RELATION_OPS.filter((op) => isMainSpelling(op) && op !== '≡')
+const LOGIC_OPS = (Object.keys(LOGIC) as LogicOp[]).filter(isMainSpelling)
 
 export const CONSTRUCTS: Construct[] = [
-  ...BINARY.map((op) => number(op, 2, (left, right) => at({ kind: 'binary', op, left: left!, right: right! }))),
+  ...BINARY_OPS.map((op) => number(op, 2, (left, right) => at({ kind: 'binary', op, left: left!, right: right! }))),
   number('neg', 1, (arg) => at({ kind: 'neg', arg: arg! })),
   number('√', 1, (arg) => at({ kind: 'sqrt', arg: arg! })),
   number('| |', 1, (body) => at({ kind: 'abs', delimiter: '|', body: body! })),
@@ -65,9 +66,9 @@ export const CONSTRUCTS: Construct[] = [
     label: '≡', gives: 'statement', takes: ['number', 'number', 'number'],
     make: (left, right, n) => at({ kind: 'relation', op: '≡', left: left!, right: right!, modulus: { kind: 'ZMOD', n: n! } }),
   },
-  ...LOGIC.map((op): Construct => ({ label: op, gives: 'statement', takes: ['statement', 'statement'], make: (left, right) => at({ kind: 'logic', op, left: left!, right: right! }) })),
+  ...LOGIC_OPS.map((op): Construct => ({ label: op, gives: 'statement', takes: ['statement', 'statement'], make: (left, right) => at({ kind: 'logic', op, left: left!, right: right! }) })),
   { label: '¬', gives: 'statement', takes: ['statement'], make: (arg) => at({ kind: 'not', arg: arg! }) },
-  ...(['∀', '∃'] as const).map((op): Construct => ({ label: op, gives: 'statement', takes: ['statement'], make: (body) => at({ kind: 'quantifier', op, binders: [binder('x')], body: body! }) })),
+  ...QUANTIFIER_OPS.map((op): Construct => ({ label: op, gives: 'statement', takes: ['statement'], make: (body) => at({ kind: 'quantifier', op, binders: [binder('x')], body: body! }) })),
 ]
 
 const LEAVES: Record<Sort, string[]> = { number: ['a', 'b', 'c', 'n', 'x', 'y'], statement: ['p', 'q'] }
