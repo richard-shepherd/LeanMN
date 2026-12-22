@@ -136,6 +136,7 @@ export function vscodeHost(): EditorHost {
     else if (message.type === 'gutter') feedback.gutter = message
     else if (message.type === 'unsolvedGoals') feedback.unsolvedGoals = message
     else if (message.type === 'gutterLook') page.setGutterLook(message.look)
+    else if (message.type === 'look') page.setLook(message.look)
     else if (message.type === 'lineNumbers') page.setLineNumbers(message.look)
     else if (message.type === 'answer' || message.type === 'failed') return asker.answered(message)
     else if (message.type === 'suggestionDetailsShown') return page.setSuggestionDetails(message.isShown)

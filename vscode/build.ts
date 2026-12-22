@@ -32,6 +32,7 @@ const bundle = (entry: string, outfile: string) =>
     // playwright-core is loaded from node_modules when the tests run.
     external: ['vscode', 'playwright-core'],
     sourcemap: true,
+    define: { BUILT_AT: JSON.stringify(new Date().toISOString()) },
     logLevel: 'warning',
   })
 

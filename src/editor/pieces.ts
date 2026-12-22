@@ -33,9 +33,9 @@ export interface Piece {
 
 /**
  * Splits each math range into one piece per line, so the file keeps its line breaks and
- * indentation. Ranges that can't be drawn are left out.
+ * indentation. Ranges that can't be drawn are left out, and so is math in comments if `inComments` is false.
  */
-export function findPieces(text: string): Piece[] {
+export function findPieces(text: string, inComments = true): Piece[] {
   const pieces: Piece[] = []
   for (const { start, end, expr } of findMathRanges(text)) {
     const lines = expr && toLatexLines(expr, text)
@@ -51,7 +51,7 @@ export function findPieces(text: string): Piece[] {
       lineStart = lineEnd + 1
     }
   }
-  for (const { start, end, expr } of findCommentMath(text)) {
+  for (const { start, end, expr } of inComments ? findCommentMath(text) : []) {
     pieces.push({ from: start, to: end, latex: toLatex(expr), expression: start, place: 'comment' })
   }
   return pieces.sort((a, b) => a.from - b.from)

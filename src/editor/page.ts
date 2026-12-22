@@ -3,8 +3,10 @@ import { isolateHistory } from '@codemirror/commands'
 import { Annotation, Compartment, EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
+import { applyLook } from '../ui/look.ts'
 import { abbreviationList } from './abbreviationList.ts'
 import { autocomplete, showSuggestionDetails, suggest } from './autocomplete.ts'
+import { dimming } from './dimming.ts'
 import { highlighting } from './highlighting.ts'
 import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Selection } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
@@ -27,6 +29,7 @@ import {
   runMathCommand,
   selectInText,
   selectionInText,
+  setWhatIsDrawn,
   textWithField,
 } from './math.ts'
 import { quickFixes, runQuickFix } from './quickFixes.ts'
@@ -48,6 +51,9 @@ const onlyHostChanges = EditorState.transactionFilter.of((tr) => (tr.docChanged 
 /** Holds the line numbers, which the host's settings can change while the page is open. */
 const lineNumbersSlot = new Compartment()
 
+/** Holds the dimming of the tactics, in the same way. */
+const dimmingSlot = new Compartment()
+
 /** Starts the editor in `#editor`, and hands it to `host`. */
 export function startPage(host: EditorHost) {
   const view = new EditorView({ parent: document.querySelector('#editor')! })
@@ -55,6 +61,7 @@ export function startPage(host: EditorHost) {
   /** The files that aren't being shown, as they were left. */
   const states = new Map<PageFile, EditorState>()
   let lineNumbersShown: LineNumbersShown = 'on'
+  let dimsTactics = false
   const detailsToggled = (isShown: boolean) => host.suggestionDetailsToggled?.(isShown)
 
   const stateOf = (file: PageFile): EditorState =>
@@ -89,6 +96,7 @@ export function startPage(host: EditorHost) {
         hostBindsKeys.of(host.bindsKeys === true),
         textEditing,
         highlighting,
+        dimmingSlot.of(dimsTactics ? dimming : []),
         indentGuides,
         EditorState.readOnly.of(!host.editable || file.readOnly === true),
         // A read-only file still has a cursor, for moving around in it, and for the infoview.
@@ -152,9 +160,21 @@ export function startPage(host: EditorHost) {
       setLineNumbersStyle(look)
       if (look.show === lineNumbersShown) return
       lineNumbersShown = look.show
-      const effects = lineNumbersSlot.reconfigure(lineNumbers(look.show))
-      for (const [file, state] of states) states.set(file, state.update({ effects }).state)
-      view.dispatch({ effects })
+      inEveryFile([lineNumbersSlot.reconfigure(lineNumbers(look.show))])
+    },
+
+    setLook(look) {
+      applyLook(look)
+      const effects: StateEffect<unknown>[] = []
+      const redraw = setWhatIsDrawn(look)
+      if (redraw) effects.push(redraw)
+      if (look.dimsTactics !== dimsTactics) {
+        dimsTactics = look.dimsTactics
+        effects.push(dimmingSlot.reconfigure(dimsTactics ? dimming : []))
+      }
+      if (effects.length > 0) inEveryFile(effects)
+      // The math may be another size.
+      view.requestMeasure()
     },
 
     select(file, from, to, isCentred) {
@@ -184,6 +204,11 @@ export function startPage(host: EditorHost) {
       // Only for the text or math being typed, not elsewhere in the page, such as in Find.
       else if (isLineCommand(command) && (view.hasFocus || view.state.field(mathState).editing)) runLineCommand(view, command)
     },
+  }
+
+  function inEveryFile(effects: StateEffect<unknown>[]) {
+    for (const [file, state] of states) states.set(file, state.update({ effects }).state)
+    if (shown) view.dispatch({ effects })
   }
 
   /** The selection last reported to the host, so it's only told about changes. */

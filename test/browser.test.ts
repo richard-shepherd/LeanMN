@@ -1029,6 +1029,40 @@ test('line numbers can be turned off, made relative to the cursor, and sized and
   await vi.waitFor(async () => expect((await numbers()).slice(1, 5)).toEqual(['3', '2', '1', '4']))
 })
 
+test('the settings for how the math and the text look', { timeout: 30_000 }, async () => {
+  await open('-- so `n ^ 2 = 4` holds\nexample (n : ℤ) (h : n ^ 2 = 4) : 4 = n ^ 2 := by rw [h]\n')
+  const look = (l: Parameters<TestHost['setLook']>[0]) => page.evaluate((x) => testHost.setLook(x), l)
+  const css = (selector: string, name: string) => page.locator(selector).first().evaluate((e, n) => getComputedStyle(e).getPropertyValue(n), name)
+  const drawn = () => page.locator('.math').count()
+  const all = await drawn()
+  const textSize = parseFloat(await css('.cm-line', 'font-size'))
+  expect(parseFloat(await css('.math', 'font-size'))).toBeCloseTo(1.1 * textSize, 1)
+  const ownColour = await css('.lean-keyword', 'color')
+  expect(await page.locator('.dimmed').count()).toBe(0)
+
+  await look({ mathSize: 1.5, mathThickness: 0, colours: { variable: 'rgb(255, 0, 0)', keyword: 'no such colour' }, dimsTactics: true })
+  expect(parseFloat(await css('.math', 'font-size'))).toBeCloseTo(1.5 * textSize, 1)
+  expect(parseFloat(await css('.math', '-webkit-text-stroke-width'))).toBe(0)
+  expect(await css('.math:not(.in-comment) .lean-variable', 'color')).toBe('rgb(255, 0, 0)')
+  expect(await css('.lean-keyword', 'color')).toBe(ownColour)
+  expect((await page.locator('.dimmed').allTextContents()).join('')).toBe(':= by rw [h]')
+
+  // Math in a comment is left as text, but can still be opened, and is text again afterwards.
+  await look({ drawsCommentMath: false, showsPreview: false })
+  expect(await drawn()).toBe(all - 1)
+  expect(await page.locator('.cm-line').first().textContent()).toBe('-- so `n ^ 2 = 4` holds')
+  await page.locator('.cm-line').first().click({ position: { x: 90, y: 8 } })
+  await press('Control+m')
+  await page.locator('math-field').waitFor()
+  await page.keyboard.type('+1')
+  await fileIs('-- so `n ^ 2 = 4 + 1` holds\nexample (n : ℤ) (h : n ^ 2 = 4) : 4 = n ^ 2 := by rw [h]\n')
+  expect(await page.locator('.cm-tooltip .lean-source').count()).toBe(0)
+  await press('Enter')
+  expect(await page.locator('.cm-line').first().textContent()).toBe('-- so `n ^ 2 = 4 + 1` holds')
+  await look({})
+  expect(await drawn()).toBe(all)
+})
+
 test('the editor gets the keyboard back if it loses it to nothing, and says so', { timeout: 30_000 }, async () => {
   await open(START)
   await page.locator('.cm-line').first().click()

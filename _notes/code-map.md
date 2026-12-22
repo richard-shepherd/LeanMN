@@ -19,7 +19,8 @@ after a folder list exactly its files, and that other files named here exist. Fi
 | Where math is drawn or opens | `scanner.ts`, `slot.ts`; then `npm run survey:places` |
 | Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts` |
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`) |
-| A setting | `vscode/src/lineNumbers.ts` is the pattern |
+| A setting | `vscode/src/look.ts` (and `lineNumbers.ts`), and `vscode/package.json` |
+| The `.vsix` | `vscode/package.ts` (`npm run package:vscode`), `_install-vs.cmd` |
 | Colours and look | `src/ui/colours.css` (`--lean-*`, `--math-*`), `style.css`; word lists in `highlight.ts` |
 
 ## To add notation
@@ -35,23 +36,23 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 
 ## `src/core/` (no editor)
 - `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
-- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `completions` (which suggestions match), `renaming` (what each use becomes)
+- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `tacticText` (what's dimmed), `completions` (which suggestions match), `renaming` (what each use becomes)
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
 - `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
-  `highlighting`, `indentGuides`, `lineNumbers`, `focus`
+  `highlighting`, `dimming`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
 - `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb); `uses` (highlights the name at the cursor's);
   `cursorRest` (asks for those two once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
-- `math` (draws LaTeX, with numbers and names marked for colouring), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
+- `math` (draws LaTeX, with numbers and names marked for colouring), `look` (the look's settings, as CSS variables), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)
-- `lean` (the Lean extension's clients, and Restart File), `leanCheck` (a list of everything we use of the Lean extension, checked at start: add to it), `marks`, `definitions`, `renames`, `quickFixes`, `uses`, `suggestions`, `lineNumbers`, `keys`
+- `lean` (the Lean extension's clients, and Restart File), `leanCheck` (a list of everything we use of the Lean extension, checked at start: add to it), `marks`, `definitions`, `renames`, `quickFixes`, `uses`, `suggestions`, `lineNumbers`, `look` (the settings), `keys`
 - `infoview` (the infoview's host), `rpc` (its link to its page)
 
 ## `vscode/webview/` (the editor's page in VS Code)

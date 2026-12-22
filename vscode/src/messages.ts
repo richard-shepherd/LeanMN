@@ -1,5 +1,5 @@
 /** What our extension and its editor page send each other. Texts have `\n` line endings. */
-import type { Diagnostic, GutterLook, GutterMark, LineNumbersLook, PageCommand, Progress, SuggestionDetails } from '../../src/editor/host.ts'
+import type { Diagnostic, EditorLook, GutterLook, GutterMark, LineNumbersLook, PageCommand, Progress, SuggestionDetails } from '../../src/editor/host.ts'
 import type { LinePosition } from './positions.ts'
 
 type Range = { start: LinePosition; end: LinePosition }
@@ -96,6 +96,7 @@ export type ToPage =
   /** How Lean's icons and unsolved-goals marks look, from the Lean extension's settings. */
   | { type: 'gutterLook'; look: GutterLook }
   /** How the line numbers look, from LeanMN's settings. */
+  | { type: 'look'; look: EditorLook }
   | { type: 'lineNumbers'; look: LineNumbersLook }
   /** The answer to the `ask` with this `id`, as `Requests` has it for its kind. */
   | { type: 'answer'; id: number; answer: unknown }

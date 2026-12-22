@@ -69,7 +69,7 @@
 
 .mn-drawn .math {
   display: inline-block;
-  font-size: calc(var(--vscode-editor-font-size) * 1.1);
+  font-size: calc(var(--vscode-editor-font-size) * var(--math-scale));
   -webkit-text-stroke-width: var(--math-thickness);
   line-height: 1.2;
 }

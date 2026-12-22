@@ -28,16 +28,17 @@ VS Code
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
 ## Next
-**E4: settings, polish, packaging.** Summarise it and get his OK first.
-- **Settings** for how the math looks (now fixed in `colours.css`: `--math-size`, `--math-thickness`; the
-  infoview's size is in `infoview.css`), colours (or the theme's), math in comments, the live preview, the shading of a name's uses (`--name-use` in `style.css`; the user asked), and dimming
-  tactic text (off by default). Follow the line numbers' pattern (`vscode/src/lineNumbers.ts`).
+**The rest of E4: keys.** Summarise it and get his OK first.
 - **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). So are
   F12, Alt+←/→ (`goToDefinition.ts`), F3 (`find.ts`), and undo and redo (`math.ts`), which have no VS Code binding of ours. The
   other commands' keys are already remappable, but the page only knows their default keys: `isCommandKey` in `math.ts`, `lineCommandOf`, and the
   lightbulb's tooltip.
-- **A `.vsix`** for his normal VS Code, not only the development window. Check the key bindings again with it. If publishing: the `.vsix` can be
-  uploaded by hand at marketplace.visualstudio.com/manage, without a token (Azure DevOps's global tokens are retired on 2027-01-27).
+- Undo and redo are best left alone: few remap them, and VS Code's own handling makes them the riskiest.
+
+## If publishing on the Marketplace
+The publisher is registered, and the `.vsix` can be uploaded by hand at marketplace.visualstudio.com/manage, without a token (Azure DevOps's global
+tokens are retired on 2027-01-27). First: an icon, a README for users only, a `repository` in `vscode/package.json`, and the licences of the
+libraries bundled in (MathLive, CodeMirror, codicons and others).
 
 ## Later: more editor features from VS Code
 Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself

@@ -1,3 +1,4 @@
+import type { Look } from '../ui/look.ts'
 import type { LineCommand } from './lineCommands.ts'
 
 /**
@@ -50,6 +51,16 @@ export interface GutterLook {
   unsolvedGoals: { light: string; dark: string }
 }
 
+/** How the math and the text look, and what's drawn, from the LeanMN settings. */
+export interface EditorLook extends Look {
+  /** Whether math in comments is drawn, or left as text in its backticks. */
+  drawsCommentMath: boolean
+  /** Whether the Lean of the math being typed is shown under it. */
+  showsPreview: boolean
+  /** Whether the text that says how each step is proved is dimmed. */
+  dimsTactics: boolean
+}
+
 /** How the line numbers look, from the LeanMN settings. */
 export interface LineNumbersLook {
   /** As VS Code's `editor.lineNumbers`: every line, none, distances from the cursor's line, or every 10th line. */
@@ -96,6 +107,8 @@ export interface Page {
   setGutterLook(look: GutterLook): void
   /** Whether the panel of details is shown beside the suggestions, in every file. It isn't until this is called. */
   setSuggestionDetails(isShown: boolean): void
+  /** How the math and the text look, in every file. */
+  setLook(look: EditorLook): void
   /** How the line numbers look, in every file. */
   setLineNumbers(look: LineNumbersLook): void
   /**

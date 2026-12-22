@@ -5,8 +5,8 @@ on paper, and typed in the way Wolfram Alpha accepts it, while the file stays or
 
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
 it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, with the goals in MN too, and its hover info and its ✓✓ marks and icons
-in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rename and quick fixes. The plan is in `_notes/extension-plan.md`. Next are settings,
-polish and packaging (E4).
+in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rename and quick fixes. The plan is in `_notes/extension-plan.md`. Next is
+making the last fixed keys remappable.
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -62,6 +62,10 @@ polish and packaging (E4).
   Line Numbers**) turns them off and back on. The settings under **LeanMN** set which are shown (`on`, `off`, `relative` to the
   cursor's line, or every 10th line, `interval`, as VS Code's `editor.lineNumbers`), their size as a fraction of the text's, and
   their colours, as CSS colours or VS Code theme colours such as `editorLineNumber.foreground`.
+- How it looks can be changed in VS Code's settings, under **LeanMN**, and open editors follow at once: the math's size and thickness
+  (`leanMN.math.*`, for the infoview too), whether math in comments is drawn and whether the Lean is shown as you type, the colours
+  (`leanMN.colors.*`), the shading of a name's uses (`leanMN.nameUses.shading`), and dimming how each step is proved, such as
+  `:= by ring` (`leanMN.dimTactics`, off unless set).
 - You can scroll past the end of the file, to type at a comfortable height.
 - Each file opens where you left it in LeanMN, with the same cursor and the same line at the top of the window.
 
@@ -72,6 +76,7 @@ Needs Node 24 or later, VS Code, and Microsoft Edge for the tests.
 npm install
 npm run build:vscode                  # builds it into vscode/dist
 code --extensionDevelopmentPath="$PWD\vscode" "D:\code\Lean\Scratchpad"   # in PowerShell, from this folder
+npm run package:vscode                # builds it, and packs it as vscode/dist/lean-mn.vsix
 npm run test:vscode                   # builds it, and runs its tests in a real VS Code
 npm run test:lean                     # the same with real Lean (slower; needs elan and the Lean extension)
 npm test                              # the unit tests, and the page's own tests in Edge
@@ -82,6 +87,12 @@ npm run check                         # npm test and the typecheck together, in 
 
 `_run-vs.cmd` builds it and runs the `code` line. A second window opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button
 at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back. Ctrl+K Ctrl+L does both.
+
+`_install-vs.cmd` packs it and installs it in your normal VS Code. Run it again to update, then reload VS Code's windows. The window from `_run-vs.cmd`
+uses the latest build instead of the installed copy, and **LeanMN: About LeanMN** says which one a window has, and when it was built. They share your
+settings and keys. If the folder is already open in another window, `_run-vs.cmd` opens an empty one, so close the other first. `.lean` files still open as text: to open them
+with LeanMN, add `"workbench.editorAssociations": { "*.lean": "leanMN.editor" }` to your settings.
+
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. If VS Code can't edit the file, an error message says so. Problems in the page are logged in the Output
 panel, under "LeanMN". So is anything LeanMN uses that an update of the Lean extension has removed, and a message says so.

@@ -556,6 +556,23 @@ test('Toggle Line Numbers, and Ctrl+K Ctrl+N in the page, turn them off and back
   }
 })
 
+test("the settings for the math's look reach the page", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  const settings = vscode.workspace.getConfiguration('leanMN')
+  const style = (name: string) => frame.locator('.math').first().evaluate((e, n) => getComputedStyle(e).getPropertyValue(n), name)
+  const before = parseFloat(await style('font-size'))
+  try {
+    await settings.update('math.size', 2.2, vscode.ConfigurationTarget.Global)
+    await waitFor('math twice the size', () => style('font-size'), (s) => Math.abs(parseFloat(s) - 2 * before) < 0.5)
+    await settings.update('colors.variable', 'editorError.foreground', vscode.ConfigurationTarget.Global)
+    await waitFor("the theme's colour", () => style('--lean-variable'), (c) => c.includes('--vscode-editorError-foreground') || c.startsWith('#') || c.startsWith('rgb'))
+  } finally {
+    for (const key of ['math.size', 'colors.variable']) await settings.update(key, undefined, vscode.ConfigurationTarget.Global)
+  }
+  await waitFor('the usual size', () => style('font-size'), (s) => Math.abs(parseFloat(s) - before) < 0.5)
+})
+
 test('toggling the infoview', async () => {
   await vscode.commands.executeCommand('leanMN.toggleInfoview')
   await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)

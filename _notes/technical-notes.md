@@ -417,3 +417,12 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
   the same Lean (results in `_notes/survey/run*.json`). After run 5 (session 30), 61.9% of Mathlib's statements are
   drawn, and all of the book's. A statement stays plain if it has any notation the parser lacks.
+
+## Packaging and the look's settings (session 50)
+- **`vscode/package.ts`** copies only what's needed to a temporary folder and packs that. The version's last number is the count of commits, as
+  VS Code may refuse to reinstall the version that's running.
+- **`node vscode/test/run.ts --packaged`** runs the `test:vscode` tests on what's in the `.vsix`. Pack it first.
+- **A development window** (`--extensionDevelopmentPath`) leaves out a folder that's open in another window, so opens empty (from VS Code 1.148's `mainImpl.js`).
+- **The look's settings** are CSS variables set on the page's root (`src/ui/look.ts`), replacing those in the style sheets. A colour that CSS doesn't know is ignored.
+- **Dimming** marks the text between the math, as opacity on a mark round the math would dim it too. It goes by the tactics' word list.
+- **Math in comments, when not drawn,** can still be opened with Ctrl+M: `editAsMath` looks for it in the text.

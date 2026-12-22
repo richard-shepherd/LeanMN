@@ -163,9 +163,24 @@ const setTyping = StateEffect.define<{ from: number; to: number } | null>()
 /** Replaces the whole list of unfinished pieces. Positions are those after the change it comes with. */
 const setUnfinished = StateEffect.define<Piece[]>()
 
+/** Whether math in comments is drawn, and whether the Lean of what's being typed is shown: the same in every file. */
+let drawsCommentMath = true
+let showsPreview = true
+
+/** Finds the math again, as what's drawn has changed. */
+const redraw = StateEffect.define<null>()
+
+/** Sets what's drawn. A state made before this has to be given the effect it returns, if any. */
+export function setWhatIsDrawn(look: { drawsCommentMath: boolean; showsPreview: boolean }): StateEffect<null> | undefined {
+  showsPreview = look.showsPreview
+  if (look.drawsCommentMath === drawsCommentMath) return undefined
+  drawsCommentMath = look.drawsCommentMath
+  return redraw.of(null)
+}
+
 /** The pieces found in the text, except where there's an unfinished expression. */
 function allPieces(text: string, unfinished: Piece[]): Piece[] {
-  const found = findPieces(text)
+  const found = findPieces(text, drawsCommentMath)
   const isFound = (u: Piece) => !u.isUnfinished && found.some((p) => p.from === u.from && p.to === u.to)
   const kept = unfinished.filter((u) => !isFound(u))
   const others = found.filter((p) => !kept.some((u) => p.expression <= u.to && u.expression <= p.to))
@@ -261,13 +276,14 @@ function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathStat
 
 export const mathState = StateField.define<MathState>({
   create: (state) =>
-    withDecorations({ pieces: findPieces(state.doc.toString()), unfinished: [], editing: null, typing: null }),
+    withDecorations({ pieces: findPieces(state.doc.toString(), drawsCommentMath), unfinished: [], editing: null, typing: null }),
   update(math, tr) {
     let { pieces, unfinished, editing, typing } = math
     if (tr.docChanged) unfinished = mapUnfinished(unfinished, tr.changes)
     for (const effect of tr.effects) if (effect.is(setUnfinished)) unfinished = effect.value
     const isSwitching = !tr.docChanged && findTyping(math, tr, [])?.from !== typing?.from
-    if (tr.docChanged || unfinished !== math.unfinished || isSwitching) {
+    const isRedrawn = tr.effects.some((effect) => effect.is(redraw))
+    if (tr.docChanged || unfinished !== math.unfinished || isSwitching || isRedrawn) {
       const all = allPieces(tr.newDoc.toString(), unfinished)
       typing = findTyping(math, tr, all)
       pieces = typing ? all.filter((p) => p.to < typing!.from || typing!.to < p.expression) : all
@@ -351,14 +367,14 @@ function showPreview(view: EditorView) {
     : convertEdit(doc, piece, endOfExpression(pieces, piece), latex)
   const dom = document.createElement('div')
   const ticks = piece.place === 'comment' ? 1 : 0
-  if (lean !== null) dom.append(drawSource(text, piece.from + ticks, piece.from + lean.length - ticks))
+  if (lean !== null && showsPreview) dom.append(drawSource(text, piece.from + ticks, piece.from + lean.length - ticks))
   if (problem !== null) dom.append(drawProblem(problem))
   const inFile = isUntouched ? undefined : (lean ?? editing.lean)
   // By default it would go under the line of text, and cover the bottom of a fraction.
   const getCoords = () => field.getBoundingClientRect()
   const preview = { pos: piece.from, create: () => ({ dom, getCoords, offset: { x: 0, y: 6 } }) }
-  const { lean: _, ...rest } = editing
-  view.dispatch({ effects: setEditing.of({ ...rest, preview, ...(inFile !== undefined && { lean: inFile }) }) })
+  const { lean: _, preview: _preview, ...rest } = editing
+  view.dispatch({ effects: setEditing.of({ ...rest, ...(dom.hasChildNodes() && { preview }), ...(inFile !== undefined && { lean: inFile }) }) })
 }
 
 function drawNote(text: string, className: string): HTMLElement {
@@ -796,7 +812,11 @@ function editAsMath(view: EditorView): boolean {
   if (view.state.field(mathState).editing) return true
   if (view.state.field(mathState).typing) view.dispatch({ effects: setTyping.of(null) })
   const { from, to, head } = view.state.selection.main
-  const touching = view.state.field(mathState).pieces.find((p) => p.from <= to && from <= p.to)
+  const isTouching = (p: Piece) => p.from <= to && from <= p.to
+  // Math in a comment can be opened even if the settings leave it as text.
+  const touching =
+    view.state.field(mathState).pieces.find(isTouching) ??
+    findPieces(view.state.doc.toString()).find((p) => p.place === 'comment' && isTouching(p))
   if (touching) {
     startEditing(view, touching, head <= touching.from ? 'start' : 'end')
     return true

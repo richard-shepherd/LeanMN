@@ -74,6 +74,12 @@ test('the infoview draws goals in MN, following the cursor, and goes back to Lea
     await waitFor('the goal before `subst h` drawn', drawn, (all) => all.join() === 'a = b,b = a')
     // The fonts are in our own folder, and must load from there.
     assert.ok(await frame.evaluate(async () => (await document.fonts.load('italic 16px KaTeX_Math')).length > 0), "The math font didn't load")
+    // The settings for how the math looks.
+    const size = () => frame.locator('.mn-drawn .math').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    const usual = await size()
+    await vscode.workspace.getConfiguration('leanMN').update('math.size', 2.2, vscode.ConfigurationTarget.Global)
+    await waitFor('math twice the size', size, (s) => Math.abs(s - 2 * usual) < 0.5, 10_000)
+    await vscode.workspace.getConfiguration('leanMN').update('math.size', undefined, vscode.ConfigurationTarget.Global)
     // The switch, which changes the setting.
     await frame.locator('#notation button[value=lean]').click()
     await waitFor('the setting', () => vscode.workspace.getConfiguration().get<boolean>('leanMN.infoview.mathNotation'), (isOn) => !isOn, 10_000)

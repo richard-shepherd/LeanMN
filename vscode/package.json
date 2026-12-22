@@ -2,7 +2,7 @@
   "name": "lean-mn",
   "displayName": "LeanMN",
   "description": "Write Lean proofs in mathematical notation (MN): the math drawn and typed as on paper.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -87,6 +87,11 @@
       {
         "command": "leanMN.restartFile",
         "title": "Restart File",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.about",
+        "title": "About LeanMN",
         "category": "LeanMN"
       },
       {
@@ -186,6 +191,90 @@
           "default": true,
           "markdownDescription": "Draw goals and hypotheses in the LeanMN Infoview in mathematical notation (MN). Off, they're as Lean shows them, with its hovers and clicks. The **MN / Lean** switch at the top of the infoview changes this.",
           "order": 4
+        },
+        "leanMN.math.size": {
+          "type": "number",
+          "default": 1.1,
+          "minimum": 0.3,
+          "maximum": 5,
+          "markdownDescription": "The size of math, in the editor and the infoview, as a fraction of the text's: `1` is the same size.",
+          "order": 10
+        },
+        "leanMN.math.thickness": {
+          "type": "number",
+          "default": 0.01,
+          "minimum": 0,
+          "maximum": 0.2,
+          "markdownDescription": "How much is added to the strokes of math, as a fraction of its size, as the math font is thinner than most code fonts. `0` adds none.",
+          "order": 11
+        },
+        "leanMN.math.inComments": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Draw the math in comments. Off, it stays as Lean in backticks, and **LeanMN: Edit as Math** (Ctrl+M) still opens it as math.",
+          "order": 12
+        },
+        "leanMN.math.livePreview": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the Lean for the math being typed, underneath it. Off, only problems are shown there, such as math with no Lean version.",
+          "order": 13
+        },
+        "leanMN.dimTactics": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Dim the text that says how each step is proved, such as `:= by ring` and `rel [h1]`, so that the math stands out.",
+          "order": 14
+        },
+        "leanMN.nameUses.shading": {
+          "type": "number",
+          "default": 0.5,
+          "minimum": 0,
+          "maximum": 1,
+          "markdownDescription": "The strength of the shading of the uses of the name at the cursor, as a fraction of VS Code's own. `0` is none.",
+          "order": 15
+        },
+        "leanMN.colors.math": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of math, apart from its variables and numbers: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 20
+        },
+        "leanMN.colors.variable": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of variables and hypotheses, in math and in the text: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 21
+        },
+        "leanMN.colors.constant": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of numbers: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 22
+        },
+        "leanMN.colors.tactic": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of tactics, such as `ring`: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 23
+        },
+        "leanMN.colors.keyword": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of keywords, such as `theorem`: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 24
+        },
+        "leanMN.colors.string": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of strings: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 25
+        },
+        "leanMN.colors.comment": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of comments, and the math in them: a CSS colour, such as `#4b69c6` or `gray`, or a VS Code theme colour, such as `editor.foreground`. Empty for LeanMN's own, which suits light and dark themes.",
+          "order": 26
         }
       }
     },

@@ -7,6 +7,7 @@
  */
 import type { EditorApi, InfoviewApi } from '@leanprover/infoview-api'
 import { isToggleInfoview } from '../src/keys.ts'
+import { applyLook, type Look } from '../../src/ui/look.ts'
 import { Rpc } from '../src/rpc.ts'
 import { GoalDrawing } from './drawGoals.ts'
 import './infoview.css'
@@ -73,6 +74,7 @@ for (const button of choices) {
     void host.setMathNotation(button.value === 'mn')
   })
 }
+applyLook(JSON.parse(document.body.dataset.look!) as Look)
 showMathNotation(document.body.dataset.notation === 'mn')
 
 const editorApi: EditorApi = {
@@ -136,6 +138,7 @@ void (async () => {
         ...api,
         setNote,
         showMathNotation,
+        applyLook,
         // For the tests: what the infoview shows, as text.
         isShowing: () => [document.querySelector('#note'), document.querySelector('#react_root')]
           .filter((e) => e && !(e as HTMLElement).hidden)

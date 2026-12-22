@@ -8,6 +8,8 @@ import type { InfoviewApi, TextInsertKind } from '@leanprover/infoview-api'
 import type { HostApi } from '../infoview/main.ts'
 import { clientFor, leanExtension, restartFile, whenLeanStarts, type LeanClient, type LeanClients } from './lean.ts'
 import { INFOVIEW_FOLDER, INFOVIEW_SCRIPTS, INFOVIEW_SETTINGS, type LeanInfoviewConfig } from './leanCheck.ts'
+import type { Look } from '../../src/ui/look.ts'
+import { changesLook, sharedLook } from './look.ts'
 import { Rpc } from './rpc.ts'
 
 export const INFOVIEW_VIEW_TYPE = 'leanMN.infoview'
@@ -49,6 +51,8 @@ type PageApi = InfoviewApi & {
   setNote(note: { text: string; button?: string } | undefined): Promise<void>
   /** Draws the goals in MN, or shows them as Lean has them. */
   showMathNotation(isOn: boolean): Promise<void>
+  /** How the math looks. */
+  applyLook(look: Look): Promise<void>
 }
 
 type Disposables = vscode.Disposable[]
@@ -126,6 +130,7 @@ export class Infoview implements vscode.Disposable {
       vscode.window.onDidChangeActiveColorTheme(sendConfig),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration(MATH_NOTATION)) void this.panel?.api.showMathNotation(isMathNotation())
+        if (changesLook(event)) void this.panel?.api.applyLook(sharedLook())
         if (event.affectsConfiguration('lean4.infoview')) sendConfig()
       }),
     )
@@ -243,7 +248,7 @@ export class Infoview implements vscode.Disposable {
 <link rel="stylesheet" href="${lean('index.css')}">
 <link rel="stylesheet" href="${ours('infoview/infoview.css')}">
 </head>
-<body data-notation="${isMathNotation() ? 'mn' : 'lean'}">
+<body data-notation="${isMathNotation() ? 'mn' : 'lean'}" data-look="${attribute(JSON.stringify(sharedLook()))}">
 <div id="notation" role="group" aria-label="Notation for goals">
 <button value="mn" title="Goals in mathematical notation">MN</button><button value="lean" title="Goals as Lean shows them">Lean</button>
 </div>
@@ -597,6 +602,8 @@ function codeTheme(): string {
 }
 
 /** The style the Lean extension gives its infoview: the editor's line height, and the user's `lean4.infoview.style`. */
+const attribute = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
+
 function infoviewStyle(): string {
   const editor = vscode.workspace.getConfiguration('editor')
   const fontSize = editor.get<number>('fontSize') ?? 14

@@ -1,4 +1,4 @@
-/* Lean's colours, and how math looks: shared by the editor and the infoview. */
+/* Lean's colours, and how math looks: shared by the editor and the infoview. The settings can replace these (see `look.ts`). */
 :root {
   /* Lean colours. The light ones follow the user's VS Code theme. */
   /* Darker than the theme's #448c27, for a contrast of 5.5 to 1 on white. The guideline is at least 4.5. */
@@ -13,7 +13,8 @@
    * How math looks: its size relative to the text around it, and an outline added to its strokes, as
    * the math font's are thinner than the code's. Exponents (70%) and italic letters are MathLive's own.
    */
-  --math-size: 1.1em;
+  --math-scale: 1.1;
+  --math-size: calc(var(--math-scale) * 1em);
   --math-thickness: 0.01em;
 }
 

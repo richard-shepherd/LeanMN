@@ -25,6 +25,7 @@ import {
 import { Suggester, type LeanSuggest } from './suggestions.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { Ask, FromPage, Requests, ToPage } from './messages.ts'
+import { changesLook, editorLook } from './look.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
 import { QuickFixer } from './quickFixes.ts'
 import { prepareRename, renameAt } from './renames.ts'
@@ -38,6 +39,9 @@ const LINE_COMMANDS: LineCommand[] = [
 ]
 
 export const VIEW_TYPE = 'leanMN.editor'
+
+/** When this was built: put in by `build.ts`. */
+declare const BUILT_AT: string
 
 /** What the extension gives its tests (and nothing else). */
 export interface TestApi {
@@ -138,6 +142,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.rename', () => provider.runInPage('rename')),
     vscode.commands.registerCommand('leanMN.quickFix', () => provider.runInPage('quickFix')),
     vscode.commands.registerCommand('leanMN.restartFile', () => provider.restartFile()),
+    vscode.commands.registerCommand('leanMN.about', () => void vscode.window.showInformationMessage(about(context))),
     vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
     ...LINE_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
   )
@@ -158,6 +163,14 @@ export function activate(context: vscode.ExtensionContext): TestApi {
       return listenToLean()
     },
   }
+}
+
+/** Which copy of LeanMN this is, as the installed one and the one being developed can both be in use, in different windows. */
+function about(context: vscode.ExtensionContext): string {
+  const { version } = context.extension.packageJSON as { version: string }
+  const built = new Date(BUILT_AT).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  const isInstalled = context.extensionMode === vscode.ExtensionMode.Production
+  return isInstalled ? `LeanMN ${version}, installed. Built ${built}.` : `LeanMN, the development copy. Built ${built}.`
 }
 
 const TOLD_LEAN_CHANGED = 'leanMN.toldLeanChanged'
@@ -469,6 +482,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       }, Math.max(0, wait))
     }
     const sendLineNumbers = () => send({ type: 'lineNumbers', look: lineNumbersLook() })
+    const sendEditorLook = () => send({ type: 'look', look: editorLook() })
     const sendLook = () => send({ type: 'gutterLook', look: gutterLook(hasIcons ? webview.asWebviewUri(iconsFolder!).toString() : undefined) })
 
     const edits = new DocumentEdits({
@@ -572,6 +586,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       suggester,
       webview.onDidReceiveMessage((message: FromPage) => {
         if (message.type === 'ready') {
+          // Before the text, so that it's drawn as set from the start.
+          sendEditorLook()
           sendText()
           sendDiagnostics()
           sendProgress()
@@ -638,6 +654,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('leanMN.lineNumbers')) sendLineNumbers()
+        if (changesLook(event)) sendEditorLook()
         if (!event.affectsConfiguration('lean4') && !event.affectsConfiguration('errorLens')) return
         sendLook()
         sendGutter()

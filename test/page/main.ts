@@ -3,7 +3,7 @@
  * document is kept in memory. It's synced as in VS Code, with `DocumentSync` and `DocumentEdits`, so it gets the text
  * tidied, and only when there are edits. The tests reach it through `window.testHost`.
  */
-import type { EditorHost, LineNumbersLook, Page, PageFile } from '../../src/editor/host.ts'
+import type { EditorHost, EditorLook, LineNumbersLook, Page, PageFile } from '../../src/editor/host.ts'
 import { startPage } from '../../src/editor/page.ts'
 import { DocumentEdits } from '../../vscode/src/documentEdits.ts'
 import { DocumentSync } from '../../vscode/webview/documentSync.ts'
@@ -24,6 +24,8 @@ export interface TestHost {
   asked(): string[]
   /** How the line numbers look, as from the settings. */
   setLineNumbers(look: LineNumbersLook): void
+  /** How the math and the text look, as from the settings, with the defaults for what's left out. */
+  setLook(look: Partial<EditorLook>): void
   /** Holds back suggestions, which can take a while with Mathlib, until it's called with `false`. */
   holdSuggestions(isHeld: boolean): void
   /**
@@ -228,6 +230,8 @@ window.testHost = {
     opened.edits.changed()
   },
   setLineNumbers: (look) => page.setLineNumbers(look),
+  setLook: (look) =>
+    page.setLook({ mathSize: 1.1, mathThickness: 0.01, usesShading: 0.5, colours: {}, drawsCommentMath: true, showsPreview: true, dimsTactics: false, ...look }),
   logged: () => logged,
 }
 
