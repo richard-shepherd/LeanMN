@@ -16,7 +16,7 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
   `npx vitest run test/browser.test.ts -t "<title>"`). Before committing code, run everything once with `npm run check`
   (the same as `npm test` and `npm run typecheck`, in parallel). Also before committing: `npm run test:vscode` when
   the change touches the extension or the page's link to its host, and `npm run test:lean` (real Lean, slower) when it
-  touches the infoview, starting Lean, or `vscode/src/lean.ts`, and after the Lean extension updates. And `npm run test:syntax`
+  touches the infoview, starting Lean, `vscode/src/lean.ts` or `leanCheck.ts`, and after the Lean extension updates. And `npm run test:syntax`
   (real Lean's parser, 15 s, no window) when it touches the conversion between Lean and MN, and after Mathlib updates.
 - **Suggest a new session** when a step is committed and confirmed and there's more to do, after the check below. Not
   for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.
@@ -46,6 +46,10 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
 ## Writing notes (Markdown)
 - Put any math containing `^` or `~` inside backticks, e.g. `n^2 - 4n + 4`. The user's Markdown
   viewer treats `^...^` as superscript. Unicode superscripts (n²) are fine too.
+
+## Comments in code
+- Say **why**, not what: the reason, what it relies on, what it doesn't handle. Where a test can say the same thing, prefer the test.
+- When changing code, check the comments around it, and in the file's introduction: nothing else checks that they're still true.
 
 ## Files
 - `test/fixtures/*.lean` are snapshots of the user's practice files (see its README). Read-only.

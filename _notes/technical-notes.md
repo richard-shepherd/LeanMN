@@ -35,7 +35,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `Init/Prelude.lean` works).
 - **Key bindings in `package.json`:** give a `win` key as well as `linux` and `mac`. The test VS Code used the `linux`
   key on Windows otherwise.
-- **The Lean extension's internals** (not a documented API, kept in `vscode/src/lean.ts`; check when it updates):
+- **The Lean extension's internals** (not a documented API; all listed in `vscode/src/leanCheck.ts`):
   `(await ext.activate()).allFeatures()` → `clientProvider.getClients()`, each with `sendRequest`. Its
   `diagnosticsChanged` gives all of a file's messages each time, with `leanTags` (1 unsolved goals, 2 goals
   accomplished), `fullRange` and `isSilent` (Goals accomplished is silent, so missing from

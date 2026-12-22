@@ -1,3 +1,11 @@
+/**
+ * Parses one math expression (tokens from `lexer.ts`) into a tree (`tree.ts`), for drawing.
+ *
+ * It must group things as Lean does, so the levels come from `tree.ts`, which `npm run test:syntax` checks against Lean. It doesn't
+ * decide what's valid: `a = b = c` or `x ^ -1` parses, as it can be drawn as written, and Lean reports it. But anything Lean would
+ * read differently from how it would look, such as `√f x`, must fail, as must anything not supported (`UnsupportedError`).
+ * It then stays as text.
+ */
 import { tokenize, type Token } from './lexer.ts'
 import {
   BINARY,
@@ -60,10 +68,6 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     throw new UnsupportedError(t ? `unexpected '${t.text}'` : 'unexpected end of expression')
   }
 
-  /**
-   * A number, name, `_`, bracketed expression, `|x|` or `√x`; null if the next token doesn't start one.
-   * A function's argument can't be `|x|`, as the `|` could as well be closing one, nor `√x`, as in Lean.
-   */
   /** An atom, with any `ᶜ` written straight after it, or a `!` for a factorial. */
   function atom(isArgument = false): Expr | null {
     let e = plainAtom(isArgument)
@@ -81,6 +85,11 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     }
   }
 
+  /**
+   * A number, name, `_`, bracketed expression, `|x|`, `√x`, `#s` or `∑ i, x`; null if the next token doesn't start one.
+   * As a function's argument, the last four aren't read. The `|` could as well be closing a `|x|`. Lean does take `f √x`,
+   * but we don't draw it.
+   */
   function plainAtom(isArgument: boolean): Expr | null {
     const t = tokens[pos]
     if (!t) return null

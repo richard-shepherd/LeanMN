@@ -79,7 +79,7 @@ npm run check                         # npm test and the typecheck together, in 
 at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back. Ctrl+K Ctrl+L does both.
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. If VS Code can't edit the file, an error message says so. Problems in the page are logged in the Output
-panel, under "LeanMN".
+panel, under "LeanMN". So is anything LeanMN uses that an update of the Lean extension has removed, and a message says so.
 
 Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
 On drawn math, it shows the math's Lean source instead. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of

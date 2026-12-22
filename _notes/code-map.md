@@ -15,12 +15,23 @@ after a folder list exactly its files, and that other files named here exist. Fi
 ## Where to start
 | To change | Start at |
 |---|---|
-| Notation (new symbol or operator) | `lexer.ts`, `tree.ts`, `parser.ts`, `toLatex.ts`, `toLean.ts`, `fromLatex.ts`; then `npm run survey` |
+| Notation (new symbol or operator) | "To add notation", below |
 | Where math is drawn or opens | `scanner.ts`, `slot.ts`; then `npm run survey:places` |
 | Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts` |
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`) |
 | A setting | `vscode/src/lineNumbers.ts` is the pattern |
 | Colours and look | `src/ui/colours.css` (`--lean-*`, `--math-*`), `style.css`; word lists in `highlight.ts` |
+
+## To add notation
+In this order. `test/notation.test.ts` names any operator that one of the conversions lacks, so run it as you go.
+1. `tree.ts`: the operator, with Lean's levels, or a new kind of node. The type checker then points to most of the rest.
+2. `lexer.ts`: only if it's a symbol of more than one character (`SYMBOL`).
+3. `parser.ts`, only for a new kind of node: binary, logical and relation symbols come from `tree.ts`'s tables.
+4. `toLean.ts` (a new kind of node) and `toLatex.ts` (how it's drawn).
+5. `fromLatex.ts`: what MathLive gives for it, to Lean. The list of symbols (`symbolList.ts`) follows from its tables.
+6. Typing: `typing.ts` if it needs a shortcut or an abbreviation; `OPERATOR` and `canContinue` in `slot.ts` if a line can end or
+   start with it; `PROOF_SYMBOLS` in `scope.ts` if it makes a statement.
+7. `test/randomMath.ts`, so that the random tests use it. Then `npm run test:syntax` (Lean agrees) and `npm run survey` (Mathlib).
 
 ## `src/core/` (no editor)
 - `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)

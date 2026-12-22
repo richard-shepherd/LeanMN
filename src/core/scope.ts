@@ -1,3 +1,11 @@
+/**
+ * What the names in a Lean file are, as far as its syntax shows. `fromLatex.ts` needs this for typed math: `ab` is `a * b` if both
+ * are variables, and `f(x)` is `f (x)` if `f` is a function, but `f * (x)` if it's a number.
+ *
+ * It only sees declarations in this file, in the usual forms, and knows only the usual number types. It doesn't know
+ * where a `·` block or a `fun` ends, so names last until the next statement. A name it doesn't know is
+ * `unknown`, or missing. Lean isn't asked, as the answer is needed at each key.
+ */
 import { tokenize, type Token } from './lexer.ts'
 import { KEYWORDS } from './parser.ts'
 import { STATEMENTS } from './scanner.ts'

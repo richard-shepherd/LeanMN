@@ -1,3 +1,9 @@
+/**
+ * The math to draw in a file, one piece for each line of it: from the scanner's ranges and the comments' math, with their LaTeX.
+ * `math.ts` keeps these in its state, and adds those that aren't in the text, such as unfinished math.
+ *
+ * An expression on several lines is several pieces, with the same `expression`. If any line of it can't be drawn, none is.
+ */
 import { findCommentMath } from '../core/commentMath.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { toLatex, toLatexLines } from '../core/toLatex.ts'

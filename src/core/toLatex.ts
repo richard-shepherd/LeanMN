@@ -1,3 +1,13 @@
+/**
+ * Draws a tree (`tree.ts`) as LaTeX, as it looks in MN. `fromLatex.ts` is the way back.
+ *
+ * Brackets are drawn as they're written, except a pair that Lean needs and the layout makes unnecessary, as in `(x + 1) / 2`. Typing
+ * adds that pair back, so both must take the rules for it from `tree.ts` (`boxNeedsBrackets` and so on): otherwise editing
+ * a line could change its grouping with no error.
+ *
+ * Math on several lines gives a piece for each line, as each is drawn and typed by itself. So a line break can't be inside a
+ * fraction or an exponent, and brackets that depend on another line are drawn.
+ */
 import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 

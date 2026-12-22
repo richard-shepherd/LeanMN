@@ -24,9 +24,8 @@ VS Code
 └─ Infoview (webview): @leanprover/infoview
 ```
 - The page reaches its host only through `EditorHost` (`src/editor/host.ts`). The document belongs to VS Code.
-- The Lean extension's internals are used in one module, `vscode/src/lean.ts`.
-
-**First:** the fixes in `review-plan.md`. What's below comes after them.
+- The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
+  other files: `vscode/src/leanCheck.ts` lists all of it.
 
 ## Next: editor features from VS Code
 Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself

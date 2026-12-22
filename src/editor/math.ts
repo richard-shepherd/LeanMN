@@ -8,6 +8,16 @@
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Until then it's only in the saved file, which gets `textWithField`.
  * Math that's left unfinished, such as `x +`, stays drawn and can be opened again.
+ *
+ * **Positions.** While a changed field is open there are two texts: the editor's (`state.doc`), which still has the old Lean,
+ * and the text to save (`textWithField`), which has the field's. Mixing them up gives wrong places only after an open field on
+ * a changed line, so it's easily missed.
+ * - Everything in the editor is in the editor's text: pieces, `editing`, `typing`, the cursor, clicks and decorations.
+ * - Everything to or from the host is in the text to save, as that's what Lean sees: a position asked about, a definition,
+ *   the cursor for the infoview (`selectionInText`), and new versions of the file (`incomingChange`).
+ * - Convert as a position crosses over, with `toTextWithField` and `fromTextWithField`. For an answer, use the state that the question
+ *   was asked in, and drop the answer if the text or the field's Lean has changed since (`leanHover.ts` is an example).
+ * - Once the field is closed, as by `selectInText`, the two are the same.
  */
 import {
   cursorLineBoundaryBackward,

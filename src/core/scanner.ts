@@ -1,3 +1,13 @@
+/**
+ * Finds where the math is in a Lean file, by its syntax alone: it knows the words that math follows (`have h :`, `show`, `calc`), and
+ * the brackets and indentation that end it, but not what anything means. `slot.ts` uses it too, to tell where typing starts math.
+ *
+ * It's run on the whole file after each edit, so it has to cope with unfinished code, and be quick. What it misses, or what
+ * doesn't parse, stays as text. Not handled: math as an argument of a tactic or term, as in `exact foo (a + b)`, and tactics
+ * and notation of the user's own. Math in comments is found by `commentMath.ts`.
+ *
+ * After changing which places count, run `npm run survey:places`.
+ */
 import { tokenize, type Token } from './lexer.ts'
 import { UnsupportedError, isRelation, parseTokens } from './parser.ts'
 import { toLeanAsRead } from './toLean.ts'

@@ -1,3 +1,8 @@
+/**
+ * Whether a key opens a math field, or is ordinary text. It uses the scanner (`scanner.ts`), so that a field opens where the
+ * finished math would be drawn. The rest is judgement by the key, where math and text both could come: a capital after
+ * `(h : ` is more likely a type. A wrong guess costs the user a Ctrl+M or a Ctrl+L, so leave doubtful places as text.
+ */
 import { tokenize } from '../core/lexer.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { namesFor } from '../core/scope.ts'
