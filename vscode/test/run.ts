@@ -40,7 +40,7 @@ try {
     extensionDevelopmentPath: tested,
     extensionTestsPath: resolve(extension, 'dist/test/suite.cjs'),
     // LEAN_MN_ONLY, if set, runs only the tests whose names contain it (and the first, which opens the editor).
-    extensionTestsEnv: { LEAN_MN_DEBUG_PORT: String(port), LEAN_MN_ONLY: process.env.LEAN_MN_ONLY ?? '' },
+    extensionTestsEnv: { LEAN_MN_DEBUG_PORT: String(port), LEAN_MN_ONLY: process.env.LEAN_MN_ONLY ?? '', LEAN_MN_KEYBINDINGS: join(temp, 'user-data/User/keybindings.json') },
     launchArgs: [workspace, `--remote-debugging-port=${port}`, '--disable-extensions', '--user-data-dir', join(temp, 'user-data'), '--skip-welcome', '--skip-release-notes'],
   })
 } catch (e) {

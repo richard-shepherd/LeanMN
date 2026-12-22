@@ -194,11 +194,14 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   can move the cursor (`Page.select`), which closes an open field, keeping its changes.
 - **Opening:** the infoview opens by itself beside our editor the first time one of ours is active
   (unless `lean4.infoview.autoOpen` is off), and follows the last active one. **LeanMN: Toggle
-  Infoview**, Ctrl+Shift+Enter. The Lean extension binds the same key whenever its features are on,
-  and its binding won (found by the user), so our pages catch the key themselves, before VS Code sees
-  it (`vscode/src/keys.ts`): in our editor it toggles our infoview, and in the infoview it closes it.
-  Our `package.json` binding stays, for elsewhere and the Command Palette. Making the key
-  remappable is next (`extension-plan.md`).
+  Infoview**, Ctrl+Shift+Enter. The Lean extension binds the same key whenever its features are on. Where two
+  extensions' bindings both apply, VS Code goes by each one's place in its own extension's list (weight 400 + place), and
+  the later wins. Lean's is 5th, so ours is kept last in `package.json`, and `leanCheck.ts` checks that it's later.
+- **A `linux` key in `package.json` needs a `win` one too:** without it, VS Code uses the Linux key on Windows, not `key` (tested in `leanCheck.test.ts`).
+- **Remapped keys** (session 51): the page can't look them up, so it only knows the defaults (`isCommandKey`, `lineCommandOf`).
+  A new key works as long as the page doesn't use it itself, as keys it has dealt with go no further. So MathLive's
+  shortcuts with Ctrl that are only for math (Ctrl+2, 5, 6, -, ; and Enter) are taken out in VS Code. Still kept by the page:
+  MathLive's with Alt, which type symbols (Alt+P is π), and CodeMirror's few others in the text, such as Ctrl+I and Alt+L.
 - **Starting Lean** (`LeanStarter` in `extension.ts`): if the Lean extension hasn't started its Lean
   features, opening our editor opens the infoview, then shows the file in a text editor in the
   infoview's group, without the focus, so it's behind the infoview's tab, and closes it once there's a
@@ -301,9 +304,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
      Ctrl+-/Ctrl+Shift+- on a Mac), then hands over to the extension. It keeps the jumps between our tabs
      (Go Back reveals the tab jumped from, focusing its page), then VS Code's Go Back/Forward. VS Code's
      history alone reopened the first file *as text*: it keeps an earlier text-editor entry for the same file,
-     as Lean's start-up (and Reopen as Text) make one. The `leanMN.goBack` command and its key binding, used
-     when definitions opened in a text editor, are gone.
-   - A key binding's `linux` key was used on Windows in the test VS Code: give `win` too.
+     as Lean's start-up (and Reopen as Text) make one. `leanMN.goBack` and `leanMN.goForward` run the page's.
    - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
 
 ## Rename

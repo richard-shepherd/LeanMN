@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
 import type { GutterLook, PageCommand, Severity } from '../../src/editor/host.ts'
-import type { LineCommand } from '../../src/editor/lineCommands.ts'
 import { Definitions, isReadOnly } from './definitions.ts'
 import { DocumentEdits } from './documentEdits.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, toggleMathNotation, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
@@ -32,10 +31,14 @@ import { prepareRename, renameAt } from './renames.ts'
 import { usesAt } from './uses.ts'
 import { cursorText, goToLineTarget, offsetsIn, positionIn, type LinePosition } from './positions.ts'
 
-/** The page's line commands (`lineCommands.ts`), each bound to VS Code's key for it in `package.json`. */
-const LINE_COMMANDS: LineCommand[] = [
+/**
+ * The page's commands that act as VS Code's text editor's, each bound to VS Code's key for it in `package.json`:
+ * the line commands (`lineCommands.ts`), and moving around.
+ */
+const EDITOR_COMMANDS: PageCommand[] = [
   'copyLineUp', 'copyLineDown', 'moveLineUp', 'moveLineDown', 'deleteLine',
   'indentLine', 'outdentLine', 'toggleLineComment', 'toggleBlockComment', 'insertLineBelow',
+  'goToDefinition', 'goBack', 'goForward', 'findNext', 'findPrevious',
 ]
 
 export const VIEW_TYPE = 'leanMN.editor'
@@ -144,7 +147,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.restartFile', () => provider.restartFile()),
     vscode.commands.registerCommand('leanMN.about', () => void vscode.window.showInformationMessage(about(context))),
     vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
-    ...LINE_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
+    ...EDITOR_COMMANDS.map((command) => vscode.commands.registerCommand(`leanMN.${command}`, () => provider.runInPage(command))),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
@@ -612,8 +615,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           const selected = Math.abs(document.offsetAt(toVscode(message.head)) - document.offsetAt(toVscode(message.anchor)))
           this.cursors.set(editor, cursorText(message.head, selected, message.math))
           this.showCursor()
-        } else if (message.type === 'toggleInfoview') void this.infoview.toggle()
-        else if (message.type === 'ask') void answer(message.id, message.ask)
+        } else if (message.type === 'ask') void answer(message.id, message.ask)
         else if (message.type === 'suggestionDetailsToggled') {
           void this.global.update(DETAILS_SHOWN, message.isShown)
           for (const [other, sendTo] of this.senders) if (other !== panel) sendTo({ type: 'suggestionDetailsShown', isShown: message.isShown })

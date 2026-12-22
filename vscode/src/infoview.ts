@@ -531,10 +531,6 @@ export class Infoview implements vscode.Disposable {
         if (this.editor) this.onStartLean?.(this.editor)
       },
       setMathNotation,
-      toggleInfoview: async () => {
-        // Closing it from its own page: the key's job there is to close it.
-        this.panel?.webview.dispose()
-      },
     }
   }
 

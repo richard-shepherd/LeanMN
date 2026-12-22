@@ -3,13 +3,14 @@
  * defined, asked of Lean through the host. A definition in the same file moves the cursor there; one
  * elsewhere is shown by the host. Go Back and Go Forward (Alt+← and Alt+→, or Ctrl+- and Ctrl+Shift+- on a
  * Mac) return through the page's own jumps, then the host's history, as VS Code's do. Holding Ctrl (Cmd)
- * underlines the name under the mouse, as a link. Nothing is asked for drawn math for now.
+ * underlines the name under the mouse, as a link. A host that binds the keys (`hostBindsKeys`) runs these with
+ * `Page.run`, and the page leaves the keys to it. Nothing is asked for drawn math for now.
  */
-import { Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
+import { Facet, Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, keymap, type DecorationSet } from '@codemirror/view'
 import { nameAt } from '../core/lexer.ts'
 import { highlighting } from './highlighting.ts'
-import { fromTextWithField, isInDrawnMath, mathState, selectInText, toTextWithField } from './math.ts'
+import { fromTextWithField, hostBindsKeys, isInDrawnMath, mathState, selectInText, toTextWithField } from './math.ts'
 
 /** Lean's definition of the name at a position in the text to save: where its name is in the same file, or `null`. */
 export type AskDefinition = (pos: number) => Promise<{ from: number; to: number } | null>
@@ -177,22 +178,35 @@ const underlining = ViewPlugin.fromClass(
   },
 )
 
+/** What the file's host gives for these. */
+const hostOf = Facet.define<{ ask: AskDefinition; navigate: Navigate | undefined }>()
+
+export type JumpCommand = 'goToDefinition' | 'goBack' | 'goForward'
+
+/** Goes to the definition at the cursor, or back or forward, as for its key. */
+export function runJump(view: EditorView, command: JumpCommand): boolean {
+  const [host] = view.state.facet(hostOf)
+  if (!host) return false
+  if (command !== 'goToDefinition') return goBack(command === 'goBack', host.navigate)(view)
+  // Only for the text or math being typed, not elsewhere in the page, such as in Find.
+  if (!view.hasFocus && !view.state.field(mathState).editing) return false
+  void goToDefinitionAt(view, cursor(view), host.ask)
+  return true
+}
+
+const onKey = (command: JumpCommand) => (view: EditorView) => !view.state.facet(hostBindsKeys) && runJump(view, command)
+
 export const goToDefinition = (ask: AskDefinition, navigate?: Navigate): Extension => [
+  hostOf.of({ ask, navigate }),
   jumps,
   underline,
   underlining,
   // Before the default keys, which have Alt+← and Alt+→ moving by syntax: in VS Code they're Go Back and Go Forward.
   Prec.high(
     keymap.of([
-      {
-        key: 'F12',
-        run: (view) => {
-          void goToDefinitionAt(view, cursor(view), ask)
-          return true
-        },
-      },
-      { key: 'Alt-ArrowLeft', mac: 'Ctrl--', linux: 'Ctrl-Alt--', run: goBack(true, navigate) },
-      { key: 'Alt-ArrowRight', mac: 'Ctrl-Shift--', linux: 'Ctrl-Shift--', run: goBack(false, navigate) },
+      { key: 'F12', run: onKey('goToDefinition') },
+      { key: 'Alt-ArrowLeft', mac: 'Ctrl--', linux: 'Ctrl-Alt--', run: onKey('goBack') },
+      { key: 'Alt-ArrowRight', mac: 'Ctrl-Shift--', linux: 'Ctrl-Shift--', run: onKey('goForward') },
     ]),
   ),
   EditorView.domEventHandlers({

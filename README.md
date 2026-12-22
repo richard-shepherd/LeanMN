@@ -5,8 +5,7 @@ on paper, and typed in the way Wolfram Alpha accepts it, while the file stays or
 
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
 it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, with the goals in MN too, and its hover info and its ✓✓ marks and icons
-in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rename and quick fixes. The plan is in `_notes/extension-plan.md`. Next is
-making the last fixed keys remappable.
+in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rename and quick fixes. The plan is in `_notes/extension-plan.md`.
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -34,7 +33,7 @@ making the last fixed keys remappable.
 - Rest the mouse on any math to see its Lean source.
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
   Lean itself), read-only for a library's file. The name is selected, in the middle of the window. Holding Ctrl underlines the name under the mouse. Alt+← and Alt+→ go back and
-  forward, as in VS Code, including between those tabs.
+  forward, as in VS Code, including between those tabs. These keys are VS Code key bindings (**LeanMN: Go to Definition**, **Go Back** and **Go Forward**).
 - F2 renames the name at the cursor, in the text or in a math field, everywhere Lean finds it used: a variable, a hypothesis, or
   a theorem or definition of yours. Other files of the project are changed too, and left unsaved. If the file changes while
   Lean is answering, nothing is renamed, and Esc cancels until then. Names in comments aren't
@@ -49,8 +48,8 @@ making the last fixed keys remappable.
 - Ctrl+F finds, and Ctrl+H replaces, in a box at the top right as in VS Code. It looks in the Lean, including the Lean of drawn
   math: a match there selects and highlights the whole of the math, and stepping goes past it at once. Enter and Shift+Enter (or
   F3 and Shift+F3) go to the next and previous match; Alt+C, Alt+W and Alt+R match case, whole words, or a regular expression
-  (with `$1` in the replacement); Ctrl+Alt+Enter replaces all; Tab goes from Find to Replace; Esc closes it. Ctrl+F and Ctrl+H are VS Code key bindings
-  (**LeanMN: Find** and **Replace**).
+  (with `$1` in the replacement); Ctrl+Alt+Enter replaces all; Tab goes from Find to Replace; Esc closes it. Ctrl+F, Ctrl+H, F3 and Shift+F3 are VS Code key bindings
+  (**LeanMN: Find**, **Replace**, **Find Next** and **Find Previous**).
 - The search can be MN: spacing around operators doesn't matter, and math is also looked for as the Lean it stands for, so
   `n^2` finds `n ^ 2`, `2n` finds `2 * n` (if `n` is a variable), and `<=` finds `≤`. A replacement such as `n^3` is put in
   as `n ^ 3`. A note under the box shows the Lean. Regular expressions are searched for as typed.
@@ -108,7 +107,8 @@ the line where unsolved goals are. They follow the Lean extension's settings (`l
 The **LeanMN Infoview** opens beside the editor, the first time a LeanMN tab is active (unless the Lean extension's
 `lean4.infoview.autoOpen` setting is off). It's Lean's own infoview, the Lean extension's copy, following the cursor in
 LeanMN: goals and messages. In an open math field, its cursor is at the end of the math. **LeanMN:
-Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopens it. Its settings are the Lean
+Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopens it. If you give it another key, Ctrl+Shift+Enter
+in LeanMN is the Lean extension's again, for the standard infoview. Its settings are the Lean
 extension's (`lean4.infoview.*`), shared with the standard infoview, which stays for text editors.
 
 The **MN / Lean** switch at the top of the infoview draws its goals and hypotheses in mathematical notation, or shows them

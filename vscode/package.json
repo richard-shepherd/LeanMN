@@ -148,6 +148,31 @@
         "command": "leanMN.insertLineBelow",
         "title": "Insert Line Below",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.goToDefinition",
+        "title": "Go to Definition",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.goBack",
+        "title": "Go Back",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.goForward",
+        "title": "Go Forward",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.findNext",
+        "title": "Find Next",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.findPrevious",
+        "title": "Find Previous",
+        "category": "LeanMN"
       }
     ],
     "configuration": {
@@ -297,12 +322,6 @@
         "when": "activeCustomEditorId == leanMN.editor"
       },
       {
-        "command": "leanMN.toggleInfoview",
-        "key": "ctrl+shift+enter",
-        "mac": "cmd+shift+enter",
-        "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
-      },
-      {
         "command": "leanMN.goToLine",
         "key": "ctrl+g",
         "mac": "ctrl+g",
@@ -415,6 +434,43 @@
         "key": "ctrl+enter",
         "mac": "cmd+enter",
         "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.goToDefinition",
+        "key": "f12",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.goBack",
+        "key": "alt+left",
+        "win": "alt+left",
+        "mac": "ctrl+-",
+        "linux": "ctrl+alt+-",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.goForward",
+        "key": "alt+right",
+        "win": "alt+right",
+        "mac": "ctrl+shift+-",
+        "linux": "ctrl+shift+-",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.findNext",
+        "key": "f3",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.findPrevious",
+        "key": "shift+f3",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.toggleInfoview",
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
+        "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
       }
     ],
     "menus": {
@@ -521,6 +577,26 @@
         },
         {
           "command": "leanMN.insertLineBelow",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.goToDefinition",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.goBack",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.goForward",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.findNext",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.findPrevious",
           "when": "activeCustomEditorId == leanMN.editor"
         }
       ]

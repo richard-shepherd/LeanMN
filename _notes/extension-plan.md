@@ -28,12 +28,8 @@ VS Code
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
 ## Next
-**The rest of E4: keys.** Summarise it and get his OK first.
-- **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). So are
-  F12, Alt+←/→ (`goToDefinition.ts`), F3 (`find.ts`), and undo and redo (`math.ts`), which have no VS Code binding of ours. The
-  other commands' keys are already remappable, but the page only knows their default keys: `isCommandKey` in `math.ts`, `lineCommandOf`, and the
-  lightbulb's tooltip.
-- Undo and redo are best left alone: few remap them, and VS Code's own handling makes them the riskiest.
+E4 (the keys) is done, so nothing is planned: his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
+VS Code's own handling makes them the riskiest.
 
 ## If publishing on the Marketplace
 He asked about it in session 50, and registered the publisher `richard-shepherd`. The `.vsix` can be uploaded by hand at marketplace.visualstudio.com/manage, without a token (Azure DevOps's global

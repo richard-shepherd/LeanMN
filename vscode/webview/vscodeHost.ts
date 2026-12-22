@@ -2,7 +2,6 @@
 import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
 import { isCommandKey } from '../../src/editor/math.ts'
 import { lineCommandOf } from '../../src/editor/lineCommands.ts'
-import { isToggleInfoview } from '../src/keys.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
 import { Asker, NoAnswer, inTime } from './asker.ts'
@@ -57,18 +56,6 @@ export function vscodeHost(): EditorHost {
     heldAlt = undefined
   })
   window.addEventListener('blur', () => (heldAlt = undefined))
-  // The infoview's key, caught before the editor and math fields see it. The Lean extension binds the same
-  // key to its own infoview, and its binding can win in VS Code, so it's done here, and goes no further.
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (!isToggleInfoview(event)) return
-      event.preventDefault()
-      event.stopPropagation()
-      post({ type: 'toggleInfoview' })
-    },
-    { capture: true },
-  )
 
   /** Says what's shown, once it's drawn. Fonts only start loading when the text is laid out, after a frame. */
   let reporting = false

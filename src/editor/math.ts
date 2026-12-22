@@ -329,6 +329,11 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   field.menuItems = []
   setUpTyping(field)
   setUpSymbolList(field)
+  // MathLive's own shortcuts with Ctrl, such as Ctrl+6 for an exponent, would keep a key from a command it's been given to
+  // in the host. Those for moving, deleting and selecting aren't only for math, and stay. So do those with Alt, which type symbols.
+  if (view.state.facet(hostBindsKeys)) {
+    field.keybindings = field.keybindings.filter(({ key, ifMode }) => ifMode !== 'math' || !/\b(ctrl|cmd)\+/.test(key))
+  }
   field.focus()
   // MathLive waits 60 ms before taking the keyboard focus. Keys pressed in that time would be lost.
   field.shadowRoot?.querySelector<HTMLElement>('[part=keyboard-sink]')?.focus({ preventScroll: true })
@@ -490,6 +495,8 @@ function createField(view: EditorView, latex: string): MathfieldElement {
         event.stopPropagation()
         return
       }
+      // With Ctrl, Enter is for a command, such as the infoview's Ctrl+Shift+Enter.
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && view.state.facet(hostBindsKeys)) return
       // While a \command is being typed, these keys finish it.
       if ((event.key !== 'Enter' && event.key !== 'Escape') || field.mode === 'latex') return
       event.preventDefault()
@@ -685,9 +692,21 @@ export const isQuickFixKey = isModKey('.')
  */
 export const isSelectAllKey = isModKey('a')
 
-/** The keys of the page's own commands (`PageCommand`): Ctrl+M, Ctrl+L, Ctrl+F, Ctrl+H and Ctrl+. (Cmd on a Mac). */
+/** Go Back's and Go Forward's keys: Alt+← and Alt+→, or as VS Code has them on a Mac and Linux. */
+function isJumpKey(event: KeyboardEvent): boolean {
+  const { ctrlKey, altKey, shiftKey, metaKey, code } = event
+  if (metaKey) return false
+  if (navigator.platform.startsWith('Mac')) return code === 'Minus' && ctrlKey && !altKey
+  if (navigator.platform.startsWith('Linux')) return code === 'Minus' && ctrlKey && altKey !== shiftKey
+  return (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && altKey && !ctrlKey && !shiftKey
+}
+
+/**
+ * The default keys of the page's own commands (`PageCommand`) that the text or a math field would otherwise use:
+ * Ctrl+M, Ctrl+L, Ctrl+F, Ctrl+H and Ctrl+. (Cmd on a Mac), and Go Back's and Go Forward's.
+ */
 export const isCommandKey = (event: KeyboardEvent) =>
-  isMathKey(event) || isLeanKey(event) || isFindKey(event) || isReplaceKey(event) || isQuickFixKey(event)
+  isMathKey(event) || isLeanKey(event) || isFindKey(event) || isReplaceKey(event) || isQuickFixKey(event) || isJumpKey(event)
 
 /**
  * The host binds the keys of the page's commands itself, and runs them with `Page.run`. Those keys are then

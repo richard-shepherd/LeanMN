@@ -1,3 +1,4 @@
+import type { JumpCommand } from './goToDefinition.ts'
 import type { Look } from '../ui/look.ts'
 import type { LineCommand } from './lineCommands.ts'
 
@@ -77,10 +78,11 @@ export interface LineNumbersLook {
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
  * `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace, `suggest` (Ctrl+Space) lists Lean's
  * suggestions for the name being typed, or shows and hides their details if they're listed, `rename` (F2) renames the
- * name at the cursor, `quickFix` (Ctrl+.) lists Lean's quick fixes there, and the line commands
+ * name at the cursor, `quickFix` (Ctrl+.) lists Lean's quick fixes there, `goToDefinition` (F12), `goBack` (Alt+←) and
+ * `goForward` (Alt+→) move around, `findNext` (F3) and `findPrevious` (Shift+F3) step through a search, and the line commands
  * (`lineCommands.ts`, such as `copyLineDown`) act on whole lines, as VS Code's text editor's.
  */
-export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | 'rename' | 'quickFix' | LineCommand
+export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace' | 'suggest' | 'rename' | 'quickFix' | JumpCommand | 'findNext' | 'findPrevious' | LineCommand
 
 /** What the page offers its host. */
 export interface Page {

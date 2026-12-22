@@ -5,7 +5,7 @@
  * What's typed can be MN: it's searched for ignoring spacing, and as the Lean it stands for too
  * (`searchAsLean.ts`), so `n^2` finds `n ^ 2`, and `2n` finds `2 * n`. The box keeps what was typed
  * (`askedState`), and CodeMirror's query is the search actually made.
- * Ctrl+F and Ctrl+H open it, unless the host binds those keys itself (`hostBindsKeys`).
+ * Ctrl+F and Ctrl+H open it, and F3 and Shift+F3 step through the matches, unless the host binds those keys itself (`hostBindsKeys`).
  */
 import {
   SearchQuery,
@@ -220,7 +220,8 @@ const isHostKey = (view: EditorView) => view.state.facet(hostBindsKeys)
 const findKeys = keymap.of([
   { key: 'Mod-f', run: (view) => !isHostKey(view) && openFind(view), scope: 'editor search-panel', preventDefault: true },
   { key: 'Mod-h', run: (view) => !isHostKey(view) && openReplace(view), scope: 'editor search-panel', preventDefault: true },
-  { key: 'F3', run: findNext, shift: findPrevious, scope: 'editor search-panel', preventDefault: true },
+  // No `preventDefault`, which would keep the key from a host that binds it.
+  { key: 'F3', run: (view) => !isHostKey(view) && findNext(view), shift: (view) => !isHostKey(view) && findPrevious(view), scope: 'editor search-panel' },
   { key: 'Escape', run: closeSearchPanel, scope: 'editor search-panel' },
   { key: 'Alt-c', run: toggle('caseSensitive'), scope: 'editor search-panel' },
   { key: 'Alt-w', run: toggle('wholeWord'), scope: 'editor search-panel' },

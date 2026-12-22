@@ -58,8 +58,6 @@ export type FromPage =
    * In an open math field, `math` is its math's Lean so far.
    */
   | { type: 'selection'; anchor: LinePosition; head: LinePosition; math?: { from: LinePosition; to: LinePosition } }
-  /** The infoview's key was pressed. */
-  | { type: 'toggleInfoview' }
   /** Asks for something, answered with an `answer` or a `failed` of the same `id`. */
   | { type: 'ask'; id: number; ask: Ask }
   /** The panel of suggestions' details was shown or hidden, which is remembered, and passed on to the other pages. */

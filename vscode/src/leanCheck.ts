@@ -8,6 +8,7 @@
  */
 import type { InfoviewConfig } from '@leanprover/infoview-api'
 import { ICON_NAMES } from '../../src/editor/gutterIcons.ts'
+import { contributes as ours } from '../package.json'
 import { checkmarkFor } from './marks.ts'
 
 /** What Lean's infoview takes as its settings. Newer than the package's type: `highlightSyntax` and `codeTheme` (v0.0.247). */
@@ -102,9 +103,11 @@ export async function missingFromFiles({ packageJSON, read }: InstalledExtension
   const kinds: string[] = settings['lean4.goalsAccomplishedDecorationKind']?.enum ?? []
   for (const kind of ['Off', ...CHECKMARKS]) if (!kinds.includes(kind)) missing.push(`"${kind}" for lean4.goalsAccomplishedDecorationKind`)
 
-  // Our pages catch this key before the Lean extension does (`keys.ts`).
-  const hasKey = (contributes.keybindings ?? []).some((k: any) => k.command === 'lean4.toggleInfoview' && k.key === 'ctrl+shift+enter')
-  if (!hasKey) missing.push('Ctrl+Shift+Enter for lean4.toggleInfoview')
+  // Both extensions bind Ctrl+Shift+Enter. VS Code goes by a binding's place in its own extension's list, whichever
+  // extension it is, and the later one wins. So ours is last in our list, and has to be later than the Lean extension's.
+  const placeOf = (bindings: any[], command: string) => bindings.findIndex((k) => k.command === command)
+  const leans = placeOf([contributes.keybindings ?? []].flat(), 'lean4.toggleInfoview')
+  if (leans >= placeOf(ours.keybindings, 'leanMN.toggleInfoview')) missing.push("LeanMN's Ctrl+Shift+Enter coming before lean4.toggleInfoview's")
   return missing
 }
 

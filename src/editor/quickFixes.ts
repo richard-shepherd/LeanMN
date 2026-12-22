@@ -141,7 +141,8 @@ class Lightbulb extends GutterMarker {
   override toDOM(view: EditorView) {
     const dom = document.createElement('button')
     dom.className = 'lightbulb codicon codicon-light-bulb'
-    dom.title = 'Show Quick Fixes (Ctrl+.)'
+    // Without the key where the host binds it, as it may have been changed, and an extension can't look that up.
+    dom.title = view.state.facet(hostBindsKeys) ? 'Show Quick Fixes' : 'Show Quick Fixes (Ctrl+.)'
     // Not reached with Tab: Ctrl+. does the same.
     dom.tabIndex = -1
     dom.addEventListener('mousedown', (event) => {

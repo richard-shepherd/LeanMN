@@ -711,6 +711,109 @@ test("line commands are VS Code's, with its keys, so they can be remapped, and e
   await waitFor('the ! typed', documentText, (text) => text.length === START.length + 1 && text.includes('!'))
 })
 
+test('keys can be changed: the new ones work in the text and in a math field, and the old ones no longer do', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  // Made up, as the tests have no Lean: everything is defined at `simp`.
+  const provider = vscode.languages.registerDefinitionProvider({ pattern: '**/Test.lean' }, {
+    provideDefinition: (document) => new vscode.Location(document.uri, new vscode.Range(2, 2, 2, 6)),
+  })
+  const keybindings = vscode.Uri.file(process.env.LEAN_MN_KEYBINDINGS!)
+  const when = 'activeCustomEditorId == leanMN.editor'
+  // MathLive has shortcuts of its own for Ctrl+2, Ctrl+5 and Ctrl+6.
+  const changed = [
+    ['leanMN.goToDefinition', 'f12', 'ctrl+6'],
+    ['leanMN.goBack', 'alt+left', 'ctrl+5'],
+    ['leanMN.toggleInfoview', 'ctrl+shift+enter', 'ctrl+2'],
+  ].flatMap(([command, old, key]) => [{ command, key, when }, { command: `-${command}`, key: old }])
+  const simp = { start: { line: 2, character: 2 }, end: { line: 2, character: 6 } }
+  const isAtSimp = () => isSame(api.selection(uri)!, simp)
+  const start = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
+  const toStart = async () => {
+    api.select(uri, start)
+    await waitFor('the cursor at the start', () => api.selection(uri), (s) => isSame(s, start))
+  }
+  try {
+    await vscode.workspace.fs.writeFile(keybindings, new TextEncoder().encode(JSON.stringify(changed)))
+    // VS Code takes a moment to read them.
+    await toStart()
+    await waitFor('the new key for Go to Definition', async () => {
+      await press('Control+6')
+      await pause(300)
+      return isAtSimp()
+    }, (isThere) => isThere)
+    await press('Control+5')
+    await waitFor('the new key for Go Back', () => api.selection(uri), (s) => isSame(s, start))
+    await press('F12')
+    await pause(500)
+    assert.ok(!isAtSimp(), 'F12 still goes to a definition')
+    const openField = async () => {
+      await frame.locator('.math').first().click()
+      await waitFor('a math field', () => frame.locator('math-field').count(), (n) => n === 1)
+    }
+    // Go Back works from a math field too. Go to Definition doesn't look in math.
+    await press('Control+6')
+    await waitFor('the definition', isAtSimp, (isThere) => isThere)
+    await openField()
+    await press('Control+5')
+    await waitFor('Go Back from a math field', () => api.selection(uri), (s) => isSame(s, start))
+    await openField()
+    await press('Control+2')
+    await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
+    await press('Control+2')
+    await waitFor('the infoview to open', () => infoviewTabs().length, (n) => n === 1)
+    await openField()
+    await press('Control+Shift+Enter')
+    await pause(500)
+    assert.equal(infoviewTabs().length, 1, 'Ctrl+Shift+Enter still toggles the infoview')
+    await documentIs(START)
+  } finally {
+    provider.dispose()
+    await vscode.workspace.fs.delete(keybindings)
+    await toStart()
+    // The usual keys are back for the other tests.
+    await waitFor('the usual keys', async () => {
+      await press('Control+Shift+Enter')
+      await pause(500)
+      return infoviewTabs().length === 0
+    }, (isClosed) => isClosed)
+    await vscode.commands.executeCommand('leanMN.toggleInfoview')
+    await waitFor('the infoview to open', () => infoviewTabs().length, (n) => n === 1)
+  }
+})
+
+test('F3 and Shift+F3 step through a search once each, and Alt+← goes back from a math field', async () => {
+  await setDocument('-- one\n-- one\n-- one\nexample {x : ℝ} : x = 1 := by simp\n')
+  const frame = await editor()
+  const provider = vscode.languages.registerDefinitionProvider({ pattern: '**/Test.lean' }, {
+    provideDefinition: (document) => new vscode.Location(document.uri, new vscode.Range(3, 0, 3, 7)),
+  })
+  const isOnLine = (line: number) => waitFor(`line ${line} selected`, () => api.selection(uri), (s) => s.start.line === line)
+  try {
+    await frame.locator('.cm-line').first().click()
+    await press('Home')
+    await press('Control+F')
+    await waitFor('the Find box', () => frame.evaluate(() => document.activeElement instanceof HTMLInputElement), (isOpen) => isOpen)
+    await type('one')
+    await isOnLine(0)
+    await press('F3')
+    await isOnLine(1)
+    await press('F3')
+    await isOnLine(2)
+    await press('Shift+F3')
+    await isOnLine(1)
+    await press('Escape')
+    await press('F12')
+    await isOnLine(3)
+    await frame.locator('.math').first().click()
+    await waitFor('a math field', () => frame.locator('math-field').count(), (n) => n === 1)
+    await press('Alt+ArrowLeft')
+    await isOnLine(1)
+  } finally {
+    provider.dispose()
+  }
+})
+
 test('F2 changes no file if this one changes while Lean answers, or if Esc is pressed', async () => {
   const TEXT = 'theorem bar : 1 = 1 := by\n  simp\n\nexample := bar\n'
   await setDocument(TEXT)

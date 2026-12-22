@@ -8,10 +8,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 50 (2026-12-22).** The `.vsix`, with `_install-vs.cmd` to install it in his normal VS Code and an About command to tell
-  the copies apart, and settings for the look (`leanMN.math.*`, `colors.*`, `nameUses.shading`, `dimTactics`). Tested; he hasn't tried them yet.
+- **Last session: 51 (2026-12-22).** The last fixed keys can be changed in Keyboard Shortcuts: F12, Alt+←/→, F3, Shift+F3 and the infoview's.
+  He confirmed session 50's work: `_install-vs.cmd` and his keys work in the installed copy, and it looks good.
 - **Awaiting from him:**
-  - Whether `_install-vs.cmd` works for him, his keys work in the installed copy, and how the settings look, dimming above all.
+  - How dimming the tactics looks (`leanMN.dimTactics`). He hadn't noticed it, as it's off by default.
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
   - How typing bars feels: they work, but stay at normal height, rather than growing, until the math is finished.
   - Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, as before, but is now drawn as (n mod 2)k, so it shows.
@@ -26,8 +26,7 @@ rather than adding to it. This is the only file read every session, so keep it s
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor (fixed in session 48).
 - **Next**, unless new notes from the book (*The Mechanics of Proof*) come first, as they matter most. Details in `extension-plan.md`.
-  1. **The rest of E4: the fixed keys**, in a session of its own. Summarise it and get his OK first.
-  2. **Find All References, Peek Definition and multiple cursors**: only if he misses them.
+  - **Find All References, Peek Definition and multiple cursors**: only if he misses them.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -37,13 +36,13 @@ A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - **The editor:** the whole file, with math drawn in place and typed as MN, a live preview of its Lean under an open field, Lean source
   on hover, MN in comments, Lean's abbreviations, line numbers and commands, Find and Replace (with MN in a search), Go to Line.
-- **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (not yet F12, Alt+←/→, F3, undo and the infoview's); the cursor in the status bar; each file's
+- **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (but for undo and redo, and Find's options); the cursor in the status bar; each file's
   place kept; reopening as text and back.
 - **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, Rename (all the files or none, not library names),
   quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,083 unit and browser tests on a minimal test page (`npm test`), 40 in a real VS Code
+- **Tests:** 1,085 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 

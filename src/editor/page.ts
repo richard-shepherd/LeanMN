@@ -12,9 +12,9 @@ import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Sele
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, setUnsolvedGoals } from './leanFeedback.ts'
-import { find, openFind, openReplace } from './find.ts'
+import { find, findNext, findPrevious, openFind, openReplace } from './find.ts'
 import { keepFocus } from './focus.ts'
-import { goToDefinition } from './goToDefinition.ts'
+import { goToDefinition, runJump } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
 import { lineCommandKeys, lineCommands, runLineCommand, type LineCommand } from './lineCommands.ts'
 import { lineNumbers, setLineNumbersStyle, type LineNumbersShown } from './lineNumbers.ts'
@@ -196,6 +196,9 @@ export function startPage(host: EditorHost) {
       if (!shown) return
       if (command === 'find') openFind(view)
       else if (command === 'replace') openReplace(view)
+      else if (command === 'findNext') findNext(view)
+      else if (command === 'findPrevious') findPrevious(view)
+      else if (command === 'goToDefinition' || command === 'goBack' || command === 'goForward') runJump(view, command)
       else if (command === 'suggest') {
         if (view.hasFocus) suggest(view, detailsToggled)
       } else if (command === 'rename') runRename(view)
