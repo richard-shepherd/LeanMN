@@ -7,6 +7,8 @@
   /* The vertical lines that show the indentation. */
   --guide: light-dark(#d9dce1, #374151);
   --accent: light-dark(#1d4ed8, #93c5fd);
+  /* The uses of the name at the cursor: VS Code's colour for them at half its strength, as the user found it distracting. */
+  --name-use: color-mix(in srgb, var(--vscode-editor-wordHighlightBackground, light-dark(rgb(87 87 87 / 0.25), rgb(87 87 87 / 0.72))) 50%, transparent);
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
@@ -821,6 +823,6 @@ body:has(.symbol-list.below) #editor .cm-tooltip:has(.lean-source) {
 /* The uses of the name at the cursor. */
 #editor .name-use,
 #editor .name-use-in-math {
-  background: var(--vscode-editor-wordHighlightBackground, light-dark(rgb(87 87 87 / 0.25), rgb(87 87 87 / 0.72)));
+  background: var(--name-use);
   border-radius: 2px;
 }
