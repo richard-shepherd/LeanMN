@@ -22,7 +22,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: part 2 of step 3 of `review-plan.md`** (the fixes, so that math typed as MN gives the right Lean, and typed brackets stay), then its other steps, one a session, with a
+- **Next: part 2 of step 3 of `review-plan.md`** (first keeping typed brackets, **not built yet**, then the fixes so that math typed as MN gives the right Lean), then its other steps, one a session, with a
   summary and his OK before each. New notes from the book (*The Mechanics of Proof*) can come between any two, as they matter most.
 - **Then:**
   **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of

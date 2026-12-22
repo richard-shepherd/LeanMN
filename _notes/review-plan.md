@@ -69,7 +69,8 @@ requests go through `asker.ts`, with a 30 s limit, which also covers A6's point 
 
 ## Step 3. Math typed as MN gives the right Lean
 **Part 1 is done:** items 1, 5 and 6 below. `npm run test:syntax` and `test/roundTrip.test.ts` list what's still wrong, by cause: `KNOWN` in
-each, and the `test.fails` cases at the end of the second. **Part 2 is items 2 to 4, and 7:** fix them, taking each off those lists.
+each, and the `test.fails` cases at the end of the second. **Part 2 is item 7 first** (the user's request: he's
+met it in use, with (x+1) over 17), **then items 2 to 4:** fix them, taking each off those lists.
 They found more than the review did:
 - `n % f x * (y)` (also after `∩` and `\`) is drawn without a dot, so editing it saves `n % f x (y)`: **a changed meaning, no error**.
 - A stacked fraction loses its grouping beside `∘`, `∩`, `\`, `#` and `!` too, not only `%` (B2).
