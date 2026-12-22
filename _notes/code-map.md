@@ -53,6 +53,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 
 ## Tests
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals
+- `test/notation.test.ts`: every operator in `tree.ts` survives each conversion, naming any that a table lacks
 - `test/roundTrip.test.ts`: Lean → MN → Lean on random math, from `test/randomMath.ts`, which `syntaxCheck` uses too
 - `test/documentRaces.test.ts`: both halves of the sync against random edits on both sides
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

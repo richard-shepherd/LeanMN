@@ -24,7 +24,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 | 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | **Done** (session 42) |
 | 2 | Rename can't stop halfway, or wait for ever | A4, E5 | **Done** (session 43) |
 | 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | **Done** (sessions 44 to 46) |
-| 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
+| 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | **Done** (session 47) |
 | 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
 | 6 | Notes and comments, then close the review | F5 to F8, F10, part of E7 | To do |
 
@@ -93,15 +93,12 @@ B2 changes the meaning with no error; B1 gives errors for correct math. They sha
    - Both must use the same table for which are hidden, or the grouping could change with no error. Try it in the browser tests too.
    - The browser test "brackets typed around the parts…" expects what's saved now, so it changes with this.
 
-**Awaiting the user:** whether Lean that we misread (`√f x`, `n ! - 1`) should stay as text. It only affects reading, so it
-doesn't hold up the rest. Until he decides, list these as known differences in `test:syntax`, and leave `parser.test.ts:94`.
+**Decided** (session 47): Lean that we misread (`√f x`, `n ! - 1`) stays as text.
 
 ## Step 4. Drawing and reading Lean
-1. **C2:** character literals and raw strings, so `'"'` doesn't stop the rest of the file being drawn.
-2. **C3:** letters in names, copied from Lean's own ranges (`xᵢ`), which affects Rename, scope and colouring.
-3. **B3, `1e5`:** leave it as text, or read it whole, so editing the line doesn't change it to `1 * e5`.
-4. **F4:** a test that every operator in `tree.ts` survives each conversion, to name any table that was missed.
-5. **C1: awaiting the user.** How to draw `n % 2 * k`. Skip it until he decides.
+**Done**, including C1 (`n % 2 * k` is drawn with brackets) and the misread Lean from step 3. Also fixed: MathLive's `\phi` for ϕ was read
+as φ, and `hα`, `ℓ` and others couldn't be saved once edited. The findings are in `technical-notes.md`. The operator test is
+`test/notation.test.ts`. An older fault found on the way, brackets added over two lines, is in `parked.md`, (h).
 
 ## Step 5. Clear logging when a Lean extension update breaks something
 1. **D1:** check everything we rely on in the Lean extension once, at start. Log its version and exactly what's missing, and tell

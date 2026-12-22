@@ -71,7 +71,14 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `(n + 1)! - 1` doesn't. `|x|` needs them just before `|`, and all of what's in bars does if it starts with `|`: Lean allows no space after an opening `|`.
   `‖‖x‖‖` is fine. We also add them for `(n !) ^ 2` and `f (n !) x`, which Lean could do without. As with boxes, one pair is
   hidden and a typed one doubled, but not across a line break, as each line is typed by itself.
-- **The scanner compares with `toLeanAsRead`,** not `toLean`, which would add brackets to `n ! - 1` in a file and so leave it as text.
+- **The scanner compares with `toLeanAsRead`,** not `toLean`, which would add brackets to `n ! ^ 2` in a file and so leave it as text.
+- **Lean that means something other than it looks stays as text:** `√f x` is `(√f) x`, and `n ! - 1` is `n` applied to `!(-1)`. For the second it's the
+  space before the `!` that matters. `npm run test:syntax` shows any more as "read" failures.
+- **MathLive writes letters as commands once math is edited,** also inside a name: `\ell` for ℓ, `\mathrm{h\alpha}` for `hα`. For ϕ ϵ ϑ ϒ
+  the command is one that means another letter when typed (`\phi` is φ), so they're drawn as `\mathit{ϕ}`, and commands in a name's font mean exactly
+  what MathLive wrote (`EXACT_LETTERS` in `fromLatex.ts`). Only a real page shows this: LaTeX that hasn't been edited keeps its letters.
+- **Lean's letters and literals** are copied from `isLetterLike`, `isSubScriptAlnum` (`Init/Meta/Defs.lean`) and `tokenFnAux` (`Lean/Parser/Basic.lean`).
+  A `'` isn't the start of a character after `⁻¹`, `'`, `∑`, `∘` or `]`, as Lean has tokens such as `⁻¹'` and `]'`.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
 - **`npm run survey` on all of Mathlib** takes over 100 s. It accepts folders, so four parts at once, of similar size, take well under that. About
