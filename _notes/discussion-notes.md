@@ -14,7 +14,6 @@ rather than adding to it. This is the only file read every session, so keep it s
 - **Awaiting from him:**
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
   - The two questions from the code review, under "Open questions", "To discuss later". Neither holds up the plan's other work.
-  - Whether a `|` straight after `h : ` should open a math field. It stays as text now, so `|x| = 1` there needs Ctrl+M.
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
@@ -62,7 +61,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 896 unit tests and browser tests on a minimal test page (`npm test`), 38 in a real VS Code
+- **Tests:** 908 unit tests and browser tests on a minimal test page (`npm test`), 38 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 12 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -124,7 +123,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 
 ### Typing (MN → Lean)
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
-  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital, `\` or ℝ stays as text.
+  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. `|` does too, but not after a calc step, where it's more likely the next case of an `induction`. After `(h : `, a capital, `\` or ℝ stays as text.
 - **Ctrl+M** opens MN anywhere, or turns the selection into math. **Ctrl+L** switches to plain Lean until the cursor
   leaves the expression.
 - Enter, clicking away or arrowing out keeps the change; **Esc cancels**. Backspace in an empty field deletes it.

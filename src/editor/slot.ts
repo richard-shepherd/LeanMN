@@ -30,25 +30,27 @@ export function findSlot(text: string, pos: number, key: string): number | null 
     return isNewLine && canContinue(before.at(-1)!.text, key) ? range.start : null
   }
 
+  // After a step, `|` is more likely the next case of an `induction`.
+  if (range.kind === 'calc' && key === '|') return before.at(-1)?.text === 'calc' ? pos : null
   if (range.kind === 'calc') return /[\p{L}\p{N}(\\_-]/u.test(key) ? pos : null
   // A type.
   if (range.kind === 'let') return null
   if (range.kind === 'condition') {
     // A letter could start a name, as in `by_cases h : `, unless it's already a number's.
-    return /[\d(-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
+    return /[\d(|-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
   }
   if (range.kind === 'goal' && DEFINITIONS.has(before.findLast((t) => STATEMENT.test(t.text))!.text)) return null
   // `{x : …}` is nearly always followed by a type.
   if (range.kind === 'hypothesis' && innermostBracket(before.map((t) => t.text)) !== '(') return null
   // Types, and predicates such as `Even n`, start with a capital or a symbol such as ℝ.
   const isVariable = /\p{Ll}/u.test(key) || namesFor(text, pos, pos).has(key)
-  return isVariable || /[\d(-]/.test(key) ? pos : null
+  return isVariable || /[\d(|-]/.test(key) ? pos : null
 }
 
 /** Whether `key` carries on with math whose last token so far is `last`, rather than being what comes after it. */
 export function canContinue(last: string, key: string): boolean {
   const isUnfinished = OPERATOR.test(last) || last === '('
-  return (isUnfinished ? /[\p{L}\p{N}(\\-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)
+  return (isUnfinished ? /[\p{L}\p{N}(|\\-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)
 }
 
 function innermostBracket(tokens: string[]): string | undefined {

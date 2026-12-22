@@ -35,6 +35,13 @@ describe('where math opens', () => {
     ['A', 'example {A : ℝ} (h : |', 'new'],
     ['b', 'example : a +\n    |', 'continue'],
     ['+', 'example : a\n    |', 'continue'],
+    // `|x|`.
+    ['|', 'example (h : |', 'new'],
+    ['|', 'example {x : ℤ}\n    : |', 'new'],
+    ['|', 'example : a = b := by\n  by_cases h : |', 'new'],
+    ['|', 'example : a = b := by\n  calc |', 'new'],
+    ['|', 'example : a = b := by\n  calc\n    |', 'new'],
+    ['|', 'example : a =\n    |', 'continue'],
   ])('%s in %j: %s', (key, text, expected) => expect(typing(key, text)).toBe(expected))
 })
 
@@ -62,5 +69,12 @@ describe('where typing stays as text', () => {
     ['x', 'example : a = b := by\n  let y : |'],
     ['x', 'def f (x : ℝ) : ℝ := |'],
     ['x', '-- example : |'],
+    // The next case, or a pattern.
+    ['|', `${step}|`],
+    ['|', 'example : a = b := by\n  induction n with\n  |'],
+    ['|', 'example : a = b\n  |'],
+    ['|', 'example : a = b := by\n  rcases h with h |'],
+    ['|', 'example {x : |'],
+    ['|', 'def f : ℕ → ℕ\n  |'],
   ])('%s in %j', (key, text) => expect(typing(key, text)).toBe('text'))
 })
