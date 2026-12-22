@@ -10,7 +10,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - **Typing:** `slot.ts` decides whether a key opens math → `math.ts` opens a MathLive field, with keys in `typing.ts` →
   `convertEdit.ts` → `fromLatex.ts` gives the Lean, with names from `scope.ts`.
 - **Asking Lean for something** (hover is the simplest example to copy; search for `hover`): `EditorHost` in
-  `host.ts` → `vscodeHost.ts` → a message in `messages.ts` → `extension.ts`, and back.
+  `host.ts` → `vscodeHost.ts`, through `asker.ts` → a kind of request in `Requests` in `messages.ts` → `answers` in `extension.ts`.
 
 ## Where to start
 | To change | Start at |
@@ -43,7 +43,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `infoview` (the infoview's host), `rpc` (its link to its page)
 
 ## `vscode/webview/` (the editor's page in VS Code)
-- `main`, `vscodeHost` (the page's host), `documentSync` (edits both ways, and the rules for both halves)
+- `main`, `vscodeHost` (the page's host), `asker` (requests to the extension, with a time limit), `documentSync` (edits both ways, and the rules for both halves)
 
 ## `vscode/infoview/`
 - `main` (the infoview's page), `drawGoals` (draws its goals in MN, beside Lean's own elements, which it hides)

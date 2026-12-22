@@ -20,7 +20,7 @@ import {
 } from './lean.ts'
 import { Suggester, type LeanSuggest } from './suggestions.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
-import type { FromPage, ToPage } from './messages.ts'
+import type { Ask, FromPage, Requests, ToPage } from './messages.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
 import { prepareRename, renameAt } from './renames.ts'
 import { cursorText, goToLineTarget, offsetsIn, positionIn, type LinePosition } from './positions.ts'
@@ -494,7 +494,43 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       }
     }
 
-    const suggester = new Suggester(document.uri, send, this.log, () => this.suggest)
+    /** The latest rename's changes to other files, until the page has made its own. An earlier rename's are never made. */
+    let others: { id: number; change: () => Promise<{ problem: string } | null> } | undefined
+    let latestRename = 0
+
+    const suggester = new Suggester(document.uri, this.log, () => this.suggest)
+    const answers: { [K in keyof Requests]: (params: Requests[K]['params']) => Promise<Requests[K]['answer']> } = {
+      hover: ({ position }) => hoverAt(document.uri, position).catch(() => null),
+      definition: ({ position }) => this.definitions.goTo(panel, document.uri, position),
+      prepareRename: ({ position }) => forRename(() => prepareRename(document, position)),
+      async rename({ position, name: newName }) {
+        const id = ++latestRename
+        others = undefined
+        const found = await forRename(() => renameAt(document, position, newName))
+        if ('problem' in found) return found
+        const { edits, changeOthers } = found
+        if (!changeOthers) return { edits }
+        if (id === latestRename) others = { id, change: changeOthers }
+        return { edits, others: id }
+      },
+      async renameOthers({ others: id }) {
+        if (others?.id !== id) return { problem: 'Another rename has begun.' }
+        const { change } = others
+        others = undefined
+        return change()
+      },
+      suggest: ({ position }) => suggester.suggest(position),
+      suggestionDetails: ({ list, index }) => suggester.detailsOf(list, index),
+    }
+    const answer = async (id: number, { kind, params }: Ask) => {
+      try {
+        // TypeScript can't tell that the kind and the parameters go together.
+        send({ type: 'answer', id, answer: await (answers[kind] as (params: Ask['params']) => Promise<unknown>)(params) })
+      } catch (e) {
+        this.log.appendLine(`${name}: ${kind}: ${String(e)}`)
+        send({ type: 'failed', id, problem: e instanceof Error ? e.message : String(e) })
+      }
+    }
     const subscriptions = [
       suggester,
       webview.onDidReceiveMessage((message: FromPage) => {
@@ -524,28 +560,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           this.cursors.set(editor, cursorText(message.head, selected, message.math))
           this.showCursor()
         } else if (message.type === 'toggleInfoview') void this.infoview.toggle()
-        else if (message.type === 'hover') {
-          void hoverAt(document.uri, message.position).then(
-            (hover) => send({ type: 'hover', id: message.id, hover }),
-            () => send({ type: 'hover', id: message.id, hover: null }),
-          )
-        }
-        else if (message.type === 'definition') {
-          void this.definitions.goTo(panel, document.uri, message.position).then(
-            (range) => send({ type: 'definition', id: message.id, range }),
-            (e: unknown) => {
-              this.log.appendLine(`Go to Definition: ${String(e)}`)
-              send({ type: 'definition', id: message.id, range: null })
-            },
-          )
-        } else if (message.type === 'prepareRename') {
-          const { id, position } = message
-          void forRename(() => prepareRename(document, position)).then((target) => send({ type: 'renamePrepared', id, target }))
-        } else if (message.type === 'rename') {
-          const { id, position, name: newName } = message
-          void forRename(() => renameAt(document, position, newName)).then((result) => send({ type: 'renamed', id, result }))
-        } else if (message.type === 'suggest') void suggester.suggest(message.id, message.position)
-        else if (message.type === 'suggestionDetails') void suggester.detailsOf(message.id, message.index)
+        else if (message.type === 'ask') void answer(message.id, message.ask)
         else if (message.type === 'suggestionDetailsToggled') {
           void this.global.update(DETAILS_SHOWN, message.isShown)
           for (const [other, sendTo] of this.senders) if (other !== panel) sendTo({ type: 'suggestionDetailsShown', isShown: message.isShown })

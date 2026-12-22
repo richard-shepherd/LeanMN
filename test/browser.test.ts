@@ -573,6 +573,82 @@ test('F2 renames the name at the cursor, everywhere, in one undo step', async ()
   await fileIs(RENAMING)
 })
 
+/** Renames `h` to `hx`, from its use on the second line, up to pressing Enter. */
+async function renameH() {
+  await page.locator('.cm-line').nth(1).click()
+  await press('Home')
+  for (let i = 0; i < 'simp [h'.length; i++) await press('ArrowRight')
+  await press('F2')
+  await renameInput().waitFor()
+  await type('hx')
+  await press('Enter')
+}
+const setRenaming = (how: Parameters<TestHost['setRenaming']>[0]) => page.evaluate((h) => testHost.setRenaming(h), how)
+const isAsked = (what: string) => vi.waitFor(async () => expect(await asked()).toContain(what), 3000)
+const RENAMED = RENAMING.replace('(h :', '(hx :').replace('[h,', '[hx,')
+
+test('a rename changes no file if the text changes while Lean answers, and can be tried again', async () => {
+  await open(RENAMING)
+  await setRenaming({ isHeld: true })
+  await renameH()
+  await isAsked('rename')
+  await change(`-- Before\n${RENAMING}`)
+  await setRenaming({})
+  await vi.waitFor(async () => expect(await page.locator('.rename-problem').textContent()).toContain('try again'), 3000)
+  await fileIs(`-- Before\n${RENAMING}`)
+  expect(await asked()).not.toContain('other files renamed')
+  await press('Enter')
+  await fileIs(`-- Before\n${RENAMED}`)
+  await isAsked('other files renamed')
+})
+
+test('a rename changes no file if the text changes on both sides of the name, which loses its place', async () => {
+  await open(RENAMING)
+  await setRenaming({ isHeld: true })
+  await renameH()
+  await isAsked('rename')
+  await change(`-- Before\n${RENAMING}-- After\n`)
+  await setRenaming({})
+  await vi.waitFor(async () => expect(await page.locator('.rename-note').textContent()).toContain('changed'), 3000)
+  expect(await renameInput().count()).toBe(0)
+  await fileIs(`-- Before\n${RENAMING}-- After\n`)
+  expect(await asked()).not.toContain('other files renamed')
+})
+
+test('Esc cancels a rename while Lean answers', async () => {
+  await open(RENAMING)
+  await setRenaming({ isHeld: true })
+  await renameH()
+  await isAsked('rename')
+  await press('Escape')
+  await vi.waitFor(async () => expect(await renameInput().count()).toBe(0), 3000)
+  await setRenaming({})
+  await isAsked('rename h to hx')
+  await pause(100)
+  await fileIs(RENAMING)
+  expect(await asked()).not.toContain('other files renamed')
+})
+
+test("a rename whose changes can't be made says so, and its box can be used again", async () => {
+  await open(RENAMING)
+  await setRenaming({ isBroken: true })
+  await renameH()
+  await page.locator('.rename-problem').waitFor({ timeout: 3000 })
+  await fileIs(RENAMING)
+  expect(await asked()).not.toContain('other files renamed')
+  await setRenaming({})
+  await press('Enter')
+  await fileIs(RENAMED)
+})
+
+test("a rename is undone if the other files can't be changed", async () => {
+  await open(RENAMING)
+  await setRenaming({ othersProblem: 'Not there.' })
+  await renameH()
+  await vi.waitFor(async () => expect(await page.locator('.rename-note').textContent()).toContain('Not there.'), 3000)
+  await fileIs(RENAMING)
+})
+
 test('F2 in a math field renames the name at its cursor, and redraws its uses', async () => {
   await open(RENAMING)
   await openMath(1)

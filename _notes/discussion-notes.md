@@ -9,8 +9,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `review-plan.md`: the plan for the code review's work, in priority order. `code-review.md`: its findings in detail.
 
 ## Where we are
-- **Last session: 42 (2026-12-22).** Step 1 of `review-plan.md`: edits always reach the document, uncorrupted, whatever else
-  changes it. If VS Code can't edit the file, an error message says so.
+- **Last session: 43 (2026-12-22).** Step 2 of `review-plan.md`: Rename changes all the files or none, Esc cancels it while Lean
+  answers, and nothing the page asks the extension for can wait for ever.
 - **Awaiting from him:**
   - The two questions from the code review, under "Open questions", "To discuss later". Neither holds up the plan's other work.
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
@@ -22,7 +22,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: step 2 of `review-plan.md`** (Rename can't stop halfway, or wait for ever), then its other steps, one a session, with a
+- **Next: step 3 of `review-plan.md`** (math typed as MN gives the right Lean; it may take several sessions), then its other steps, one a session, with a
   summary and his OK before each. New notes from the book (*The Mechanics of Proof*) can come between any two, as they matter most.
 - **Then:**
   **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of
@@ -42,7 +42,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Goals in MN in the infoview** (`vscode/infoview/drawGoals.ts`, `src/core/goalMath.ts`): a **MN / Lean** switch at the
   top, a command, and a setting (`leanMN.infoview.mathNotation`, on by default).
 - **Go to Definition** (F12, Ctrl+click), with Go Back/Forward through its jumps, here or in another LeanMN tab.
-- **Rename** (F2; `rename.ts`, `vscode/src/renames.ts`), through Lean, with the project's other files left unsaved. Not library names.
+- **Rename** (F2; `rename.ts`, `vscode/src/renames.ts`), through Lean, with the project's other files left unsaved. All the files or none. Not library names.
 - **The cursor's position in the status bar** (Lean's line and column, or the open math's columns), and **Go to Line**
   (Ctrl+G, or clicking it).
 - **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
@@ -60,7 +60,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 816 unit tests and browser tests on a minimal test page (`npm test`), 37 in a real VS Code
+- **Tests:** 825 unit tests and browser tests on a minimal test page (`npm test`), 38 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 12 with real Lean (`npm run test:lean`).
 
 ## Decisions

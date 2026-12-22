@@ -1,10 +1,11 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
-import type { EditorHost, HoverInfo, Page, PageFile, Renamed, RenameTarget, SuggestionDetails, Suggestions } from '../../src/editor/host.ts'
+import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
 import { isCommandKey } from '../../src/editor/math.ts'
 import { lineCommandOf } from '../../src/editor/lineCommands.ts'
 import { isToggleInfoview } from '../src/keys.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
+import { Asker, NoAnswer, inTime } from './asker.ts'
 import { DocumentSync, isAfterEndSpace } from './documentSync.ts'
 
 /** Lean's feedback, which is for a version of the document. */
@@ -105,24 +106,12 @@ export function vscodeHost(): EditorHost {
     }
   }
 
-  /** Hover requests waiting for the extension's answer, by id, with the position asked about. */
-  const hovers = new Map<number, { resolve(info: HoverInfo | null): void; pos: number }>()
-  let nextHover = 0
-  /** Go to Definition requests waiting for the extension's answer, by id. */
-  const definitions = new Map<number, (name: { from: number; to: number } | null) => void>()
-  let nextDefinition = 0
-
-  /** Rename's requests waiting for the extension's answer, by id. */
-  const preparing = new Map<number, (target: RenameTarget) => void>()
-  const renaming = new Map<number, (renamed: Renamed) => void>()
-  /** The page's text when each rename was asked for, which its changes are for. */
-  const renamingText = new Map<number, string>()
-  let nextRename = 0
-
-  /** Requests for suggestions waiting for the extension's answer, by id, and for their details, by id and index. */
-  const suggesting = new Map<number, (suggestions: Suggestions | null) => void>()
-  const suggestionDetails = new Map<string, (details: SuggestionDetails) => void>()
-  let nextSuggest = 0
+  const asker = new Asker(post)
+  /** For a request that can do without its answer: logs what went wrong, and gives `null`. */
+  const orNull = (e: unknown) => {
+    post({ type: 'log', message: String(e) })
+    return null
+  }
 
   function receive(message: ToPage) {
     if (message.type === 'text') {
@@ -148,54 +137,8 @@ export function vscodeHost(): EditorHost {
     else if (message.type === 'unsolvedGoals') feedback.unsolvedGoals = message
     else if (message.type === 'gutterLook') page.setGutterLook(message.look)
     else if (message.type === 'lineNumbers') page.setLineNumbers(message.look)
-    else if (message.type === 'hover') {
-      const pending = hovers.get(message.id)
-      hovers.delete(message.id)
-      if (!pending) return
-      if (!message.hover || !opened) return pending.resolve(null)
-      const offsetOf = offsetsIn(page.textOf(opened.file))
-      const { contents, range } = message.hover
-      const { pos } = pending
-      return pending.resolve({ contents, from: range ? offsetOf(range.start) : pos, to: range ? offsetOf(range.end) : pos })
-    } else if (message.type === 'definition') {
-      const resolve = definitions.get(message.id)
-      definitions.delete(message.id)
-      if (!resolve) return
-      if (!message.range || !opened) return resolve(null)
-      const offsetOf = offsetsIn(page.textOf(opened.file))
-      return resolve({ from: offsetOf(message.range.start), to: offsetOf(message.range.end) })
-    } else if (message.type === 'renamePrepared') {
-      const { id, target } = message
-      const offsetOf = offsetsIn(opened ? page.textOf(opened.file) : '')
-      preparing.get(id)?.('problem' in target ? target : { from: offsetOf(target.range.start), to: offsetOf(target.range.end) })
-      preparing.delete(id)
-      return
-    } else if (message.type === 'renamed') {
-      const { id, result } = message
-      const offsetOf = offsetsIn(renamingText.get(id) ?? '')
-      renaming.get(id)?.(
-        'problem' in result
-          ? result
-          : { edits: result.edits.map(({ range, insert }) => ({ from: offsetOf(range.start), to: offsetOf(range.end), insert })) },
-      )
-      renaming.delete(id)
-      renamingText.delete(id)
-      return
-    } else if (message.type === 'suggestions') {
-      const { id, names, kinds, isIncomplete } = message
-      const detailsOf = (index: number) => {
-        post({ type: 'suggestionDetails', id, index })
-        return new Promise<SuggestionDetails>((resolve) => suggestionDetails.set(`${id}:${index}`, resolve))
-      }
-      suggesting.get(id)?.({ names, kinds, isIncomplete, detailsOf })
-      suggesting.delete(id)
-      return
-    } else if (message.type === 'suggestionDetails') {
-      const key = `${message.id}:${message.index}`
-      suggestionDetails.get(key)?.(message.details)
-      suggestionDetails.delete(key)
-      return
-    } else if (message.type === 'suggestionDetailsShown') return page.setSuggestionDetails(message.isShown)
+    else if (message.type === 'answer' || message.type === 'failed') return asker.answered(message)
+    else if (message.type === 'suggestionDetailsShown') return page.setSuggestionDetails(message.isShown)
     else if (message.type === 'focus') return page.focus()
     else if (message.type === 'select') {
       if (!opened) return
@@ -223,35 +166,56 @@ export function vscodeHost(): EditorHost {
       opened.sync.edited()
       void reportShown()
     },
-    hover(file, pos) {
-      if (file !== opened?.file) return Promise.resolve(null)
-      const id = nextHover++
-      post({ type: 'hover', id, position: positionIn(page.textOf(file), pos) })
-      return new Promise((resolve) => hovers.set(id, { resolve, pos }))
+    async hover(file, pos) {
+      if (file !== opened?.file) return null
+      const hover = await asker.ask('hover', { position: positionIn(page.textOf(file), pos) }).catch(orNull)
+      if (!hover) return null
+      const { contents, range } = hover
+      const offsetOf = offsetsIn(page.textOf(file))
+      return { contents, from: range ? offsetOf(range.start) : pos, to: range ? offsetOf(range.end) : pos }
     },
-    goToDefinition(file, pos) {
-      if (file !== opened?.file) return Promise.resolve(null)
-      const id = nextDefinition++
-      post({ type: 'definition', id, position: positionIn(page.textOf(file), pos) })
-      return new Promise((resolve) => definitions.set(id, resolve))
+    async goToDefinition(file, pos) {
+      if (file !== opened?.file) return null
+      const range = await asker.ask('definition', { position: positionIn(page.textOf(file), pos) }).catch(orNull)
+      if (!range) return null
+      const offsetOf = offsetsIn(page.textOf(file))
+      return { from: offsetOf(range.start), to: offsetOf(range.end) }
     },
     async prepareRename(file, pos) {
       if (file !== opened?.file) return { problem: '' }
       const position = positionIn(page.textOf(file), pos)
       // Lean answers for the document, so it needs what's just been typed.
-      if (!(await opened.sync.settled())) return { problem: CANNOT_EDIT }
-      const id = nextRename++
-      post({ type: 'prepareRename', id, position })
-      return new Promise((resolve) => preparing.set(id, resolve))
+      if (!(await inTime(opened.sync.settled()))) return { problem: CANNOT_EDIT }
+      const target = await asker.ask('prepareRename', { position })
+      if ('problem' in target) return target
+      const offsetOf = offsetsIn(page.textOf(file))
+      return { from: offsetOf(target.range.start), to: offsetOf(target.range.end) }
     },
     async rename(file, pos, name) {
       if (file !== opened?.file) return { problem: '' }
+      const { sync } = opened
       const text = page.textOf(file)
-      if (!(await opened.sync.settled())) return { problem: CANNOT_EDIT }
-      const id = nextRename++
-      renamingText.set(id, text)
-      post({ type: 'rename', id, position: positionIn(text, pos), name })
-      return new Promise((resolve) => renaming.set(id, resolve))
+      if (!(await inTime(sync.settled()))) return { problem: CANNOT_EDIT }
+      const renamed = await asker.ask('rename', { position: positionIn(text, pos), name })
+      if ('problem' in renamed) return renamed
+      const { others } = renamed
+      const offsetOf = offsetsIn(text)
+      const edits = renamed.edits.map(({ range, insert }) => ({ from: offsetOf(range.start), to: offsetOf(range.end), insert }))
+      if (others === undefined) return { edits }
+      return {
+        edits,
+        async changeOthers() {
+          // Not until the document has this file's changes, as it may not be possible to edit it.
+          const hasEdits = await inTime(sync.settled()).catch(() => false)
+          if (!hasEdits) return { problem: CANNOT_EDIT }
+          try {
+            return (await asker.ask('renameOthers', { others })) ?? undefined
+          } catch (e) {
+            // With no answer in time, they may have been changed, or may yet be.
+            return { problem: e instanceof Error ? e.message : String(e), isUnknown: e instanceof NoAnswer }
+          }
+        },
+      }
     },
     async suggest(file, pos) {
       if (file !== opened?.file) return null
@@ -262,10 +226,11 @@ export function vscodeHost(): EditorHost {
       if (needsSpace) sync.sendAsTyped(true)
       try {
         // Lean answers for the document, so it needs what's just been typed.
-        if (!(await sync.settled())) return null
-        const id = nextSuggest++
-        post({ type: 'suggest', id, position })
-        return await new Promise<Suggestions | null>((resolve) => suggesting.set(id, resolve))
+        if (!(await inTime(sync.settled()))) return null
+        const { list, ...suggestions } = await asker.ask('suggest', { position })
+        return { ...suggestions, detailsOf: (index) => asker.ask('suggestionDetails', { list, index }) }
+      } catch (e) {
+        return orNull(e)
       } finally {
         if (needsSpace) sync.sendAsTyped(false)
       }

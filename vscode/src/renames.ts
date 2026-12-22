@@ -1,6 +1,6 @@
 /**
  * Rename (F2). VS Code asks Lean where a name is used, through the Lean extension. The page makes the changes in its own
- * file, and those in the project's other files are made here, and left unsaved, as VS Code does.
+ * file. Once it has, those in the project's other files are made here, and left unsaved, as VS Code does.
  *
  * The uses are Lean's references, not the changes its own rename gives, which replace `(h)` and `(h : a = b)`, brackets
  * and all, with the new name. Its rename is only asked whether the new name is allowed.
@@ -57,8 +57,14 @@ export async function prepareRename(document: vscode.TextDocument, position: Lin
   return { range: { start: at(range.start), end: at(range.end) } }
 }
 
-/** Renames the name at `position`, giving the changes to `document` for the page to make, or why it can't be done. */
-export async function renameAt(document: vscode.TextDocument, position: LinePosition, name: string): Promise<{ edits: RenameEdit[] } | Problem> {
+/** Makes a rename's changes to the project's other files. Gives why if none were made. */
+type ChangeOthers = () => Promise<Problem | null>
+
+/**
+ * The changes that rename the name at `position`: those to `document`, for the page to make, and those to other files, if
+ * there are any, to be made after that. Or why it can't be done. Changes nothing itself.
+ */
+export async function renameAt(document: vscode.TextDocument, position: LinePosition, name: string): Promise<{ edits: RenameEdit[]; changeOthers?: ChangeOthers } | Problem> {
   const target = await prepareRename(document, position)
   if ('problem' in target) return { problem: target.problem || OUT_OF_DATE }
   const old = document.getText(new vscode.Range(toVscode(target.range.start), toVscode(target.range.end)))
@@ -73,13 +79,15 @@ export async function renameAt(document: vscode.TextDocument, position: LinePosi
   if (files.length === 0) return { problem: OUT_OF_DATE }
   if (files.some(([first]) => isReadOnly(first!.uri))) return { problem: IN_LIBRARY }
 
-  // Everything's checked before anything's changed.
+  // Everything's checked before anything's changed, and the other files' texts again just before they are.
   const own: RenameEdit[] = []
   const others = new vscode.WorkspaceEdit()
+  const texts = new Map<vscode.Uri, string>()
   for (const locations of files) {
     const { uri } = locations[0]!
     const isOwn = uri.toString() === document.uri.toString()
     const file = isOwn ? document : await vscode.workspace.openTextDocument(uri)
+    if (!isOwn) texts.set(uri, file.getText())
     const ranges = locations.map((location) => location.range)
     const uses = innermost(ranges)
     // With the cursor in such brackets, Lean also gives the uses of any other name they're for: `n` in `(h : n = 1)`.
@@ -97,6 +105,14 @@ export async function renameAt(document: vscode.TextDocument, position: LinePosi
     }
   }
   if (document.version !== version) return { problem: OUT_OF_DATE }
-  if (others.size > 0 && !(await vscode.workspace.applyEdit(others))) return { problem: "The project's other files couldn't be changed." }
-  return { edits: own }
+  if (others.size === 0) return { edits: own }
+  return {
+    edits: own,
+    async changeOthers() {
+      const files = await Promise.all([...texts].map(async ([uri, text]) => ({ file: await vscode.workspace.openTextDocument(uri), text })))
+      const changed = files.find(({ file, text }) => file.getText() !== text)
+      if (changed) return { problem: `${vscode.workspace.asRelativePath(changed.file.uri)} changed meanwhile. Try again.` }
+      return (await vscode.workspace.applyEdit(others)) ? null : { problem: "The project's other files couldn't be changed." }
+    },
+  }
 }

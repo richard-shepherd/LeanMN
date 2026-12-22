@@ -5,7 +5,7 @@
  */
 import * as vscode from 'vscode'
 import { clientFor, startedLeanClients } from './lean.ts'
-import type { ToPage } from './messages.ts'
+import type { Requests } from './messages.ts'
 import type { LinePosition } from './positions.ts'
 
 /** One of Lean's suggestions: LSP's `CompletionItem`, as far as it's used. */
@@ -24,17 +24,16 @@ export type LeanSuggest = (method: string, params: unknown, token: vscode.Cancel
 /** The suggestions for one of our editors. */
 export class Suggester {
   private readonly uri: vscode.Uri
-  private readonly send: (message: ToPage) => void
   private readonly log: vscode.OutputChannel
   private readonly standIn: () => LeanSuggest | undefined
   /** Lean's last answer, for its details. */
-  private last: { id: number; items: LeanSuggestion[] } | undefined
+  private last: { list: number; items: LeanSuggestion[] } | undefined
   /** The request being answered, which a newer one makes pointless. */
   private current: vscode.CancellationTokenSource | undefined
+  private nextList = 0
 
-  constructor(uri: vscode.Uri, send: (message: ToPage) => void, log: vscode.OutputChannel, standIn: () => LeanSuggest | undefined) {
+  constructor(uri: vscode.Uri, log: vscode.OutputChannel, standIn: () => LeanSuggest | undefined) {
     this.uri = uri
-    this.send = send
     this.log = log
     this.standIn = standIn
   }
@@ -47,7 +46,8 @@ export class Suggester {
     return client?.isRunning() ? client.sendRequest(method, params, token) : Promise.resolve(null)
   }
 
-  async suggest(id: number, position: LinePosition) {
+  async suggest(position: LinePosition): Promise<Requests['suggest']['answer']> {
+    const list = this.nextList++
     this.current?.cancel()
     const current = new vscode.CancellationTokenSource()
     this.current = current
@@ -64,12 +64,12 @@ export class Suggester {
     } catch (e) {
       if (!current.token.isCancellationRequested) this.log.appendLine(`Suggestions: ${String(e)}`)
     }
-    if (this.current === current) this.last = { id, items }
-    this.send({ type: 'suggestions', id, names: items.map((i) => i.label), kinds: items.map((i) => i.kind ?? 0), isIncomplete })
+    if (this.current === current) this.last = { list, items }
+    return { list, names: items.map((i) => i.label), kinds: items.map((i) => i.kind ?? 0), isIncomplete }
   }
 
-  async detailsOf(id: number, index: number) {
-    const item = this.last?.id === id ? this.last.items[index] : undefined
+  async detailsOf(list: number, index: number): Promise<Requests['suggestionDetails']['answer']> {
+    const item = this.last?.list === list ? this.last.items[index] : undefined
     let found = item
     try {
       const { token } = new vscode.CancellationTokenSource()
@@ -79,7 +79,7 @@ export class Suggester {
     }
     const { detail, documentation } = found ?? {}
     const text = typeof documentation === 'object' ? documentation?.value : documentation
-    this.send({ type: 'suggestionDetails', id, index, details: { ...(detail && { type: detail }), ...(text && { documentation: text }) } })
+    return { ...(detail && { type: detail }), ...(text && { documentation: text }) }
   }
 
   dispose() {

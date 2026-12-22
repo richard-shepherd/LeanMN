@@ -2,6 +2,36 @@
 import type { Diagnostic, GutterLook, GutterMark, LineNumbersLook, PageCommand, Progress, SuggestionDetails } from '../../src/editor/host.ts'
 import type { LinePosition } from './positions.ts'
 
+type Range = { start: LinePosition; end: LinePosition }
+
+/** What the page can ask for, by kind, and what it's answered with (`asker.ts`). */
+export interface Requests {
+  /** Lean's hover info at `position`: Markdown sections, and the range they're about. */
+  hover: { params: { position: LinePosition }; answer: { contents: string[]; range?: Range } | null }
+  /**
+   * Go to Definition at `position`. Gives where the name is defined if it's in the same file. A definition in another
+   * file is shown in another of our editors.
+   */
+  definition: { params: { position: LinePosition }; answer: Range | null }
+  /** The name at `position`, to rename it, or why it can't be renamed (empty if there's none). */
+  prepareRename: { params: { position: LinePosition }; answer: { range: Range } | { problem: string } }
+  /**
+   * The changes that rename the name at `position` to `name`, for the page to make, or why there are none. Nothing is
+   * changed yet. If other files need changes too, `others` is what to ask for them with, in `renameOthers`.
+   */
+  rename: {
+    params: { position: LinePosition; name: string }
+    answer: { edits: { range: Range; insert: string }[]; others?: number } | { problem: string }
+  }
+  /** Makes a rename's changes to the other files, once the document has the page's. Gives why if none were made. */
+  renameOthers: { params: { others: number }; answer: { problem: string } | null }
+  /** Lean's suggestions at `position`: their names, and their kinds, as LSP's. `list` is to ask for their details with. */
+  suggest: { params: { position: LinePosition }; answer: { list: number; names: string[]; kinds: number[]; isIncomplete: boolean } }
+  /** The type and documentation of the suggestion at `index` in the `list`. */
+  suggestionDetails: { params: { list: number; index: number }; answer: SuggestionDetails }
+}
+export type Ask = { [K in keyof Requests]: { kind: K; params: Requests[K]['params'] } }[keyof Requests]
+
 /** From the page. */
 export type FromPage =
   /** The page is ready for the file. */
@@ -22,21 +52,8 @@ export type FromPage =
   | { type: 'selection'; anchor: LinePosition; head: LinePosition; math?: { from: LinePosition; to: LinePosition } }
   /** The infoview's key was pressed. */
   | { type: 'toggleInfoview' }
-  /** Asks for Lean's hover info at `position`, answered with a `hover` of the same `id`. */
-  | { type: 'hover'; id: number; position: LinePosition }
-  /**
-   * Go to Definition at `position`, answered with a `definition` of the same `id`. A definition in another
-   * file is shown in another of our editors.
-   */
-  | { type: 'definition'; id: number; position: LinePosition }
-  /** Asks for the name at `position`, to rename it, answered with a `renamePrepared` of the same `id`. */
-  | { type: 'prepareRename'; id: number; position: LinePosition }
-  /** Renames the name at `position` to `name`, answered with a `renamed` of the same `id`. */
-  | { type: 'rename'; id: number; position: LinePosition; name: string }
-  /** Asks for Lean's suggestions at `position`, answered with a `suggestions` of the same `id`. */
-  | { type: 'suggest'; id: number; position: LinePosition }
-  /** Asks for the details of a suggestion, by its index in the `suggestions` with this `id`, answered with a `suggestionDetails`. */
-  | { type: 'suggestionDetails'; id: number; index: number }
+  /** Asks for something, answered with an `answer` or a `failed` of the same `id`. */
+  | { type: 'ask'; id: number; ask: Ask }
   /** The panel of suggestions' details was shown or hidden, which is remembered, and passed on to the other pages. */
   | { type: 'suggestionDetailsToggled'; isShown: boolean }
   /** Go Back or Go Forward in VS Code's history, as the page has none of its own left. */
@@ -72,18 +89,10 @@ export type ToPage =
   | { type: 'gutterLook'; look: GutterLook }
   /** How the line numbers look, from LeanMN's settings. */
   | { type: 'lineNumbers'; look: LineNumbersLook }
-  /** Lean's hover info for the `hover` with this `id`: Markdown sections, and the range they're about. */
-  | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
-  /** Where the name is defined, for the `definition` with this `id`, if it's in the same file (not otherwise). */
-  | { type: 'definition'; id: number; range: { start: LinePosition; end: LinePosition } | null }
-  /** Where the name for the `prepareRename` with this `id` is, or why it can't be renamed (empty if there's none). */
-  | { type: 'renamePrepared'; id: number; target: { range: { start: LinePosition; end: LinePosition } } | { problem: string } }
-  /** The changes the page should make for the `rename` with this `id` (those in other files are made), or why there are none. */
-  | { type: 'renamed'; id: number; result: { edits: { range: { start: LinePosition; end: LinePosition }; insert: string }[] } | { problem: string } }
-  /** Lean's suggestions for the `suggest` with this `id`: their names, and their kinds, as LSP's. */
-  | { type: 'suggestions'; id: number; names: string[]; kinds: number[]; isIncomplete: boolean }
-  /** The type and documentation of the suggestion at `index` in the `suggestions` with this `id`. */
-  | { type: 'suggestionDetails'; id: number; index: number; details: SuggestionDetails }
+  /** The answer to the `ask` with this `id`, as `Requests` has it for its kind. */
+  | { type: 'answer'; id: number; answer: unknown }
+  /** The `ask` with this `id` went wrong. */
+  | { type: 'failed'; id: number; problem: string }
   /** Whether the panel of suggestions' details is shown. */
   | { type: 'suggestionDetailsShown'; isShown: boolean }
   /** Take the focus, keeping the cursor where it is. */

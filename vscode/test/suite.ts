@@ -694,6 +694,71 @@ test("line commands are VS Code's, with its keys, so they can be remapped, and e
   await waitFor('the ! typed', documentText, (text) => text.length === START.length + 1 && text.includes('!'))
 })
 
+test('F2 changes no file if this one changes while Lean answers, or if Esc is pressed', async () => {
+  const TEXT = 'theorem bar : 1 = 1 := by\n  simp\n\nexample := bar\n'
+  await setDocument(TEXT)
+  const frame = await editor()
+  const other = vscode.Uri.joinPath(uri, '..', 'UsesToo.lean')
+  const OTHER = 'example := bar\n'
+  await vscode.workspace.fs.writeFile(other, new TextEncoder().encode(OTHER))
+  const used = await vscode.workspace.openTextDocument(other)
+  // Made up, as the tests have no Lean. The answer comes when it's let go.
+  let asked = 0
+  let letGo = () => {}
+  const provider = vscode.languages.registerRenameProvider({ pattern: '**/Test.lean' }, {
+    prepareRename: (document, position) => document.getWordRangeAtPosition(position)!,
+    provideRenameEdits: () => new vscode.WorkspaceEdit(),
+  })
+  const references = vscode.languages.registerReferenceProvider({ pattern: '**/Test.lean' }, {
+    async provideReferences(document) {
+      const found = [...document.getText().matchAll(/bar/g)].map(({ index }) => new vscode.Location(document.uri, new vscode.Range(document.positionAt(index), document.positionAt(index + 3))))
+      asked++
+      await new Promise<void>((resolve) => (letGo = resolve))
+      return [...found, new vscode.Location(other, new vscode.Range(0, 11, 0, 14))]
+    },
+  })
+  const isAsked = (times: number) => waitFor('Lean to be asked', () => asked, (n) => n === times)
+  const box = frame.locator('.rename-box input')
+  try {
+    await frame.locator('.cm-line').nth(3).click()
+    await press('End')
+    await press('F2')
+    await box.waitFor()
+    await type('baz')
+    await press('Enter')
+    await isAsked(1)
+    const changed = `-- Before\n${TEXT}`
+    await setDocument(changed)
+    letGo()
+    await waitFor('the problem', () => frame.locator('.rename-problem').count(), (n) => n === 1)
+    assert.equal(documentText(), changed)
+    assert.equal(lf(used.getText()), OTHER)
+    // The box can be used again, and Esc leaves it while Lean answers.
+    await press('Enter')
+    await isAsked(2)
+    await press('Escape')
+    await waitFor('the box to go', () => box.count(), (n) => n === 0)
+    letGo()
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    assert.equal(documentText(), changed)
+    assert.equal(lf(used.getText()), OTHER)
+    // And then it all goes through.
+    await press('F2')
+    await box.waitFor()
+    await type('baz')
+    await press('Enter')
+    await isAsked(3)
+    letGo()
+    await documentIs(changed.replaceAll('bar', 'baz'))
+    await waitFor('the other file renamed', () => lf(used.getText()), (text) => text === OTHER.replace('bar', 'baz'))
+    await used.save()
+  } finally {
+    letGo()
+    provider.dispose()
+    references.dispose()
+  }
+})
+
 test('F2 renames a name here and in another file, keeping its namespace, but not in a library', async () => {
   const TEXT = 'theorem bar : 1 = 1 := by\n  simp\n\nexample := (Foo.bar)\n'
   await setDocument(TEXT)
@@ -747,7 +812,7 @@ test('F2 renames a name here and in another file, keeping its namespace, but not
     await press('Enter')
     await documentIs(TEXT.replaceAll('bar', 'baz'))
     const used = await vscode.workspace.openTextDocument(other)
-    assert.equal(lf(used.getText()), '-- Uses it\nexample := Foo.baz\n')
+    await waitFor('the other file renamed', () => lf(used.getText()), (text) => text === '-- Uses it\nexample := Foo.baz\n')
     assert.ok(used.isDirty)
     await press('Control+Z')
     await documentIs(TEXT)

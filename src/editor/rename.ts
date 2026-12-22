@@ -1,15 +1,17 @@
 /**
  * Rename (F2), as VS Code's: a box under the name at the cursor, in the text or in a math field, with the name in it
- * to change. Lean finds the name's uses, through the host, which changes them in other files. Those in this file are
- * changed here, as one undo step, which keeps the cursor in place.
+ * to change. Lean finds the name's uses, through the host. Those in this file are changed here, as one undo step, which
+ * keeps the cursor in place, and then the host changes those in other files.
+ *
+ * Nothing is changed until all of it can be: if this file's text has changed while Lean was answering, its answer is no
+ * use, so no file is touched. If the other files then can't be changed, this one is put back.
  */
-import { isolateHistory } from '@codemirror/commands'
+import { isolateHistory, undo } from '@codemirror/commands'
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin, showTooltip, type Tooltip } from '@codemirror/view'
 import { nameOfLetter } from '../core/renaming.ts'
 import { replaceAbbreviation } from './abbreviations.ts'
-import { changesFrom } from './feedbackRanges.ts'
-import type { Renamed, RenameTarget } from './host.ts'
+import type { OthersProblem, Renamed, RenameTarget } from './host.ts'
 import { finishField, hostBindsKeys, isSelectAllKey, mathState } from './math.ts'
 import { letterAtCursor } from './typing.ts'
 
@@ -20,6 +22,8 @@ export interface AskRename {
 }
 
 const NO_NAME = 'Put the cursor on a name to rename it.'
+const CHANGED = 'Nothing was renamed, as the file changed meanwhile.'
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 const setShown = StateEffect.define<Tooltip | null>()
 
@@ -85,11 +89,23 @@ async function startRename(view: EditorView, ask: AskRename) {
   const pos = nameToRename(view)
   if (pos === undefined) return showNote(view, NO_NAME)
   const { doc, selection } = view.state
-  const target = await ask.prepare(pos).catch((e: unknown): RenameTarget => ({ problem: String(e) }))
+  const target = await ask.prepare(pos).catch((e: unknown): RenameTarget => ({ problem: messageOf(e) }))
   // Something else was done while Lean was answering.
   if (view.state.doc !== doc || !view.state.selection.eq(selection) || view.state.field(mathState).editing) return
   if ('problem' in target) return showNote(view, target.problem || NO_NAME)
   openBox(view, target, ask)
+}
+
+/** Has the host change the other files, now that the page has changed its own, which is undone if they can't be. */
+async function changeOthers(view: EditorView, change: () => Promise<OthersProblem | undefined>) {
+  const { doc } = view.state
+  const failed = await change().catch((e: unknown): OthersProblem => ({ problem: messageOf(e), isUnknown: true }))
+  if (!failed) return
+  if (failed.isUnknown) return showNote(view, `The other files may not have been renamed. ${failed.problem}`)
+  // Undo would take back whatever has been typed since instead.
+  if (view.state.doc !== doc || view.state.field(mathState).editing) return showNote(view, `Only this file was renamed. ${failed.problem}`)
+  undo(view)
+  showNote(view, `Nothing was renamed. ${failed.problem}`)
 }
 
 function openBox(view: EditorView, { from, to }: { from: number; to: number }, ask: AskRename) {
@@ -117,28 +133,46 @@ function openBox(view: EditorView, { from, to }: { from: number; to: number }, a
     view.focus()
   }
 
+  /** Where the name is now. A change on both sides of it comes as one replacing everything between, which loses its place. */
+  const placeOfName = () => {
+    const at = view.state.field(shown)!.tooltip.pos
+    return view.state.sliceDoc(at, at + old.length) === old ? at : undefined
+  }
+
   async function accept() {
     // Lean's abbreviations work here as in the text, such as `h\1` for h₁.
     const abbreviation = replaceAbbreviation(input.value)
     const name = (abbreviation ? input.value.slice(0, -abbreviation.length) + abbreviation.insert : input.value).trim()
     if (name === '' || name === old) return close()
+    const at = placeOfName()
+    if (at === undefined) return showNote(view, CHANGED)
     input.value = name
     input.readOnly = true
-    say('Renaming…', false)
+    say('Renaming… Esc to Cancel', false)
     const { doc } = view.state
-    const at = view.state.field(shown)!.tooltip.pos
-    const renamed = await ask.rename(at, name).catch((e: unknown): Renamed => ({ problem: String(e) }))
-    if ('problem' in renamed) {
-      if (!isOpen()) return
-      input.readOnly = false
-      say(renamed.problem, true)
-      return
+    const renamed = await ask.rename(at, name).catch((e: unknown): Renamed => ({ problem: messageOf(e) }))
+    // Cancelled: nothing has been changed.
+    if (!isOpen()) return
+    if ('problem' in renamed) return refuse(renamed.problem)
+    // Lean's answer is for the text it was asked about.
+    if (!view.state.doc.eq(doc) || view.state.field(mathState).editing) {
+      return placeOfName() === undefined ? showNote(view, CHANGED) : refuse(`${CHANGED} Press Enter to try again.`)
     }
-    // The text may have been changed elsewhere since.
-    const since = changesFrom(doc.toString(), view.state.doc.toString())
-    const changes = view.state.changes(renamed.edits.map(({ from, to, insert }) => ({ from: since.mapPos(from, 1), to: since.mapPos(to, -1), insert })))
-    view.dispatch({ changes, effects: setShown.of(null), annotations: isolateHistory.of('full'), userEvent: 'rename' })
+    try {
+      const { edits } = renamed
+      view.dispatch({ changes: edits, effects: setShown.of(null), annotations: isolateHistory.of('full'), userEvent: 'rename' })
+    } catch (e) {
+      return refuse(`Nothing was renamed: ${messageOf(e)}`)
+    }
     view.focus()
+    if (renamed.changeOthers) await changeOthers(view, renamed.changeOthers)
+  }
+
+  /** Says why nothing was renamed: in the box, to try again, or in a note if the keyboard has gone elsewhere in the page. */
+  function refuse(problem: string) {
+    if (document.hasFocus() && document.activeElement !== input) return showNote(view, problem)
+    input.readOnly = false
+    say(problem, true)
   }
 
   input.addEventListener('input', showKeys)
@@ -150,9 +184,8 @@ function openBox(view: EditorView, { from, to }: { from: number; to: number }, a
     if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return
     event.preventDefault()
     event.stopPropagation()
-    if (input.readOnly) return
     if (event.key === 'Escape') close()
-    else void accept()
+    else if (!input.readOnly) void accept()
   })
   // Clicking elsewhere leaves it, but switching to another window doesn't.
   input.addEventListener('blur', () =>

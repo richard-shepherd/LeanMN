@@ -152,8 +152,8 @@ export interface EditorHost {
   /** The name at `pos` in `textOf` the file, for Rename. */
   prepareRename?(file: PageFile, pos: number): Promise<RenameTarget>
   /**
-   * Renames the name at `pos` in `textOf` the file to `name`: the host does so in other files, and gives the changes
-   * to this one, with positions in the text as it was when asked, for the page to make.
+   * Finds the changes that rename the name at `pos` in `textOf` the file to `name`. The page makes those to this file,
+   * with positions in the text as it was when asked, and then has the host make those to other files.
    */
   rename?(file: PageFile, pos: number, name: string): Promise<Renamed>
   /** Lean's suggestions for the name being typed at `pos` in `textOf` the file, or `null` if it has none. */
@@ -168,7 +168,19 @@ export interface EditorHost {
 export type RenameTarget = { from: number; to: number } | { problem: string }
 
 /** The changes that rename a name in the file, or why it couldn't be renamed. */
-export type Renamed = { edits: { from: number; to: number; insert: string }[] } | { problem: string }
+export type Renamed =
+  | {
+      edits: { from: number; to: number; insert: string }[]
+      /** Makes the changes to other files, if there are any, once the page has made its own. Gives what went wrong, if anything did. */
+      changeOthers?(): Promise<OthersProblem | undefined>
+    }
+  | { problem: string }
+
+/** Why a rename's other files weren't changed. With `isUnknown`, they may have been. */
+export interface OthersProblem {
+  problem: string
+  isUnknown?: boolean
+}
 
 /** Lean's suggestions, in no useful order. There can be tens of thousands. */
 export interface Suggestions {

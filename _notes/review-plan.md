@@ -22,7 +22,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 | Step | What | Findings | Status |
 |---|---|---|---|
 | 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | **Done** (session 42) |
-| 2 | Rename can't stop halfway, or wait for ever | A4, E5 | To do |
+| 2 | Rename can't stop halfway, or wait for ever | A4, E5 | **Done** (session 43) |
 | 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | To do |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
 | 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
@@ -55,6 +55,9 @@ The most serious, as typing can be lost with nothing to show it.
 **Done when** the simulator loses nothing, and `test:vscode` has a case each for A1 and A2 (warn the user before running it).
 
 ## Step 2. Rename can't stop halfway, or wait for ever
+**Done.** Also, Esc cancels while Lean answers. Item 4 was left out, as it wouldn't give a single undo (see `technical-notes.md`). All
+requests go through `asker.ts`, with a 30 s limit, which also covers A6's point about `sendAsTyped` staying on.
+
 1. **Failing tests:** the text changing on both sides of a use while Lean answers, and an error while the changes are made.
 2. If the page's text has changed while waiting, say so and ask to try again, **before** any other file is changed.
 3. Catch errors, and make the box usable again.

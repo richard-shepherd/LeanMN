@@ -26,6 +26,11 @@ export interface TestHost {
   setLineNumbers(look: LineNumbersLook): void
   /** Holds back suggestions, which can take a while with Mathlib, until it's called with `false`. */
   holdSuggestions(isHeld: boolean): void
+  /**
+   * How renaming goes: held back until it's called again without `isHeld`, with changes that can't be made (`isBroken`),
+   * or with this problem in changing the other files.
+   */
+  setRenaming(how: { isHeld?: boolean; isBroken?: boolean; othersProblem?: string }): void
   /** What the page has logged. */
   logged(): string[]
 }
@@ -42,6 +47,7 @@ let edits = 0
 const asked: string[] = []
 const logged: string[] = []
 let areSuggestionsHeld = false
+let renamingHow: Parameters<TestHost['setRenaming']>[0] = {}
 
 /** The name at `pos` in `text`, if any. */
 function nameAt(text: string, pos: number): string | undefined {
@@ -95,13 +101,24 @@ const host: EditorHost = {
     return { from: index, to: index + name.length }
   },
   async rename(file, pos, name) {
-    await new Promise((resolve) => setTimeout(resolve, 10))
-    if (/\s/.test(name)) return { problem: `${name} can't be a name.` }
     const text = page.textOf(file)
+    asked.push('rename')
+    do await new Promise((resolve) => setTimeout(resolve, 10))
+    while (renamingHow.isHeld)
+    if (/\s/.test(name)) return { problem: `${name} can't be a name.` }
     const old = nameAt(text, pos)
     asked.push(`rename ${old} to ${name}`)
     const uses = [...text.matchAll(/[\p{L}_][\p{L}\p{N}_.']*/gu)].filter((match) => match[0] === old)
-    return { edits: uses.map(({ index }) => ({ from: index, to: index + old!.length, insert: name })) }
+    const beyond = renamingHow.isBroken ? text.length : 0
+    return {
+      edits: uses.map(({ index }) => ({ from: index + beyond, to: index + beyond + old!.length, insert: name })),
+      async changeOthers() {
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        if (renamingHow.othersProblem) return { problem: renamingHow.othersProblem }
+        asked.push('other files renamed')
+        return undefined
+      },
+    }
   },
   async suggest(file, pos) {
     do await new Promise((resolve) => setTimeout(resolve, 10))
@@ -159,6 +176,7 @@ window.testHost = {
   document: () => opened?.document.text ?? '',
   asked: () => asked,
   holdSuggestions: (isHeld) => void (areSuggestionsHeld = isHeld),
+  setRenaming: (how) => void (renamingHow = how),
   edits: () => edits,
   change(text) {
     if (!opened) return

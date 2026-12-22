@@ -268,8 +268,14 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 
 ## Rename
 - **F2** (`src/editor/rename.ts` → `vscode/src/renames.ts`, built in session 39). The extension asks `vscode.prepareRename`, then
-  `vscode.executeReferenceProvider` for the uses, and `vscode.executeDocumentRenameProvider` only to check the new name. It changes other files itself, leaving them unsaved, and gives this file's changes to the
+  `vscode.executeReferenceProvider` for the uses, and `vscode.executeDocumentRenameProvider` only to check the new name. It gives this file's changes to the
   page, which makes them one by one in one undo step. Sent back as a new text they'd be one change from the first use to the last.
+- **Nothing is changed until all of it can be** (session 43): the page makes its changes only if its text is the one it asked about.
+  Once the document has them, it asks for the other files' (`renameOthers`), which are left unsaved. If they can't be made, the page
+  undoes its own. So Esc can cancel until then. If no answer comes to that last request, nothing is undone, as they may have been made.
+- **Not one `WorkspaceEdit` for all files:** Ctrl+Z is always the page's own history, so it wouldn't give a single undo.
+- A change made elsewhere on both sides of the name comes to the page as one replacing everything between, so Rename's box loses its
+  place and closes. After one on one side only, Enter tries again.
 - Found by asking Lean 4.37 directly (`lake serve`):
   - A name in brackets, `(h)` or `(h : a = b)`, is given as a reference twice, with the brackets and without, and its rename keeps
     only the outer one, so it'd replace the brackets and the type too. So we use its references, less those around another
