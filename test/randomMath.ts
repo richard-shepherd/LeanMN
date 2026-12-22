@@ -1,0 +1,162 @@
+/**
+ * Expressions for checking the converters: every way of putting one kind of expression directly inside another, and
+ * random ones that go deeper. Used by `roundTrip.test.ts`, and by `scripts/syntaxCheck.ts`, which has Lean check them.
+ * They only have to be grammatical: what the names are, and whether the types fit, makes no difference.
+ */
+import type { Names } from '../src/core/scope.ts'
+import { PREC, precOf, type BinaryOp, type Binder, type BigOp, type Expr, type LogicOp, type RelationOp } from '../src/core/tree.ts'
+
+/** `Omit` on each member of a union. */
+type Node<E = Expr> = E extends Expr ? Omit<E, 'start' | 'end'> : never
+const at = (node: Node): Expr => ({ ...node, start: 0, end: 0 }) as Expr
+
+/** Random numbers that are the same each time for the same seed (mulberry32). */
+export function randomFrom(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+  }
+}
+
+export const NAMES: Names = new Map([...[...'abcnxyistpq'].map((name) => [name, 'value'] as const), ['f', 'function']])
+
+const name = (text: string) => at({ kind: 'name', text })
+const binder = (text: string, rest: Partial<Binder> = {}): Binder => ({ start: 0, end: 0, names: [name(text)], bracketed: false, ...rest })
+
+/** Statements can't be operands of arithmetic, nor numbers of logic. */
+type Sort = 'number' | 'statement'
+interface Construct {
+  label: string
+  gives: Sort
+  takes: Sort[]
+  make: (...parts: Expr[]) => Expr
+}
+
+const number = (label: string, count: number, make: Construct['make']): Construct => ({ label, gives: 'number', takes: Array(count).fill('number'), make })
+
+const BINARY: BinaryOp[] = ['+', '-', '*', '/', '%', '^', '∘', '∩', '∪', '\\', '⊔', '⊓']
+const RELATIONS: RelationOp[] = ['=', '≠', '<', '>', '≤', '≥', '∈', '∉', '⊆', '⊂', '∣']
+const LOGIC: LogicOp[] = ['∧', '∨', '→', '↔']
+const BIG_OPS: BigOp[] = ['∑', '∏', '⋃', '⋂']
+
+export const CONSTRUCTS: Construct[] = [
+  ...BINARY.map((op) => number(op, 2, (left, right) => at({ kind: 'binary', op, left: left!, right: right! }))),
+  number('neg', 1, (arg) => at({ kind: 'neg', arg: arg! })),
+  number('√', 1, (arg) => at({ kind: 'sqrt', arg: arg! })),
+  number('| |', 1, (body) => at({ kind: 'abs', delimiter: '|', body: body! })),
+  number('‖ ‖', 1, (body) => at({ kind: 'abs', delimiter: '‖', body: body! })),
+  number('!', 1, (arg) => at({ kind: 'factorial', arg: arg! })),
+  number('#', 1, (arg) => at({ kind: 'card', arg: arg! })),
+  number('ᶜ', 1, (arg) => at({ kind: 'compl', arg: arg! })),
+  number('f x', 1, (arg) => at({ kind: 'app', fn: name('f'), args: [arg!] })),
+  number('f x y', 2, (...args) => at({ kind: 'app', fn: name('f'), args })),
+  ...BIG_OPS.map((op) => number(op, 1, (body) => at({ kind: 'bigOp', op, binders: [binder('i', { predicate: { op: '∈', bound: name('s') } })], body: body! }))),
+  number('(a, b)', 2, (...items) => at({ kind: 'tuple', items })),
+  number('⟨a, b⟩', 2, (...items) => at({ kind: 'anonymous', items })),
+  number('{a, b}', 2, (...items) => at({ kind: 'set', items })),
+  number('(a : ℝ)', 1, (body) => at({ kind: 'typed', body: body!, type: name('ℝ') })),
+  // A field of a name is part of the name, so what it's a field of needs its own brackets.
+  number('.field', 1, (obj) => at({ kind: 'field', obj: precOf(obj!) < PREC.atom ? obj! : at({ kind: 'app', fn: name('f'), args: [obj!] }), name: 'symm' })),
+  { label: '{x | p}', gives: 'number', takes: ['statement'], make: (body) => at({ kind: 'setOf', binder: binder('x'), body: body! }) },
+  ...RELATIONS.map((op): Construct => ({ label: op, gives: 'statement', takes: ['number', 'number'], make: (left, right) => at({ kind: 'relation', op, left: left!, right: right! }) })),
+  {
+    label: '≡', gives: 'statement', takes: ['number', 'number', 'number'],
+    make: (left, right, n) => at({ kind: 'relation', op: '≡', left: left!, right: right!, modulus: { kind: 'ZMOD', n: n! } }),
+  },
+  ...LOGIC.map((op): Construct => ({ label: op, gives: 'statement', takes: ['statement', 'statement'], make: (left, right) => at({ kind: 'logic', op, left: left!, right: right! }) })),
+  { label: '¬', gives: 'statement', takes: ['statement'], make: (arg) => at({ kind: 'not', arg: arg! }) },
+  ...(['∀', '∃'] as const).map((op): Construct => ({ label: op, gives: 'statement', takes: ['statement'], make: (body) => at({ kind: 'quantifier', op, binders: [binder('x')], body: body! }) })),
+]
+
+const LEAVES: Record<Sort, string[]> = { number: ['a', 'b', 'c', 'n', 'x', 'y'], statement: ['p', 'q'] }
+
+/** Each kind of expression inside each other, in every place it can go. */
+export function pairs(): Expr[] {
+  const found: Expr[] = []
+  for (const outer of CONSTRUCTS) {
+    const leaves = (sorts: Sort[], from: number) => sorts.map((sort, i) => name(LEAVES[sort][(from + i) % LEAVES[sort].length]!))
+    found.push(outer.make(...leaves(outer.takes, 0)))
+    for (const [place, sort] of outer.takes.entries()) {
+      for (const inner of CONSTRUCTS.filter(({ gives }) => gives === sort)) {
+        const parts = leaves(outer.takes, 0)
+        parts[place] = inner.make(...leaves(inner.takes, 3))
+        found.push(outer.make(...parts))
+      }
+    }
+  }
+  return found
+}
+
+/** A random expression up to `depth` deep. `brackets` is how often a part has brackets it may not need. */
+export function randomExpr(random: () => number, depth: number, brackets = 0, sort: Sort = random() < 0.5 ? 'number' : 'statement'): Expr {
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!
+  const e = ((): Expr => {
+    if (depth === 0 || random() < 0.2) return sort === 'number' && random() < 0.3 ? at({ kind: 'num', text: pick(['1', '2', '10']) }) : name(pick(LEAVES[sort]))
+    const { takes, make } = pick(CONSTRUCTS.filter(({ gives }) => gives === sort))
+    return make(...takes.map((part) => randomExpr(random, depth - 1, brackets, part)))
+  })()
+  return random() < brackets ? at({ kind: 'paren', body: e }) : e
+}
+
+const isLeaf = (e: Expr) => e.kind === 'name' || e.kind === 'num'
+
+/** Prints an expression with every part in brackets, whatever the precedences, so that it can be read in only one way. */
+export const inFull = (e: Expr): string => print(e, (part) => (isLeaf(part) ? print(part, inFull) : `(${inFull(part)})`))
+
+/** Prints an expression with no brackets that aren't part of its notation, so it may well mean something else. */
+export const withoutBrackets = (e: Expr): string => print(e, withoutBrackets)
+
+function print(e: Expr, part: (e: Expr) => string): string {
+  const list = (items: Expr[]) => items.map(part).join(', ')
+  const binderText = (b: Binder) => `${b.names.map(part).join(' ')}${b.type ? ` : ${part(b.type)}` : ''}${b.predicate ? ` ${b.predicate.op} ${part(b.predicate.bound)}` : ''}`
+  const binders = (all: Binder[]) => all.map((b) => (b.bracketed ? `(${binderText(b)})` : binderText(b))).join(' ')
+  switch (e.kind) {
+    case 'num':
+    case 'name':
+      return e.text
+    case 'hole':
+      return '_'
+    case 'gap':
+      throw new Error('a gap has no Lean')
+    case 'paren':
+      return print(e.body, part)
+    case 'neg':
+      return `- ${part(e.arg)}`
+    case 'not':
+      return `¬${part(e.arg)}`
+    case 'sqrt':
+      return `√${part(e.arg)}`
+    case 'abs':
+      return `${e.delimiter}${part(e.body)}${e.delimiter}`
+    case 'factorial':
+      return `${part(e.arg)} !`
+    case 'card':
+      return `#${part(e.arg)}`
+    case 'compl':
+      return `${part(e.arg)}ᶜ`
+    case 'app':
+      return [e.fn, ...e.args].map(part).join(' ')
+    case 'binary':
+    case 'logic':
+      return `${part(e.left)} ${e.op} ${part(e.right)}`
+    case 'relation':
+      return `${part(e.left)} ${e.op} ${part(e.right)}${e.modulus ? ` [${e.modulus.kind} ${part(e.modulus.n)}]` : ''}`
+    case 'tuple':
+      return `(${list(e.items)})`
+    case 'anonymous':
+      return `⟨${list(e.items)}⟩`
+    case 'set':
+      return `{${list(e.items)}}`
+    case 'typed':
+      return `(${part(e.body)} : ${part(e.type)})`
+    case 'field':
+      return `(${part(e.obj)}).${e.name}`
+    case 'setOf':
+      return `{${binders([e.binder])} | ${part(e.body)}}`
+    case 'bigOp':
+    case 'quantifier':
+      return `${e.op} ${binders(e.binders)}, ${part(e.body)}`
+  }
+}

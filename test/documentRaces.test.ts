@@ -8,16 +8,7 @@ import { describe, expect, test } from 'vitest'
 import { tidy } from '../src/editor/tidy.ts'
 import { DocumentEdits } from '../vscode/src/documentEdits.ts'
 import { DocumentSync } from '../vscode/webview/documentSync.ts'
-
-/** Random numbers that are the same each time for the same seed (mulberry32). */
-function randomFrom(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
-  }
-}
+import { randomFrom } from './randomMath.ts'
 
 const LETTERS = ['a', 'b', '\n', ' ', '𝓝', '𝓤', '𝕜', 'é']
 const isInsidePair = (text: string, at: number) => /[\uD800-\uDBFF]/.test(text[at - 1] ?? '') && /[\uDC00-\uDFFF]/.test(text[at] ?? '')

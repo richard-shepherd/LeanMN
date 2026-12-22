@@ -70,6 +70,7 @@ code --extensionDevelopmentPath="$PWD\vscode" "D:\code\Lean\Scratchpad"   # in P
 npm run test:vscode                   # builds it, and runs its tests in a real VS Code
 npm run test:lean                     # the same with real Lean (slower; needs elan and the Lean extension)
 npm test                              # the unit tests, and the page's own tests in Edge
+npm run test:syntax                   # Lean's own parser checks the conversions (15 s; needs Scratchpad's Mathlib)
 npm run typecheck
 npm run check                         # npm test and the typecheck together, in about half the time
 ```
@@ -117,5 +118,5 @@ go through VS Code's own handling as they would for a person.
   browser tests' page (`test/page/`), which keeps the document in memory
 - `src/ui/`: the stylesheets, and drawing math
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`) and its tests (`test/`)
-- `scripts/`: the combined check (`npm run check`), and surveys of the math in Lean files
+- `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys of the math in Lean files
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan

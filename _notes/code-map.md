@@ -49,9 +49,10 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `main` (the infoview's page), `drawGoals` (draws its goals in MN, beside Lean's own elements, which it hides)
 
 ## `scripts/`
-- `checkAll` (`npm run check`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`)
+- `checkAll` (`npm run check`), `syntaxCheck` (`npm run test:syntax`: Lean's parser on our conversions, through `scripts/syntaxCheck.lean`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`)
 
 ## Tests
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals
+- `test/roundTrip.test.ts`: Lean → MN → Lean on random math, from `test/randomMath.ts`, which `syntaxCheck` uses too
 - `test/documentRaces.test.ts`: both halves of the sync against random edits on both sides
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

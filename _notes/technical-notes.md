@@ -56,7 +56,12 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **MathLive quirks** (in `src/editor/math.ts`): it takes focus 60 ms late, only draws its contents once focused, breaks
   if removed during `move-out`, needs a wrapper element, ignores `{}` for operator spacing. `typing.ts` reads its
   internal tree (`_mathfield.model`). Check these when upgrading MathLive.
-- `fromLatex.ts` must match how `toLatex.ts` hides required brackets; a test checks every fixture line.
+- `fromLatex.ts` must match how `toLatex.ts` hides required brackets; a test checks every fixture line, and `roundTrip.test.ts` random math.
+- **Checking against Lean's parser** (`npm run test:syntax`): only Lean can say whether our precedences are right, as our own parser shares our
+  mistakes, so a round trip alone finds none of them. It compares what we write with the same math with every part in brackets,
+  through `runParserCategory`. Each fault then shows by itself in the pairs of one kind of expression inside another; those that
+  need three together (`n % f x * (y)`) only show in deep random ones, and are rare, so they're in `EXAMPLES` too.
+- **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
   throwaway `playwright-core` script outside the repo.
 - **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.

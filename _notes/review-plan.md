@@ -23,7 +23,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 |---|---|---|---|
 | 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | **Done** (session 42) |
 | 2 | Rename can't stop halfway, or wait for ever | A4, E5 | **Done** (session 43) |
-| 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | To do |
+| 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | **Part 1 done** (session 44): the checks. Part 2, the fixes, is next |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
 | 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
 | 6 | Notes and comments, then close the review | F5 to F8, F10, part of E7 | To do |
@@ -68,6 +68,14 @@ requests go through `asker.ts`, with a 30 s limit, which also covers A6's point 
    details. A late answer to a rename that timed out mustn't change anything, in this file or the others.
 
 ## Step 3. Math typed as MN gives the right Lean
+**Part 1 is done:** items 1, 5 and 6 below. `npm run test:syntax` and `test/roundTrip.test.ts` list what's still wrong, by cause: `KNOWN` in
+each, and the `test.fails` cases at the end of the second. **Part 2 is items 2 to 4, and 7:** fix them, taking each off those lists.
+They found more than the review did:
+- `n % f x * (y)` (also after `∩` and `\`) is drawn without a dot, so editing it saves `n % f x (y)`: **a changed meaning, no error**.
+- A stacked fraction loses its grouping beside `∘`, `∩`, `\`, `#` and `!` too, not only `%` (B2).
+- `#s` as an argument becomes `f * #s`, and `f (n !) x` becomes `f n ! * x`. `#s` also needs brackets before `!` and `ᶜ`, and in `√(#s)`.
+- `n!^2` and `sᶜ^2` can't be converted at all. `(a ∘ f b) ^ 2` is drawn with the power on `b`. `|(|a| / b)|` is typed back with `||`.
+
 B2 changes the meaning with no error; B1 gives errors for correct math. They share a cause, so do them together.
 
 1. **Add `npm run test:syntax`** (F1): have Lean's own parser check what we write, from both `toLean` and `fromLatex`, and how we
@@ -83,6 +91,12 @@ B2 changes the meaning with no error; B1 gives errors for correct math. They sha
    correct the mention of `x ^ -1` in `parked.md`, in item (f).
 5. **Keep the round-trip fuzzer** as a unit test with a fixed seed (F2).
 6. Add `test:syntax` to `CLAUDE.md`'s testing rules: before committing changes to conversion, and after Mathlib updates.
+7. **Brackets typed in MN stay in the MN** (the user's choice, session 44; see "Brackets" in `discussion-notes.md`):
+   - Drawing hides one pair where Lean needs it and the MN shows the grouping without it, and draws any more: `((x + 1)) / 2` as (x+1) over 2.
+     That's for fractions, exponents and roots, and now for `(n !) - 1` and bars in bars too. Not `(s ∩ t) \ u`, nor `a + (b + c)`.
+   - Typing saves a second pair where a typed pair would be the one that's hidden: (x+1) over 2 as `((x + 1)) / 2`.
+   - Both must use the same table for which are hidden, or the grouping could change with no error. Try it in the browser tests too.
+   - The browser test "brackets typed around the parts…" expects what's saved now, so it changes with this.
 
 **Awaiting the user:** whether Lean that we misread (`√f x`, `n ! - 1`) should stay as text. It only affects reading, so it
 doesn't hold up the rest. Until he decides, list these as known differences in `test:syntax`, and leave `parser.test.ts:94`.
