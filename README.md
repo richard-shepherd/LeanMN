@@ -31,6 +31,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - A dotted red underline marks math that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
   see why. Other mistakes are left for Lean to report.
 - Rest the mouse on any math to see its Lean source.
+- Variables in the text around the math, and numbers given as arguments, look as they do in math, such as the `x` and `1` of
+  `exact eq_or_ne x 1`. They're still typed and edited as text. Hypotheses stay as code, going by names such as `h1` where the type doesn't show it.
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
   Lean itself), read-only for a library's file. The name is selected, in the middle of the window. Holding Ctrl underlines the name under the mouse. Alt+← and Alt+→ go back and
   forward, as in VS Code, including between those tabs. These keys are VS Code key bindings (**LeanMN: Go to Definition**, **Go Back** and **Go Forward**).

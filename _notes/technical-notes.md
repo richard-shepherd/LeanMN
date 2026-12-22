@@ -429,4 +429,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **A development window** (`--extensionDevelopmentPath`) leaves out a folder that's open in another window, so opens empty (from VS Code 1.148's `mainImpl.js`).
 - **The look's settings** are CSS variables set on the page's root (`src/ui/look.ts`), replacing those in the style sheets. A colour that CSS doesn't know is ignored.
 - **Dimming** marks the text between the math, as opacity on a mark round the math would dim it too. It goes by the tactics' word list.
+- **Variables in the math's font** (session 53; `mathNames.ts` in `src/core` and `src/editor`) are marks, not widgets, apart from the colouring, as `highlight` also
+  colours the Lean shown on hover, which stays as code. The mark is on all of a name: on only the `x` of `x₂`, it split the highlight of the name's uses in
+  two. `line-height: 0` stops the larger font making lines taller. `Scope` gives `h : Even n` as `unknown` and `h : P → Q` as a function, so
+  for those it goes by the name.
 - **Math in comments, when not drawn,** can still be opened with Ctrl+M: `editAsMath` looks for it in the text.

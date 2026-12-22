@@ -49,6 +49,11 @@ autocompletion, Rename, quick fixes, highlighting a name's uses, and Restart Fil
    Alt+click) are a small CodeMirror add-on; he has Ctrl+D as Copy Line Down, so ask which key he wants. With only
    CodeMirror's fixed keys so far: select line, bracket matching and others.
 
+## If he asks: bracketed arguments in MN
+Drawing arguments such as the `(x - 1)` of `sq_nonneg (x - 1)` as real MN, as session 53's look for variables leaves them half in the math's font.
+The brackets show where they start and end; unbracketed ones stay text, as `mul_comm a b` would look like a product. It's a bigger step:
+`scanner.ts` and `slot.ts` don't handle arguments, and it has to be decided whether typing `(` after a lemma opens a field.
+
 ## If he asks: more of the infoview in MN
 Goals still shown as Lean's text (`Even n`, `↑n`; see `parked.md`, (f)), messages, and highlighting only the part a tactic
 changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's, so a lot more work).

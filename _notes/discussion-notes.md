@@ -8,26 +8,24 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 52 (2026-12-22).** `[apply]` in the hover can be clicked. He tried it: "works great".
-- **Session 53 (2026-12-22): an experiment.** Variables in the text around the math, and numbers given as arguments, are shown in the
-  math's font (`exact eq_or_ne x 1`). It's only the look: they're still text.
+- **Last session: 53 (2026-12-22).** An experiment: variables in the text around the math, and numbers given as arguments, are shown in
+  the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Whether to keep that experiment (to undo it, revert its commit). If so, add it to the README, and discuss the next step: drawing bracketed
-    arguments, such as the `(x - 1)` of `sq_nonneg (x - 1)`, as real MN. For now its `x` is in the math's font and its `- 1` isn't.
+  - Any problems with that look: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
+    font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
-  - Any `[apply]` in the hover that says it couldn't tell which edit it is: tactics with their own titles for fixes aren't matched, and which do that isn't known.
-  - How dimming the tactics looks (`leanMN.dimTactics`). He hadn't noticed it, as it's off by default.
-  - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
-  - How typing bars feels: they work, but stay at normal height, rather than growing, until the math is finished.
-  - Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, as before, but is now drawn as (n mod 2)k, so it shows.
+  - Any `[apply]` in the hover that says it couldn't tell which edit it is (tactics with their own titles for fixes aren't matched).
+  - How dimming the tactics looks (`leanMN.dimTactics`, off by default).
+  - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
+  - How typing bars feels: they don't grow until the math is finished.
+  - Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, and drawn as (n mod 2)k.
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
-  - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
-    others that could carry on. It's Lean's doing. Ctrl+Space on the blank line does list them.
-  - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
-    tested on the test page only, not in a real VS Code.
-  - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
-  - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
+  - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h` and
+    others that could carry on. Ctrl+Space on the blank line does list them.
+  - How session 32's places look in use (math after `obtain`, `by_cases`, `if` and so on): only tested on the test page.
+  - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. Ask for the text around it.
+  - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor.
 - **Next: his notes from the book** (*The Mechanics of Proof*), so start by asking for them. Nothing else is planned. Only if he misses them: Find
@@ -39,7 +37,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 ## What's built
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
-- **The editor:** the whole file, with math drawn in place and typed as MN, a live preview of its Lean under an open field, Lean source
+- **The editor:** the whole file, with math drawn in place and typed as MN, variables in the text in the math's font, a live preview of its Lean under an open field, Lean source
   on hover, MN in comments, Lean's abbreviations, line numbers and commands, Find and Replace (with MN in a search), Go to Line.
 - **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (but for undo and redo, and Find's options); the cursor in the status bar; each file's
   place kept; reopening as text and back.
@@ -92,8 +90,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Notation drawn** (chosen by surveying Mathlib; all of the book's, about 62% of Mathlib's statements): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
-- Types stay as coloured text, and so do names, but for the experiment with variables (session 53). **Hypotheses stay as code** (user).
-  Not real math fields for variables or unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
+- Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
+  No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
 - **Line breaks are kept one-to-one** between MN and Lean, even if a Lean line goes over 100 characters (return to this
   later). Each source line of a multi-line expression is drawn on its own line. If a break falls inside a fraction or
@@ -127,8 +125,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   √) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
 - End and Home take two presses in a field: end of the math, then end of the line.
 - Multi-line expressions are edited one line at a time (yes for now); ↑/↓ moves between their lines.
-- **Known oddity:** `f x^2` gives `f (x ^ 2)`, following the drawing, though Lean reads that text as `(f x) ^ 2`. The user
-  was told, and hasn't commented.
+- **Known oddity:** `f x^2` gives `f (x ^ 2)`, following the drawing, though Lean reads that text as `(f x) ^ 2`. He was told.
 
 ### Comments
 - Math in comments is stored as Lean in backticks (Mathlib's convention) and drawn without them, **in the comment
