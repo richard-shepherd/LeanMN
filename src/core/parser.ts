@@ -1,10 +1,10 @@
 import { tokenize, type Token } from './lexer.ts'
 import {
+  BINARY,
   BINDER_PREDICATES,
+  LOGIC,
   PREC,
   bigOpPrec,
-  binaryPrec,
-  logicPrec,
   type BinaryOp,
   type Binder,
   type Expr,
@@ -26,10 +26,8 @@ export const KEYWORDS = new Set(
 
 const RELATIONS = new Set<string>(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣', '≡'] satisfies RelationOp[])
 const MOD_KINDS = new Set<string>(['ZMOD', 'MOD', 'PMOD'] satisfies ModKind[])
-const BINARY = new Set<string>(['+', '-', '*', '/', '%', '^', '∘', '∩', '∪', '\\', '⊔', '⊓'] satisfies BinaryOp[])
 /** Symbols that are names in their own right. */
 export const SYMBOL_NAMES = new Set(['∞', '⊤', '⊥', '∅'])
-const LOGIC = new Set<string>(['∧', '∨', '→', '->', '↔', '<->'] satisfies LogicOp[])
 
 export const isRelation = (t: Token | undefined) => t?.kind === 'sym' && RELATIONS.has(t.text)
 
@@ -45,7 +43,7 @@ export function parseExpr(text: string, options: ParseOptions = {}): Expr {
   return parseTokens(tokenize(text), options)
 }
 
-const isOperator = (t: Token | undefined) => t?.kind === 'sym' && (RELATIONS.has(t.text) || BINARY.has(t.text) || LOGIC.has(t.text))
+const isOperator = (t: Token | undefined) => t?.kind === 'sym' && (RELATIONS.has(t.text) || t.text in BINARY || t.text in LOGIC)
 
 /** Parses tokens as one complete expression. Node positions are the tokens' own offsets. */
 export function parseTokens(tokens: Token[], { partial = false }: ParseOptions = {}): Expr {
@@ -119,7 +117,7 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     }
     if (text === '√') {
       pos++
-      const arg = arithmetic(PREC.sqrt)
+      const arg = arithmetic(PREC.prefix)
       return { kind: 'sqrt', arg, start, end: arg.end }
     }
     if (text === '∑' || text === '∏' || text === '⋃' || text === '⋂') {
@@ -224,12 +222,13 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     }
     for (;;) {
       const t = tokens[pos]
-      if (t?.kind !== 'sym' || !BINARY.has(t.text)) return left
+      if (t?.kind !== 'sym' || !(t.text in BINARY)) return left
       const op = t.text as BinaryOp
-      const prec = binaryPrec(op)
+      const prec = BINARY[op]
       if (prec.self < minPrec) return left
       pos++
-      const right = arithmetic(prec.right)
+      // Lean refuses `x ^ -1`, but it can be drawn as written.
+      const right = arithmetic(op === '^' && isSym('-') ? PREC.neg : prec.right)
       left = { kind: 'binary', op, left, right, start: left.start, end: right.end }
     }
   }
@@ -262,9 +261,9 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     let left = proposition()
     for (;;) {
       const t = tokens[pos]
-      if (t?.kind !== 'sym' || !LOGIC.has(t.text)) return left
+      if (t?.kind !== 'sym' || !(t.text in LOGIC)) return left
       const op = t.text as LogicOp
-      const prec = logicPrec(op)
+      const prec = LOGIC[op]
       if (prec.self < minPrec) return left
       pos++
       const right = logic(prec.right)

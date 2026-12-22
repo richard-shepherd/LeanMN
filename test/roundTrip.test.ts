@@ -17,10 +17,8 @@ const count = (text: string, part: string) => text.split(part).length - 1
 /** To be fixed in step 3 of `review-plan.md`. There's an example of each at the end. */
 const KNOWN = [
   /(!|\\complement\})\^/,
-  /f\\,.*(\\#|!)/,
+  /f\\,.*!/,
   /\\left\|(\\frac\{)+\\left\|/,
-  /\\circ .*f\\,.*\^/,
-  /\\(bmod|cap|setminus) f\\,.*\\left\(/,
 ]
 
 /** Takes out the brackets, leaving the structure they gave. */
@@ -63,6 +61,29 @@ test('Lean drawn as MN converts back to the same Lean, with every bracket it had
   expect(checked).toBeGreaterThan(15_000)
 })
 
+test('brackets typed in MN are still drawn once the math is saved', () => {
+  const random = randomFrom(2)
+  const wrong: string[] = []
+  let checked = 0
+  for (const e of Array.from({ length: 10_000 }, () => randomExpr(random, 3, 0.3))) {
+    const latex = toLatex(e)
+    if (KNOWN.some((known) => known.test(latex))) continue
+    const lean = convert(latex)
+    let drawn
+    try {
+      drawn = toLatex(parseExpr(lean))
+    } catch (error) {
+      if (error instanceof UnsupportedError) continue
+      throw error
+    }
+    checked++
+    // Saving again changes nothing, so brackets can't pile up either.
+    if (count(drawn, '\\left(') < count(latex, '\\left(') || convert(drawn) !== lean) wrong.push(`${latex}  →  ${lean}  →  ${drawn}`)
+  }
+  expect(wrong.slice(0, 20)).toEqual([])
+  expect(checked).toBeGreaterThan(7_000)
+})
+
 test.each([
   ['\\frac{\\left(x+1\\right)}{2}', '(x + 1) / 2'],
   ['x^{\\left(n+1\\right)}', 'x ^ (n + 1)'],
@@ -70,23 +91,22 @@ test.each([
   ['a+\\left(b+c\\right)', 'a + (b + c)'],
 ])('typed brackets that change nothing in MN are at least in the Lean: %s', (latex, lean) => expect(inFull(parseExpr(convert(latex)))).toBe(inFull(parseExpr(lean))))
 
-// These fail until step 3's fixes. When one passes, vitest says so: move it to an ordinary test.
-test.fails.each(['\\frac{\\left(x + 1\\right)}{2}', 'x^{\\left(n + 1\\right)}', '\\sqrt{\\left(x + 1\\right)}'])(
+test.each(['\\frac{\\left(x + 1\\right)}{2}', 'x^{\\left(n + 1\\right)}', '\\sqrt{\\left(x + 1\\right)}'])(
   'typed brackets are still drawn afterwards: %s',
   (latex) => expect(toLatex(parseExpr(convert(latex)))).toBe(latex),
 )
-test.fails.each([
-  'n % (a / b)',
-  'n % f x * (y)',
-  '(n !) ^ 2',
-  '(sᶜ) ^ 2',
-  'f (#s)',
-  'f (n !) x',
-  '|(|a| / b)|',
-  '(a ∘ f b) ^ 2',
-])('converts back to the same as typed, without the brackets it could do without: %s', (lean) => {
+
+test.each(['n % f x * (y)', '-f x * (y)', '(a ∘ f x) * (y)', 'a ∘ f x * (y)'])("a bracket after a product with a function doesn't become its argument: %s", (lean) =>
+  expect(convert(toLatex(parseExpr(lean)))).toBe(lean),
+)
+
+function checkTyped(lean: string) {
   const latex = toLatex(parseExpr(toLean(withoutParens(parseExpr(lean)))))
   // The brackets around a fraction aren't needed to see what it holds.
   const typed = latex.replace(/\\left\((\\frac\{\w\}\{\w\})\\right\)/, '$1')
   expect(inFull(parseExpr(convert(typed)))).toBe(inFull(parseExpr(lean)))
-})
+}
+const TYPED = 'converts back to the same as typed, without the brackets it could do without: %s'
+test.each(['n % (a / b)', 'f (#s)', '(a ∘ f b) ^ 2'])(TYPED, checkTyped)
+// These fail until the rest of step 3's fixes. When one passes, vitest says so: move it to the test above.
+test.fails.each(['(n !) ^ 2', '(sᶜ) ^ 2', 'f (n !) x', '|(|a| / b)|'])(TYPED, checkTyped)

@@ -1,4 +1,4 @@
-import { PREC, bigOpPrec, binaryPrec, isStatement, logicPrec, needsBrackets, precOf, type Binder, type Expr, type LogicOp, type RelationOp } from './tree.ts'
+import { BINARY, LOGIC, PREC, bigOpPrec, boxNeedsBrackets, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -76,7 +76,7 @@ class Renderer {
         return `\\neg ${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.not, 'last')}`
       // As with fractions, the layout does the grouping, so `√(x + 1)` needs no brackets.
       case 'sqrt':
-        return `\\sqrt{${this.unwrapped(e.arg, PREC.sqrt)}}`
+        return `\\sqrt{${this.unwrapped(e.arg, 'root')}}`
       case 'abs': {
         const [open, close] = e.delimiter === '|' ? ['\\left|', '\\right|'] : ['\\left\\Vert ', '\\right\\Vert']
         return `${open}${this.breaks(e.start, e.body.start)}${this.latex(e.body)}${this.breaks(e.body.end, e.end)}${close}`
@@ -117,7 +117,7 @@ class Renderer {
         return `${this.bracketed(arg, PREC.atom)}^{${marks}}`
       }
       case 'logic': {
-        const prec = logicPrec(e.op)
+        const prec = LOGIC[e.op]
         const symbol = (e.op === '→' || e.op === '->') && !isStatement(e) ? '\\to' : LOGIC_LATEX[e.op]
         return this.infix(e, symbol, prec.left, prec.right, prec.self)
       }
@@ -134,17 +134,20 @@ class Renderer {
           })
           .join('\\,')
       case 'binary': {
-        const prec = binaryPrec(e.op)
+        const prec = BINARY[e.op]
         switch (e.op) {
           case '/':
-            return `\\frac{${this.unwrapped(e.left, prec.left)}}{${this.unwrapped(e.right, prec.right)}}`
+            return `\\frac{${this.unwrapped(e.left, 'top')}}{${this.unwrapped(e.right, 'bottom')}}`
           case '^': {
-            // Without brackets, (f x)² would be drawn like f applied to x².
-            const base = e.left.kind === 'app' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
-            return `${base}^{${this.unwrapped(e.right, prec.right)}}`
+            // Without brackets, (f x)² would be drawn like f applied to x², and (f ∘ g)² like f ∘ g².
+            const base = e.left.kind === 'app' || e.left.kind === 'binary' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
+            return `${base}^{${this.unwrapped(e.right, 'exponent')}}`
           }
           case '*':
             return this.product(e)
+          case '\\':
+            // Lean refuses `s ∩ t \ u`, but it's drawn as written.
+            return this.infix(e, BINARY_LATEX[e.op]!, prec.self, prec.right, prec.self)
           default:
             return this.infix(e, BINARY_LATEX[e.op] ?? e.op, prec.left, prec.right, prec.self)
         }
@@ -194,14 +197,14 @@ class Renderer {
 
   /**
    * For the parts of a fraction and for exponents, where the 2-D layout does the grouping.
-   * Brackets that Lean's syntax requires, as in `(a + b) / 2`, are dropped. Brackets the user
-   * chose to add, as in `(a * b) / 2`, are still shown. So no information is lost: a missing
-   * bracket is always one that toLean puts back.
+   * One pair that Lean's syntax requires, as in `(a + b) / 2`, is dropped. Brackets the user
+   * chose to add, as in `(a * b) / 2` or `((a + b)) / 2`, are still shown. So no information is
+   * lost: a missing bracket is always one that toLean and fromLatex put back.
    *
    * Line breaks can't be kept here. They're dropped, and toLatexLines notices the shortfall.
    */
-  private unwrapped(e: Expr, minPrec: number): string {
-    return toLatex(e.kind === 'paren' && precOf(e.body) < minPrec ? e.body : e)
+  private unwrapped(e: Expr, box: Box): string {
+    return toLatex(e.kind === 'paren' && boxNeedsBrackets(e, box) ? e.body : e)
   }
 }
 
@@ -227,7 +230,8 @@ const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\le
 /** Whether two factors would be misread if simply written next to each other. */
 function needsDot(left: Expr, right: Expr): boolean {
   let last = left
-  while (last.kind === 'binary' && last.op === '*') last = last.right
+  // What's drawn last. The layout ends a fraction or an exponent.
+  while (last.kind === 'neg' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'neg' ? last.arg : last.right
   let first = right
   while (first.kind === 'binary') first = first.left
   return (

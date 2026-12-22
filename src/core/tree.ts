@@ -81,27 +81,49 @@ export type Expr = Span &
     | { kind: 'quantifier'; op: QuantifierOp; binders: Binder[]; body: Expr }
   )
 
-/** Lean's precedences. A left-grouping operator needs its right operand one level higher. */
-export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, neg: 75, pow: 75, compose: 90, sqrt: 100, app: 1022, atom: 1024 } as const
+/**
+ * Lean's precedences, which `npm run test:syntax` checks against Lean. `prefix` is for `√x` and `#s`, whose argument must
+ * be an `atom`. Lean would also take `√x` as a function's argument, but we give it brackets there.
+ */
+export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, neg: 75, pow: 80, compose: 90, app: 1022, prefix: 1023, atom: 1024 } as const
 
-export function binaryPrec(op: BinaryOp): { self: number; left: number; right: number } {
-  if (op === '^') return { self: PREC.pow, left: PREC.pow + 1, right: PREC.pow }
-  if (op === '∘') return { self: PREC.compose, left: PREC.compose + 1, right: PREC.compose }
-  const self = op === '+' || op === '-' || op === '∪' ? PREC.add : op === '⊔' ? PREC.sup : op === '⊓' ? PREC.inf : PREC.mul
-  return { self, left: self, right: self + 1 }
+/** An operator's own level, and the lowest that each side can have without brackets. */
+export interface Levels {
+  self: number
+  left: number
+  right: number
+}
+// Named as in Lean: `infix` doesn't group either way, so `s \ t \ u` isn't valid Lean.
+const infixl = (self: number): Levels => ({ self, left: self, right: self + 1 })
+const infixr = (self: number): Levels => ({ self, left: self + 1, right: self })
+const infix = (self: number): Levels => ({ self, left: self + 1, right: self + 1 })
+
+export const BINARY: Record<BinaryOp, Levels> = {
+  '+': infixl(PREC.add),
+  '-': infixl(PREC.add),
+  '∪': infixl(PREC.add),
+  '⊔': infixl(PREC.sup),
+  '⊓': infixl(PREC.inf),
+  '*': infixl(PREC.mul),
+  '/': infixl(PREC.mul),
+  '%': infixl(PREC.mul),
+  '∩': infixl(PREC.mul),
+  '\\': infix(PREC.mul),
+  '^': infixr(PREC.pow),
+  '∘': infixr(PREC.compose),
+}
+
+export const LOGIC: Record<LogicOp, Levels> = {
+  '∧': infixr(PREC.and),
+  '∨': infixr(PREC.or),
+  '→': infixr(PREC.implies),
+  '->': infixr(PREC.implies),
+  '↔': infix(PREC.iff),
+  '<->': infix(PREC.iff),
 }
 
 /** The level of a big operator's body: `∑ i, f i * 2` takes in the `* 2`, and `⋃ i, s i ∪ t` the `∪ t`. */
 export const bigOpPrec = (op: BigOp): number => (op === '∑' || op === '∏' ? PREC.bigOp : PREC.union)
-
-/**
- * The precedence of a logic operator, and those its operands need. `↔` doesn't group either way,
- * so `a ↔ b ↔ c` isn't valid Lean; the others group to the right.
- */
-export function logicPrec(op: LogicOp): { self: number; left: number; right: number } {
-  const self = { '∧': PREC.and, '∨': PREC.or, '→': PREC.implies, '->': PREC.implies, '↔': PREC.iff, '<->': PREC.iff }[op]
-  return { self, left: self + 1, right: op === '↔' || op === '<->' ? self + 1 : self }
-}
 
 /** How tightly an expression holds together, i.e. the highest level it can appear at unbracketed. */
 export function precOf(e: Expr): number {
@@ -120,23 +142,23 @@ export function precOf(e: Expr): number {
       return PREC.atom
     case 'compl':
     case 'factorial':
-    case 'card':
     case 'anonymous':
       return PREC.atom
+    case 'card':
+    case 'sqrt':
+      return PREC.prefix
     case 'bigOp':
       return bigOpPrec(e.op)
-    case 'sqrt':
-      return PREC.sqrt
     case 'app':
       return PREC.app
     case 'neg':
       return PREC.neg
     case 'binary':
-      return binaryPrec(e.op).self
+      return BINARY[e.op].self
     case 'relation':
       return PREC.relation
     case 'logic':
-      return logicPrec(e.op).self
+      return LOGIC[e.op].self
     case 'not':
       return PREC.not
     // It can come last almost anywhere, as `lastPrec` says.
@@ -162,14 +184,12 @@ export function openLevel(e: Expr): number {
       return Math.min(bigOpPrec(e.op), bare(e.body, bigOpPrec(e.op)))
     case 'neg':
       return Math.min(PREC.neg, bare(e.arg, PREC.neg))
-    case 'sqrt':
-      return Math.min(PREC.sqrt, bare(e.arg, PREC.sqrt))
     case 'binary':
-      return bare(e.right, binaryPrec(e.op).right)
+      return bare(e.right, BINARY[e.op].right)
     case 'relation':
       return e.modulus ? Infinity : bare(e.right, PREC.relation + 1)
     case 'logic':
-      return bare(e.right, logicPrec(e.op).right)
+      return bare(e.right, LOGIC[e.op].right)
     default:
       return Infinity
   }
@@ -185,6 +205,28 @@ export const lastPrec = (e: Expr): number =>
 /** Whether a part needs brackets, if it must be at `minPrec` and `next` (as in `toLean`) follows. */
 export const needsBrackets = (e: Expr, minPrec: number, next: number | 'last'): boolean =>
   next === 'last' ? lastPrec(e) < minPrec : precOf(e) < minPrec || openLevel(e) <= next
+
+/** The places where the 2-D layout does the grouping: the level each needs, and the `next` that could follow. */
+const BOXES = {
+  top: { min: BINARY['/'].left, next: PREC.mul },
+  bottom: { min: BINARY['/'].right, next: PREC.mul },
+  exponent: { min: BINARY['^'].right, next: PREC.pow },
+  root: { min: PREC.atom, next: PREC.app },
+}
+export type Box = keyof typeof BOXES
+
+/**
+ * Whether Lean needs brackets around what's in a box, apart from any it has. If so, one pair is hidden when it's drawn and
+ * added when it's typed, so `(x + 1) / 2` is drawn without brackets, and (x+1) over 2 is saved as `((x + 1)) / 2`.
+ * Drawing and typing must both use this: otherwise brackets would be lost, and perhaps the grouping.
+ */
+export function boxNeedsBrackets(e: Expr, box: Box): boolean {
+  const { min, next } = BOXES[box]
+  if (e.kind !== 'paren') return needsBrackets(e, min, next)
+  while (e.kind === 'paren') e = e.body
+  // Brackets needed only because of how far the last part runs on, as in `(-∑ i, f i) / 2`, are always drawn.
+  return precOf(e) < min
+}
 
 /** Whether an expression is a statement, something that can be true or false, rather than a number or a type. */
 export function isStatement(e: Expr): boolean {

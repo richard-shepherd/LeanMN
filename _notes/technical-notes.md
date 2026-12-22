@@ -61,6 +61,12 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   mistakes, so a round trip alone finds none of them. It compares what we write with the same math with every part in brackets,
   through `runParserCategory`. Each fault then shows by itself in the pairs of one kind of expression inside another; those that
   need three together (`n % f x * (y)`) only show in deep random ones, and are rare, so they're in `EXAMPLES` too.
+- **Precedences** are in one table, `BINARY` and `LOGIC` in `tree.ts`. `fromLatex.ts` works left to right, so it learns that
+  something needs brackets only at the next operator: it remembers where the last operand and the product so far start (`current`,
+  `product`), and puts them in then, as in `(s ∩ t) \ u` and `(a / b) ∘ c`.
+- **Brackets hidden in a fraction, exponent or root** are decided by `boxNeedsBrackets` alone, for drawing and typing. If the two
+  differed, a pair would be lost, or one more added at each edit. Typing parses what's in the box to ask it.
+- **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
   throwaway `playwright-core` script outside the repo.

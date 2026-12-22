@@ -23,7 +23,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 |---|---|---|---|
 | 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | **Done** (session 42) |
 | 2 | Rename can't stop halfway, or wait for ever | A4, E5 | **Done** (session 43) |
-| 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | **Part 1 done** (session 44): the checks. Part 2, the fixes, is next |
+| 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | **Parts 1 and 2 done** (sessions 44, 45). Part 3, factorials, bars and `ᶜ`, is next |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
 | 5 | Clear logging when a Lean extension update breaks something | D1, part of D3 | To do |
 | 6 | Notes and comments, then close the review | F5 to F8, F10, part of E7 | To do |
@@ -68,14 +68,16 @@ requests go through `asker.ts`, with a 30 s limit, which also covers A6's point 
    details. A late answer to a rename that timed out mustn't change anything, in this file or the others.
 
 ## Step 3. Math typed as MN gives the right Lean
-**Part 1 is done:** items 1, 5 and 6 below. `npm run test:syntax` and `test/roundTrip.test.ts` list what's still wrong, by cause: `KNOWN` in
-each, and the `test.fails` cases at the end of the second. **Part 2 is item 7 first** (the user's request: he's
-met it in use, with (x+1) over 17), **then items 2 to 4:** fix them, taking each off those lists.
-They found more than the review did:
-- `n % f x * (y)` (also after `∩` and `\`) is drawn without a dot, so editing it saves `n % f x (y)`: **a changed meaning, no error**.
-- A stacked fraction loses its grouping beside `∘`, `∩`, `\`, `#` and `!` too, not only `%` (B2).
-- `#s` as an argument becomes `f * #s`, and `f (n !) x` becomes `f n ! * x`. `#s` also needs brackets before `!` and `ᶜ`, and in `√(#s)`.
-- `n!^2` and `sᶜ^2` can't be converted at all. `(a ∘ f b) ^ 2` is drawn with the power on `b`. `|(|a| / b)|` is typed back with `||`.
+**Part 1 is done** (session 44): items 1, 5 and 6 below. **Part 2 is done** (session 45): items 2 and 7, B2, and the parts of B1 that
+come from precedence (`x ^ -1`, `√f x`, `\`), with `#s` as an argument, powers of `a ∘ f b`, and `n % f x * (y)`.
+**Part 3 is next:** what's left of items 3 and 4, which needs rules of its own. `KNOWN` in `scripts/syntaxCheck.ts` and
+`test/roundTrip.test.ts`, and the `test.fails` cases at the end of the second, list it. Take each off as it's fixed:
+- `n !` needs brackets before `-`, `!`, `|`, `‖` and `ᶜ`: `(n !) - 1`.
+- Bars directly inside bars need brackets: `|(|x| - 1)|`. `|(|a| / b)|` is typed back with `||`.
+- `f (n !) x` becomes `f n ! * x`, and `n!^2` and `sᶜ^2` can't be converted at all.
+- Item 7 for these: a typed pair is saved as a second where one is hidden. Fractions, exponents and roots have this, through
+  `boxNeedsBrackets` in `tree.ts`, which both drawing and typing use; do the same.
+- Item 4's tests for bars: `fromLatex.test.ts` and `parser.test.ts` still expect `|x - |y| |`.
 
 B2 changes the meaning with no error; B1 gives errors for correct math. They share a cause, so do them together.
 

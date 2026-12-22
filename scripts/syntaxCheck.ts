@@ -25,7 +25,7 @@ import { NAMES, inFull, pairs, randomExpr, randomFrom, withoutBrackets } from '.
 const project = process.argv[2] ?? 'D:/code/Lean/Scratchpad'
 const RANDOM = 12_000
 /** Ones that went wrong, and are too rare to leave to chance. */
-const EXAMPLES = ['n % f x * (y)', '(a ∘ f b) ^ c', '|(|a| / b)|']
+const EXAMPLES = ['n % f x * (y)', '(a ∘ f b) ^ c', '|(|a| / b)|', '-f x * (y)']
 
 type Way = 'printed' | 'typed' | 'bare' | 'read'
 interface Case {
@@ -41,17 +41,10 @@ const WRITTEN: Way[] = ['printed', 'typed', 'bare']
  * fixed, the check says so, and it should come off the list. All but the last three are for step 3 of `review-plan.md`.
  */
 const KNOWN: { cause: string; ways: Way[]; matches: RegExp }[] = [
-  { cause: '`x ^ -1` needs brackets', ways: WRITTEN, matches: /\^ -/ },
-  { cause: '`√f x`, `√#s` and `√∑ …` need brackets', ways: WRITTEN, matches: /√(f |[#∑∏⋃⋂])/ },
   { cause: '`n !` needs brackets before `-`, `!`, `|`, `‖` and `ᶜ`', ways: WRITTEN, matches: /! ?[-!|‖ᶜ]/ },
   { cause: 'bars directly inside bars need brackets', ways: WRITTEN, matches: /\| ?\|/ },
-  { cause: "`\\` doesn't chain, nor follow `*`, `/`, `%` or `∩`", ways: WRITTEN, matches: /[*/%∩\\] .*\\/ },
-  { cause: '`#s` needs brackets as an argument, and before `!` and `ᶜ`', ways: WRITTEN, matches: /f .*#|#.*[!ᶜ]/ },
   { cause: 'a factorial as an argument, followed by another, becomes a product', ways: ['typed', 'bare'], matches: /f .*! ?\*/ },
-  { cause: 'a stacked fraction beside `%`, `∘`, `∩`, `\\`, `#` or `!` loses its grouping', ways: ['bare'], matches: /[%∘∩\\#!]/ },
   { cause: "a power of `n!` or `sᶜ` can't be converted", ways: ['typed', 'bare'], matches: /(!|\\complement\})\^/ },
-  { cause: 'a power of `a ∘ f b` goes to the `b`', ways: ['typed', 'bare'], matches: /∘ .*\^/ },
-  { cause: 'in `n % f x * (y)`, also after `∩` and `\\`, the `(y)` becomes an argument of `f`', ways: ['typed', 'bare'], matches: /[%∩\\] f .*\(/ },
   // Whether to go on drawing these two is the user's to decide (see the notes' open questions).
   { cause: '`√f x` is read as √(f x)', ways: ['read'], matches: /√f / },
   { cause: '`n ! - 1` and `n !ᶜ` are read as if `!` ended there', ways: ['read'], matches: /! ?[-ᶜ]/ },

@@ -96,10 +96,11 @@ example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
 
 test('brackets typed around the parts of fractions and exponents reach the Lean', { timeout: 30_000 }, async () => {
   for (const [typed, lean] of [
-    ['(x+1)/2', '(x + 1) / 2'],
-    ['((x+1))/2', '((x + 1)) / 2'],
-    ['1/(x+1)', '1 / (x + 1)'],
-    ['x^(y+1)', 'x ^ (y + 1)'],
+    ['(x+1)/2', '((x + 1)) / 2'],
+    ['((x+1))/2', '(((x + 1))) / 2'],
+    ['1/(x+1)', '1 / ((x + 1))'],
+    ['1/x+1', '1 / (x + 1)'],
+    ['x^(y+1)', 'x ^ ((y + 1))'],
     ['x+(y+1)', 'x + (y + 1)'],
   ] as const) {
     if (page && !page.isClosed()) await page.context().close()
