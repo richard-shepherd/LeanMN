@@ -36,13 +36,13 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 
 ## `src/core/` (no editor)
 - `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
-- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `tacticText` (what's dimmed), `completions` (which suggestions match), `renaming` (what each use becomes)
+- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `mathNames` (variables in the text, to look as in math), `tacticText` (what's dimmed), `completions` (which suggestions match), `renaming` (what each use becomes)
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
 - `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
-  `highlighting`, `dimming`, `indentGuides`, `lineNumbers`, `focus`
+  `highlighting`, `mathNames` (their font), `dimming`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
 - `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb, and making an `[apply]`'s edit); `tryThis` (finds the `[apply]`s in a message, and their fixes); `uses` (highlights the name at the cursor's);
   `cursorRest` (asks for the lightbulb and the uses once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`

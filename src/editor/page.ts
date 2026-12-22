@@ -8,6 +8,7 @@ import { abbreviationList } from './abbreviationList.ts'
 import { autocomplete, showSuggestionDetails, suggest } from './autocomplete.ts'
 import { dimming } from './dimming.ts'
 import { highlighting } from './highlighting.ts'
+import { mathNames } from './mathNames.ts'
 import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Selection } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
@@ -96,6 +97,7 @@ export function startPage(host: EditorHost) {
         hostBindsKeys.of(host.bindsKeys === true),
         textEditing,
         highlighting,
+        mathNames,
         dimmingSlot.of(dimsTactics ? dimming : []),
         indentGuides,
         EditorState.readOnly.of(!host.editable || file.readOnly === true),

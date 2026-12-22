@@ -9,7 +9,11 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 52 (2026-12-22).** `[apply]` in the hover can be clicked. He tried it: "works great".
+- **Session 53 (2026-12-22): an experiment.** Variables in the text around the math, and numbers given as arguments, are shown in the
+  math's font (`exact eq_or_ne x 1`). It's only the look: they're still text.
 - **Awaiting from him:**
+  - Whether to keep that experiment (to undo it, revert its commit). If so, add it to the README, and discuss the next step: drawing bracketed
+    arguments, such as the `(x - 1)` of `sq_nonneg (x - 1)`, as real MN. For now its `x` is in the math's font and its `- 1` isn't.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
   - Any `[apply]` in the hover that says it couldn't tell which edit it is: tactics with their own titles for fixes aren't matched, and which do that isn't known.
   - How dimming the tactics looks (`leanMN.dimTactics`). He hadn't noticed it, as it's off by default.
@@ -43,7 +47,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   quick fixes (and `[apply]` in the hover), a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,092 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,096 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -88,7 +92,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Notation drawn** (chosen by surveying Mathlib; all of the book's, about 62% of Mathlib's statements): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
-- Names and types stay as coloured text. Multi-letter names inside math are upright, as one unit; variables are
+- Types stay as coloured text, and so do names, but for the experiment with variables (session 53). **Hypotheses stay as code** (user).
+  Not real math fields for variables or unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
 - **Line breaks are kept one-to-one** between MN and Lean, even if a Lean line goes over 100 characters (return to this
   later). Each source line of a multi-line expression is drawn on its own line. If a break falls inside a fraction or

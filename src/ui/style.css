@@ -213,6 +213,20 @@ body {
   line-height: 1.2;
 }
 
+/* Variables in the text around the math, and numbers given as arguments, looking as they do in math. */
+#editor .math-name {
+  font-family: KaTeX_Main, 'Cascadia Code', Consolas, monospace;
+  font-size: var(--math-size);
+  -webkit-text-stroke-width: var(--math-thickness);
+  /* So that it doesn't make its line taller. */
+  line-height: 0;
+}
+
+#editor .math-name.italic {
+  font-family: KaTeX_Math, 'Cascadia Code', Consolas, monospace;
+  font-style: italic;
+}
+
 /* Keeps fractions clear of the lines above and below. */
 #editor .math.tall {
   padding: 0.35em 0;

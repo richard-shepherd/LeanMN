@@ -539,6 +539,30 @@ test('the math looks as chosen: 110% of the text, exponents 70%, italic, not bol
   expect(await file()).toBe(text)
 })
 
+test('variables in the text look as they do in math, and are still typed and saved as text', { timeout: 30_000 }, async () => {
+  const text = 'example {x : ℝ} (h : x = 1)\n    : x = 1 ∨ x ≠ 1 := by\n  exact eq_or_ne x 1\n'
+  await open(text)
+  const names = page.locator('.math-name')
+  expect(await names.allTextContents()).toEqual(['x', 'x', '1'])
+  const look = (selector: string) =>
+    page.locator(selector).first().evaluate((el) => {
+      const { fontFamily, fontSize, fontStyle, color } = getComputedStyle(el.querySelector('.lean-variable') ?? el)
+      return { font: fontFamily.split(',')[0], fontSize, fontStyle, color }
+    })
+  // The colour's mark can be inside the font's or around it.
+  expect(await look('.math-name')).toEqual(await look('.math .ML__mathit'))
+  const heights = await page.locator('.cm-line').evaluateAll((lines) => lines.map((l) => l.getBoundingClientRect().height))
+  expect(heights[2]).toBe(heights[3])
+  await page.locator('.cm-line').nth(2).click()
+  await press('End')
+  await press('ArrowLeft')
+  await press('ArrowLeft')
+  await press('Backspace')
+  await type('x')
+  await fileIs(text)
+  expect(await page.locator('math-field').count()).toBe(0)
+})
+
 /** The middle of `word` in the `line`th line on the screen. */
 async function middleOf(line: number, word: string) {
   return page.locator('.cm-line').nth(line).evaluate((el, w) => {

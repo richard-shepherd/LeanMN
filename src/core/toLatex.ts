@@ -290,7 +290,7 @@ function isSameVariable(a: Expr, b: Expr): boolean {
 const isWord = (e: Expr) => e.kind === 'name' && !isSingleLetter(e.text)
 
 /** One letter, optionally with subscript digits and primes: x, x₁, x'. */
-const isSingleLetter = (name: string) => /^\p{L}[₀-₉]*'*$/u.test(name)
+export const isSingleLetter = (name: string) => /^\p{L}[₀-₉]*'*$/u.test(name)
 
 function nameLatex(name: string): string {
   if (name in SYMBOL_LATEX) return SYMBOL_LATEX[name]!
