@@ -27,7 +27,18 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## Next: editor features from VS Code
+## Next
+**E4: settings, polish, packaging.** Summarise it and get his OK first.
+- **Settings** for how the math looks (now fixed in `colours.css`: `--math-size`, `--math-thickness`; the
+  infoview's size is in `infoview.css`), colours (or the theme's), math in comments, the live preview, the shading of a name's uses (`--name-use` in `style.css`; the user asked), and dimming
+  tactic text (off by default). Follow the line numbers' pattern (`vscode/src/lineNumbers.ts`).
+- **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). So are
+  F12, Alt+←/→ (`goToDefinition.ts`), F3 (`find.ts`), and undo and redo (`math.ts`), which have no VS Code binding of ours. The
+  other commands' keys are already remappable, but the page only knows their default keys: `isCommandKey` in `math.ts`, `lineCommandOf`, and the
+  lightbulb's tooltip.
+- **A `.vsix`** for his normal VS Code, not only the development window. Check the key bindings again with it.
+
+## Later: more editor features from VS Code
 Each feature: the page asks the extension, the extension asks VS Code's `vscode.execute*Provider` commands, or Lean itself
 through the Lean extension's client (as for suggestions), and the page draws the result, usually with a CodeMirror package.
 Summarise each to the user before building it. Done: Go to Definition, Go to Line, Find and Replace, the line commands,
@@ -43,16 +54,6 @@ autocompletion, Rename, quick fixes, highlighting a name's uses, and Restart Fil
 ## If he asks: more of the infoview in MN
 Goals still shown as Lean's text (`Even n`, `↑n`; see `parked.md`, (f)), messages, and highlighting only the part a tactic
 changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's, so a lot more work).
-
-## Then
-**E4: settings, polish, packaging.** Summarise it and get his OK first.
-- **Settings** for how the math looks (now fixed in `colours.css`: `--math-size`, `--math-thickness`; the
-  infoview's size is in `infoview.css`), colours (or the theme's), math in comments, the live preview, the shading of a name's uses (`--name-use` in `style.css`; the user asked), and dimming
-  tactic text (off by default). Follow the line numbers' pattern (`vscode/src/lineNumbers.ts`).
-- **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). So are
-  F12, Alt+←/→ (`goToDefinition.ts`), F3 (`find.ts`), and undo and redo (`math.ts`), which have no VS Code binding of ours. The
-  other commands' keys are already remappable.
-- **A `.vsix`** for his normal VS Code, not only the development window. Check the key bindings again with it.
 
 ## Risks
 - **The Lean extension's internals** may change in an update (last checked against v0.0.247), and so may its infoview's

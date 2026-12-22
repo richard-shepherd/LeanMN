@@ -157,6 +157,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   colours), as he prefers VS Code's: down and to the right of the cursor, small rows, typed letters in bold colour, no
   arrow or animation. In our font, which he likes better. The symbol list has each symbol, at the math's size, where VS
   Code has an icon; autocompletion has VS Code's icons.
+- **No key added to the tooltip of the infoview's Restart File button** (he asked; Claude advised against): the button is Lean's, and
+  extensions can't look up a key that's been remapped. The Command Palette shows it.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
