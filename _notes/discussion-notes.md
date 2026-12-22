@@ -9,10 +9,9 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 49 (2026-12-22).** Quick fixes (Ctrl+. and a lightbulb), a name's uses highlighted, and Restart File
-  (Ctrl+Shift+X, the Lean extension's key). He's tried them: quick fixes work well.
+  (Ctrl+Shift+X, the Lean extension's key). He's tried them all, and they work well; the
+  shading of a name's uses, now halved, is "perfect" (to be a setting in E4).
 - **Awaiting from him:**
-  - Whether the shading of a name's uses is light enough now (halved, as it distracted him; to be a setting in E4), and whether
-    Ctrl+Shift+X suits him (it's VS Code's Extensions view elsewhere).
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
   - How typing bars feels: they work, but stay at normal height, rather than growing, until the math is finished.
   - Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, as before, but is now drawn as (n mod 2)k, so it shows.
