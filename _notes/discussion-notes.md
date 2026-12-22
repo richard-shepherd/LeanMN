@@ -144,8 +144,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
-- **"Try this"** (`exact?`, `apply?`) timed out at Lean's heartbeat limit in VS Code's text editor too. Retry later:
-  check that applying a suggestion from our infoview edits the file in LeanMN.
+- **"Try this"** works from the infoview: clicking a suggestion edits the file in LeanMN (the user tried it, 2026-12-22). `exact?` and `apply?`
+  had timed out at Lean's heartbeat limit, in VS Code's text editor too. In the editor itself (Ctrl+.) it's part of quick fixes, not built yet.
 
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The temporary
