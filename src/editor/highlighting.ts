@@ -9,7 +9,7 @@ const colour = (doc: Text): DecorationSet =>
     ),
   )
 
-/** Colours the Lean text around the math. The colours themselves are in style.css. */
+/** Colours the Lean text around the math. The colours themselves are in colours.css. */
 export const highlighting = StateField.define<DecorationSet>({
   create: (state) => colour(state.doc),
   update: (decorations, tr) => (tr.docChanged ? colour(tr.newDoc) : decorations),

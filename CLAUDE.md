@@ -9,7 +9,7 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
 - A VS Code extension with a custom editor, in `vscode/` and `src/`. The user is trying it on *The Mechanics of Proof*.
   What's next is in the notes' "Where we are".
 - The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
-  in an Extension Development Host window.
+  in an Extension Development Host window. `_install-vs.cmd` installs it in his normal VS Code.
 - Before starting each milestone, step or other sizeable piece of work, give the user a summary of
   what it involves, and get his OK.
 - **Testing:** while working, run only the tests for what changed (`npx vitest run test/scanner.test.ts`, or
@@ -18,6 +18,7 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
   the change touches the extension or the page's link to its host, and `npm run test:lean` (real Lean, slower) when it
   touches the infoview, starting Lean, `vscode/src/lean.ts` or `leanCheck.ts`, and after the Lean extension updates. And `npm run test:syntax`
   (real Lean's parser, 15 s, no window) when it touches the conversion between Lean and MN, and after Mathlib updates.
+  When packing changes (`vscode/package.ts`), run `npm run package:vscode`, then `node vscode/test/run.ts --packaged` (it takes the focus too).
 - **Suggest a new session** when a step is committed and confirmed and there's more to do, after the check below. Not
   for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn. It holds the **current state**, not a

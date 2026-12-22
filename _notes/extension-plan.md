@@ -36,7 +36,7 @@ VS Code
 - Undo and redo are best left alone: few remap them, and VS Code's own handling makes them the riskiest.
 
 ## If publishing on the Marketplace
-The publisher is registered, and the `.vsix` can be uploaded by hand at marketplace.visualstudio.com/manage, without a token (Azure DevOps's global
+He asked about it in session 50, and registered the publisher `richard-shepherd`. The `.vsix` can be uploaded by hand at marketplace.visualstudio.com/manage, without a token (Azure DevOps's global
 tokens are retired on 2027-01-27). First: an icon, a README for users only, a `repository` in `vscode/package.json`, and the licences of the
 libraries bundled in (MathLive, CodeMirror, codicons and others).
 

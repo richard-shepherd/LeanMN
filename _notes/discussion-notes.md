@@ -24,7 +24,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-  - Whether the infoview always ends on the goal at the cursor when he moves it quickly (fixed in session 48).
+  - Whether the infoview always ends on the goal at the cursor (fixed in session 48).
 - **Next**, unless new notes from the book (*The Mechanics of Proof*) come first, as they matter most. Details in `extension-plan.md`.
   1. **The rest of E4: the fixed keys**, in a session of its own. Summarise it and get his OK first.
   2. **Find All References, Peek Definition and multiple cursors**: only if he misses them.
@@ -37,7 +37,7 @@ A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - **The editor:** the whole file, with math drawn in place and typed as MN, a live preview of its Lean under an open field, Lean source
   on hover, MN in comments, Lean's abbreviations, line numbers and commands, Find and Replace (with MN in a search), Go to Line.
-- **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (not yet F12, Alt+←/→, F3 and undo); the cursor in the status bar; each file's
+- **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (not yet F12, Alt+←/→, F3, undo and the infoview's); the cursor in the status bar; each file's
   place kept; reopening as text and back.
 - **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, Rename (all the files or none, not library names),
   quick fixes, a name's uses, and Restart File.
@@ -54,7 +54,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   math by hand in his comments (`n^2 - 4n + 4 = 0`), so the readable form is what he thinks in.
 - **Both entry and display** in WA style, inline, covering everything in the proof (calc steps, `have`, hypotheses,
   goals). WA-style entry is essential, including stacked fractions; "enter as Lean, render as MN" isn't enough.
-- **Layout is fine** as it is (line breaks, indentation): the focus is how the math looks.
+- **Layout is fine** as it is: the focus is how the math looks.
 - **The `.lean` file stays the source of truth**, and stays ordinary Lean that Mathlib accepts.
 - **Audience:** the user first (new to Lean, working through *The Mechanics of Proof*), maybe others later. Design
   around what he uses, and grow.
@@ -63,11 +63,10 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 
 ### Host
 - **A VS Code extension with a custom editor (Option B)**, chosen after a spike (session 11): with the file open only
-  in a custom editor, Lean still checks it, its errors can be read, goals and hovers work. VS Code is Lean's officially
-  supported editor, and the people this is for use it. The core doesn't depend on the host (`src/editor/host.ts`), so a
+  in a custom editor, Lean still checks it, its errors can be read, goals and hovers work. It's Lean's official editor. The core doesn't depend on the host (`src/editor/host.ts`), so a
   web version stays possible.
-- **The extension's ID is `richard-shepherd.lean-mn`**: he registered the publisher `richard-shepherd` on the VS Code Marketplace (session 50), as an ID can't
-  be changed once people have it installed. Nothing is published. `_run-vs.cmd`'s copy replaces an installed one with the same ID, in its own window.
+- **The extension's ID is `richard-shepherd.lean-mn`**, with the publisher he registered on the VS Code Marketplace (session 50). He asked
+  about making it public, but nothing is published or planned yet: `extension-plan.md` has what's needed first.
 - **The infoview** is the official one, run in our own panel (a separate panel, like the standard one), following our
   cursor. **Goals and hypotheses are drawn in MN by default**, by the editor's rules for what's drawn; messages stay Lean's text.
   In MN, Lean's hovers and clicks are lost, which the user is fine with, **as long as the switch gives back the original
@@ -77,14 +76,12 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   the Lean extension's client (suggestions). VS Code's editor UI can't, as its commands act on the active text editor and
   ours is a webview, so each feature needs its own UI, usually a CodeMirror package. A hidden text editor or Monaco were rejected.
 - **Claude in VS Code** works with our editor (open file, Lean's errors, its edits show at once), except seeing the
-  selection (and whether it's told when the open file changes is untested). Low priority. Possible fixes: a companion text editor whose
-  selection follows ours, or a command that sends the selection to Claude.
+  selection (and whether it's told when the open file changes is untested). Low priority.
 
 ### Drawing (Lean → MN)
 - `^` is a raised exponent, `/` a stacked fraction, `*` juxtaposition (`4n`, `3ab`, `x(x² − 8x + 2)`).
 - **A dot** for number·number (`4 * 3`), before a negative (`2 * -1` → 2·(−1)), and between repeated variables (t·t,
   n·n³). The dot is only a display choice: multiplication is always saved as ` * `.
-- `<=` is drawn as ≤, and so on.
 - **Brackets are kept as written** (provisional, the user's instinct): they show the grouping `rw` sees. Only brackets
   that change the parse matter to `rw`, but the rest still show the reader the structure. Required brackets are hidden
   in fractions and exponents. One exception (user, session 47): `n % 2 * k` is drawn as (n mod 2)k, and so gets the brackets if the line is edited.
@@ -138,7 +135,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   drawn, and so is math **with a side missing** (`` `≤ 1` ``, `+ 1`, `a =`), in comments only: in code a missing side
   is a real gap that Lean reports.
 - Everything MN saves to a comment is drawn (tested); what it can't save is the notation with no Lean version yet.
-- Typing `/-` adds the closing `-/`.
 
 ### Lean's feedback
 - **Validation comes from Lean** (user): our own messages are only for math with no Lean version. Errors, warnings and
@@ -148,8 +144,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
-- **"Try this"** works from the infoview (the user tried it) and with Ctrl+. in the editor. `exact?` and `apply?` had timed out at Lean's
-  heartbeat limit, in VS Code's text editor too.
+- **"Try this"** works from the infoview (the user tried it) and with Ctrl+. in the editor.
 
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The first two are settings.
@@ -167,7 +162,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 ### Working together
 - The standing rules are in `CLAUDE.md`. The user wants frank views on design, and likes quick experiments.
 - Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
-- The user tries the extension with `_run-vs.cmd`, never F5.
+- The user tries the extension with `_run-vs.cmd`, never F5, and can install it with `_install-vs.cmd`. In `_run-vs.cmd`'s window, the latest build
+  replaces the installed copy. That window is empty if Scratchpad is open in another.
 
 ## Open questions
 - **Rendering:** how to show coercions (`↑n`, `(n : ℝ)`)? Flag floor division on ℤ/ℕ (drawn as an ordinary fraction

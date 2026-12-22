@@ -8,7 +8,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **VS Code's webview styles:** VS Code gives a webview page its own default styles, including 20px of `body` padding
   at the sides (reset in `style.css`), and CodeMirror outlines the focused editor with a dotted line (removed). Its
   theme colours reach the page as `--vscode-*` variables, which is how settings can take a theme colour's id.
-- **Settings** (from session 27): read in the extension (`vscode/src/lineNumbers.ts` is the pattern), sent to the
+- **Settings** (from session 27): read in the extension (`vscode/src/look.ts` and `lineNumbers.ts`), sent to the
   page as a message on `ready` and on `onDidChangeConfiguration`, and applied while it's open (a `Compartment` for
   extensions, a `<style>` element of CSS variables for looks).
 - **Focus** (sessions 28 and 29, `src/editor/focus.ts`): the keyboard is given back to the editor when it's left
@@ -137,8 +137,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   extension can't take over VS Code's `undo` command.
 - Commands: "Reopen with LeanMN" and "Reopen as Text", as buttons on the tab's title bar and in
   the command palette.
-- Colours and fonts: still ours. Taking them from the VS Code theme is left for E4, with the other
-  settings.
+- Colours and fonts: ours, though each colour can be set (session 50). VS Code doesn't give webviews the theme's syntax
+  colours, so using them would mean finding and reading theme files.
 - Tests in VS Code press real keys in the page, through Chromium's debugging port with Playwright,
   so they go through VS Code's handling of keys.
 
@@ -197,8 +197,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   Infoview**, Ctrl+Shift+Enter. The Lean extension binds the same key whenever its features are on,
   and its binding won (found by the user), so our pages catch the key themselves, before VS Code sees
   it (`vscode/src/keys.ts`): in our editor it toggles our infoview, and in the infoview it closes it.
-  Our `package.json` binding stays, for elsewhere and the Command Palette. Making the key a setting
-  belongs to E4.
+  Our `package.json` binding stays, for elsewhere and the Command Palette. Making the key
+  remappable is next (`extension-plan.md`).
 - **Starting Lean** (`LeanStarter` in `extension.ts`): if the Lean extension hasn't started its Lean
   features, opening our editor opens the infoview, then shows the file in a text editor in the
   infoview's group, without the focus, so it's behind the infoview's tab, and closes it once there's a
@@ -420,7 +420,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 
 ## Packaging and the look's settings (session 50)
 - **`vscode/package.ts`** copies only what's needed to a temporary folder and packs that. The version's last number is the count of commits, as
-  VS Code may refuse to reinstall the version that's running.
+  VS Code may refuse to reinstall the version that's running. `npm audit`'s two warnings (session 50) are from `@vscode/vsce`'s `minimatch`, which isn't packed.
 - **`node vscode/test/run.ts --packaged`** runs the `test:vscode` tests on what's in the `.vsix`. Pack it first.
 - **A development window** (`--extensionDevelopmentPath`) leaves out a folder that's open in another window, so opens empty (from VS Code 1.148's `mainImpl.js`).
 - **The look's settings** are CSS variables set on the page's root (`src/ui/look.ts`), replacing those in the style sheets. A colour that CSS doesn't know is ignored.

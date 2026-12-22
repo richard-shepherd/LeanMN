@@ -132,7 +132,7 @@ go through VS Code's own handling as they would for a person.
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
 - `src/editor/`: the editor. `page.ts` is the editor itself, and `host.ts` its link to whatever hosts it: VS Code, or the
   browser tests' page (`test/page/`), which keeps the document in memory
-- `src/ui/`: the stylesheets, and drawing math
-- `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`) and its tests (`test/`)
+- `src/ui/`: the stylesheets, drawing math, and the settings for how it looks
+- `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`), its tests (`test/`), and building and packing it
 - `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys of the math in Lean files
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan
