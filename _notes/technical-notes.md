@@ -46,8 +46,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files, so the
   document gets tidied text (`src/editor/tidy.ts`) while the page keeps what was typed.
 - **Webview keys:** VS Code passes every key on, so keys the page handles must stop there (`vscodeHost.ts`). VS Code's
-  Undo command acts on the document directly; the page follows. Ctrl+Shift+Enter is caught by our pages, as the Lean
-  extension binds it. The page's own commands' keys (Ctrl+M, Ctrl+L) are the exception: bound in VS Code
+  Undo command acts on the document directly; the page follows. The page's own commands' keys (such as Ctrl+M) are the exception: bound in VS Code
   (`EditorHost.bindsKeys`, `hostBindsKeys` in `math.ts`), they're marked `preventDefault` so CodeMirror and MathLive
   ignore them (MathLive skips keys already dealt with) but go on to VS Code. There's no way for an extension to know a
   chord is in progress. In tests, Playwright types faster than the round trip: wait for the field after Ctrl+M.
@@ -393,8 +392,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
    the top right by CSS on `.cm-panels-top`, in VS Code's theme colours) and our own Find Next / Previous / Replace,
    as a match in drawn math selects the whole math (agreed: not opening it as a field), and stepping goes past all
    of its matches at once (`findMatches.ts`, unit-tested). Searches that aren't regular expressions are literal, as
-   in VS Code. Ctrl+F and Ctrl+H are VS Code bindings (`leanMN.find`, `leanMN.replace`; Cmd+Alt+F on a Mac); the
-   page's own keymap (`searchKeymap` isn't used, so Ctrl+G stays Go to Line) has them for the test page, plus F3,
+   in VS Code. Ctrl+F, Ctrl+H, F3 and Shift+F3 are VS Code bindings (`leanMN.find` and so on; Replace is Cmd+Alt+F on a Mac); the
+   page's own keymap (`searchKeymap` isn't used, so Ctrl+G stays Go to Line) has them for the test page, plus
    Escape, Alt+C/W/R and Ctrl+Alt+Enter. Found: a mark wraps drawn math only if its plugin is below the math's
    decorations (`Prec.lowest`) and inclusive. Typing in Find looks from where the selection was before the typing;
    after a Replace that's where the Replace left off. A read-only file gets Find only.

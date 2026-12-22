@@ -9,7 +9,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 51 (2026-12-22).** The last fixed keys can be changed in Keyboard Shortcuts: F12, Alt+←/→, F3, Shift+F3 and the infoview's.
-  He confirmed session 50's work: `_install-vs.cmd` and his keys work in the installed copy, and it looks good.
+  Tested, but he hasn't tried it: his installed copy needs `_install-vs.cmd` again. He confirmed session 50's work (the install, his keys, the look).
 - **Awaiting from him:**
   - How dimming the tactics looks (`leanMN.dimTactics`). He hadn't noticed it, as it's off by default.
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
@@ -18,15 +18,15 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
   - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
   - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h`, `constructor` and
-    others that could carry on. It's Lean's doing, so VS Code should have the same gap. Ctrl+Space on the blank line does list them.
+    others that could carry on. It's Lean's doing. Ctrl+Space on the blank line does list them.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `suffices`, `if`, in definitions and so on):
     tested on the test page only, not in a real VS Code.
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-  - Whether the infoview always ends on the goal at the cursor (fixed in session 48).
-- **Next**, unless new notes from the book (*The Mechanics of Proof*) come first, as they matter most. Details in `extension-plan.md`.
-  - **Find All References, Peek Definition and multiple cursors**: only if he misses them.
+  - Whether the infoview always ends on the goal at the cursor.
+- **Next: his notes from the book** (*The Mechanics of Proof*), so start by asking for them. Nothing else is planned. Only if he misses them: Find
+  All References, Peek Definition and multiple cursors (`extension-plan.md`).
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.

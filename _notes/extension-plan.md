@@ -1,6 +1,6 @@
 # LeanMN — VS Code Extension Plan
 
-What's left to build. E0 to E3 (the custom editor, Lean's errors, the infoview) are built, and so are the features listed
+What's left to build. E0 to E4 (the custom editor, Lean's errors, the infoview, the keys) are built, and so are the features listed
 in `discussion-notes.md`, "What's built". What was found while building them is in `technical-notes.md`, and the original
 plan is in git (before session 33).
 
@@ -28,7 +28,7 @@ VS Code
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
 ## Next
-E4 (the keys) is done, so nothing is planned: his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
+Nothing is planned: his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
 VS Code's own handling makes them the riskiest.
 
 ## If publishing on the Marketplace
