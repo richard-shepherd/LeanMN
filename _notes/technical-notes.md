@@ -169,8 +169,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 
 ## The infoview, and starting Lean (E3)
 - **Which infoview:** the Lean extension's own copy, loaded from its install folder
-  (`dist/lean4-infoview/`), not one from npm. So its version always suits the Lean extension (v0.0.246
-  has a newer build than npm's latest, 0.15.0, using React 19), and widgets such as ProofWidgets get the
+  (`dist/lean4-infoview/`), not one from npm. So its version always suits the Lean extension (v0.0.246, when this was built,
+  had a newer build than npm's latest, 0.15.0, using React 19), and widgets such as ProofWidgets get the
   same infoview as in the standard one. It's loaded with that folder's `loader.production.min.js`
   (`loadRenderInfoview`, the package's documented way). Only the types come from npm
   (`@leanprover/infoview-api`, a dev dependency).

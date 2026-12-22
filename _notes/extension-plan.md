@@ -53,7 +53,8 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
 - **Settings** for how the math looks (now fixed in `colours.css`: `--math-size`, `--math-thickness`; the
   infoview's size is in `infoview.css`), colours (or the theme's), math in comments, the live preview, and dimming
   tactic text (off by default). Follow the line numbers' pattern (`vscode/src/lineNumbers.ts`).
-- **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). The
+- **The infoview's key** (Ctrl+Shift+Enter) as a setting: it's still also caught by the page (`vscode/src/keys.ts`). So are
+  F12, Alt+←/→ (`goToDefinition.ts`), F3 (`find.ts`), and undo and redo (`math.ts`), which have no VS Code binding of ours. The
   other commands' keys are already remappable.
 - **A `.vsix`** for his normal VS Code, not only the development window. Check the key bindings again with it.
 

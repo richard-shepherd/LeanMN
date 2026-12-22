@@ -23,6 +23,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
+  - Whether the infoview always ends on the goal at the cursor when he moves it quickly (fixed in session 48).
 - **Next**, unless new notes from the book (*The Mechanics of Proof*) come first, as they matter most. Details in `extension-plan.md`.
   1. **Quick fixes** (Ctrl+., including "Try this"): summarise it and get his OK first.
   2. **The small extras**, as one batch of whichever he picks. It could share a session with 1, if he decides both at the start.
@@ -36,7 +37,7 @@ A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - **The editor:** the whole file, with math drawn in place and typed as MN, a live preview of its Lean under an open field, Lean source
   on hover, MN in comments, Lean's abbreviations, line numbers and commands, Find and Replace (with MN in a search), Go to Line.
-- **From VS Code:** the document, saving, undo and conflicts; the keys, remappable but for the infoview's; the cursor in the status bar; each file's
+- **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (not yet F12, Alt+←/→, F3, undo and the infoview's); the cursor in the status bar; each file's
   place kept; reopening as text and back.
 - **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, and Rename (all the files or none, not library names).
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
