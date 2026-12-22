@@ -45,7 +45,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
   `highlighting`, `dimming`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
 - `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb, and making an `[apply]`'s edit); `tryThis` (finds the `[apply]`s in a message, and their fixes); `uses` (highlights the name at the cursor's);
-  `cursorRest` (asks for those two once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
+  `cursorRest` (asks for the lightbulb and the uses once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
 - `math` (draws LaTeX, with numbers and names marked for colouring), `look` (the look's settings, as CSS variables), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)

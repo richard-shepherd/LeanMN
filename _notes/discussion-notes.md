@@ -8,10 +8,10 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 51 (2026-12-22).** The last fixed keys can be changed in Keyboard Shortcuts: F12, Alt+←/→, F3, Shift+F3 and the infoview's.
-  Tested, but he hasn't tried it: his installed copy needs `_install-vs.cmd` again. He confirmed session 50's work (the install, his keys, the look).
-- **Session 52 (2026-12-22):** `[apply]` in the hover can be clicked. He hasn't tried it yet.
+- **Last session: 52 (2026-12-22).** `[apply]` in the hover can be clicked. He tried it: "works great".
 - **Awaiting from him:**
+  - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
+  - Any `[apply]` in the hover that says it couldn't tell which edit it is: tactics with their own titles for fixes aren't matched, and which do that isn't known.
   - How dimming the tactics looks (`leanMN.dimTactics`). He hadn't noticed it, as it's off by default.
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is now saved as `((x + 1)) / 2`. He was told, and said to go ahead.
   - How typing bars feels: they work, but stay at normal height, rather than growing, until the math is finished.
@@ -40,7 +40,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (but for undo and redo, and Find's options); the cursor in the status bar; each file's
   place kept; reopening as text and back.
 - **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, Rename (all the files or none, not library names),
-  quick fixes, a name's uses, and Restart File.
+  quick fixes (and `[apply]` in the hover), a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
 - **Tests:** 1,092 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
@@ -50,11 +50,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 ## Decisions
 
 ### Goal and scope
-- **Problem:** Lean is hard to read, e.g. `n ^ 2 + 4 = 4 * n` against n² + 4 = 4n. The user already writes WA-style
-  math by hand in his comments (`n^2 - 4n + 4 = 0`), so the readable form is what he thinks in.
-- **Both entry and display** in WA style, inline, covering everything in the proof (calc steps, `have`, hypotheses,
-  goals). WA-style entry is essential, including stacked fractions; "enter as Lean, render as MN" isn't enough.
-- **Layout is fine** as it is: the focus is how the math looks.
+- **Problem:** Lean is hard to read, e.g. `n ^ 2 + 4 = 4 * n` against n² + 4 = 4n, which is what he thinks in.
+- **Both entry and display** in WA style, inline, for everything in the proof. "Enter as Lean, render as MN" isn't enough. Layout is fine as it is.
 - **The `.lean` file stays the source of truth**, and stays ordinary Lean that Mathlib accepts.
 - **Audience:** the user first (new to Lean, working through *The Mechanics of Proof*), maybe others later. Design
   around what he uses, and grow.
@@ -144,8 +141,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
-- **"Try this"** works from the infoview (the user tried it), with Ctrl+. in the editor, and by clicking `[apply]` in the hover (his request,
-  though VS Code's own editor doesn't).
+- **"Try this"** works from the infoview (the user tried it), with Ctrl+. in the editor, and from `[apply]` in the hover (his request;
+  VS Code's own editor doesn't).
 
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The first two are settings.
@@ -161,10 +158,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
-- The standing rules are in `CLAUDE.md`. The user wants frank views on design, and likes quick experiments.
+- The standing rules are in `CLAUDE.md`.
 - Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
-- The user tries the extension with `_run-vs.cmd`, never F5, and can install it with `_install-vs.cmd`. In `_run-vs.cmd`'s window, the latest build
-  replaces the installed copy. That window is empty if Scratchpad is open in another.
+- He uses `_run-vs.cmd`, never F5. In its window, the latest build replaces the installed copy. It's empty if Scratchpad is open in another.
 
 ## Open questions
 - **Rendering:** how to show coercions (`↑n`, `(n : ℝ)`)? Flag floor division on ℤ/ℕ (drawn as an ordinary fraction

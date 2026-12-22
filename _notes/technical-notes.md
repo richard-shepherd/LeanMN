@@ -351,6 +351,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   the Lean extension does it. Its own command only works from a text editor.
 
 ## Autocompletion
+- **The details panel** gets its height limit a moment after it's filled, when CodeMirror places it, so a test has to wait before measuring it.
 - **From the page:** `autocomplete.ts` (CodeMirror's `autocompletion`, unfiltered) → `EditorHost.suggest` → `suggestions.ts`,
   which asks Lean through the Lean extension's client. `vscode.executeCompletionItemProvider` isn't used: it resolves
   types only for the first suggestions in Lean's order, which is no order, and adds words from the file.
