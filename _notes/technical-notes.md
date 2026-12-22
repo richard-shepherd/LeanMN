@@ -87,10 +87,15 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   behind until then (`updateList` in `symbolList.ts` waits).
 
 ## Edits, saving and undo (E1)
-- Edits: `vscode/webview/documentSync.ts`. One edit on its way at a time, as a replacement in the
-  document at a given version. The extension refuses an edit if the document has changed since, and
-  the page makes it again on the new version (theirs wins where the two overlap). The extension
-  doesn't send the page's own edits back.
+- Edits: `vscode/webview/documentSync.ts` (the page's half, with the rules for both) and `vscode/src/documentEdits.ts` (the
+  extension's). Theirs wins where a change elsewhere overlaps the page's.
+- **What `test/documentRaces.test.ts` found,** with both halves and a model of VS Code, delivering messages in random order:
+  - The new version comes before the refusal it causes, so the page has to send its edit again on the refusal.
+  - An edit has to be answered as soon as the document's change event shows it, not when `applyEdit` returns. Another change can
+    come between, and told of that first, the page took its own edit for theirs, and dropped what was typed since.
+  - Merging compares tidied texts. Otherwise the first edit to an untidy file, which tidies all of it, overlaps any change.
+- **VS Code widens an edit that cuts a surrogate pair** (`𝓝` and `𝓤` share their first half), which leaves half a character in the
+  file. So `minimalChange` never does.
 - Tidy saving: the Lean extension turns on `files.insertFinalNewline`, `files.trimFinalNewlines` and
   `files.trimTrailingWhitespace`, and the user has auto-save on (`afterDelay`). So the document is
   sent the text tidied, a space at the end of a line only reaches the

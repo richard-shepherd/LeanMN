@@ -38,12 +38,12 @@ after a folder list exactly its files, and that other files named here exist. Fi
 - `math` (draws LaTeX, with numbers and names marked for colouring), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
-- `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`
+- `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)
 - `lean` (all use of the Lean extension's internals), `marks`, `definitions`, `renames`, `suggestions`, `lineNumbers`, `keys`
 - `infoview` (the infoview's host), `rpc` (its link to its page)
 
 ## `vscode/webview/` (the editor's page in VS Code)
-- `main`, `vscodeHost` (the page's host), `documentSync` (edits both ways)
+- `main`, `vscodeHost` (the page's host), `documentSync` (edits both ways, and the rules for both halves)
 
 ## `vscode/infoview/`
 - `main` (the infoview's page), `drawGoals` (draws its goals in MN, beside Lean's own elements, which it hides)
@@ -53,4 +53,5 @@ after a folder list exactly its files, and that other files named here exist. Fi
 
 ## Tests
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals
+- `test/documentRaces.test.ts`: both halves of the sync against random edits on both sides
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

@@ -6,8 +6,8 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 **For each step:**
 - Read the findings it names in `code-review.md`. Line numbers there are from commit `8ffee69`.
 - Give the user a summary and get his OK, as for any sizeable work.
-- Write a failing test first. Nothing was seen going wrong in a real VS Code: the evidence is from simulations, real Lean
-  and reading.
+- Write a failing test first. The review's evidence is from simulations, real Lean and reading. (Step 1's A1 and A2 were then
+  seen in a real VS Code, by running their new tests on the old code.)
 - Mark the step done here, and put any lasting findings in `technical-notes.md`.
 
 **Sessions** (the user's request, to save cost and context):
@@ -21,7 +21,7 @@ on); this one says what to do, in what order, and what's done. Start at the firs
 
 | Step | What | Findings | Status |
 |---|---|---|---|
-| 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | To do |
+| 1 | Edits always reach the document, uncorrupted | A1, A2, A3, A5, E2, F3, part of F6 | **Done** (session 42) |
 | 2 | Rename can't stop halfway, or wait for ever | A4, E5 | To do |
 | 3 | Math typed as MN gives the right Lean | B1, B2, E1, F1, F2 | To do |
 | 4 | Drawing and reading Lean | C1, C2, C3, part of B3, F4 | To do; C1 awaits the user |
@@ -32,6 +32,10 @@ Steps 1 to 3 are the ones that matter: they can lose typing, corrupt a file, or 
 can come between any two steps.
 
 ## Step 1. Edits always reach the document, uncorrupted
+**Done.** Also fixed: an error from `applyEdit` was never answered, so the page stopped sending; an edit answered after a later
+change could lose typing; and A6's point about tidying an untidy file. The findings are in `technical-notes.md`. For step 2:
+`settled()` now gives `false` if VS Code can't edit the file, and Rename says so.
+
 The most serious, as typing can be lost with nothing to show it.
 
 1. **Move the document's half of the sync** (`applyEdit` and the change handler in `extension.ts`) into its own module, without

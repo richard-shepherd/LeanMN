@@ -55,8 +55,11 @@ export type ToPage =
   | { type: 'text'; name: string; version: number; text: string; readOnly: boolean }
   /** The page's last edit was made, giving this version of the document. */
   | { type: 'applied'; version: number }
-  /** The page's last edit wasn't made, as the document had changed since the version it was for. */
-  | { type: 'rejected' }
+  /**
+   * The page's last edit wasn't made, with the document's version and text now. If that's the version the edit was
+   * for, VS Code couldn't make it; otherwise the document had changed.
+   */
+  | { type: 'rejected'; version: number; text: string }
   /** Lean's messages about the document, with positions in its text at `version`. Replaces earlier ones. */
   | { type: 'diagnostics'; version: number; diagnostics: Diagnostic[] }
   /** The lines Lean is still checking (none once it's done), with positions in the text at `version`. */

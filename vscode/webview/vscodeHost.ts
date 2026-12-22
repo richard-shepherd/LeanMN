@@ -141,7 +141,7 @@ export function vscodeHost(): EditorHost {
         page.show(file)
       } else opened.sync.received(version, text)
     } else if (message.type === 'applied') opened?.sync.applied(message.version)
-    else if (message.type === 'rejected') opened?.sync.rejected()
+    else if (message.type === 'rejected') opened?.sync.rejected(message.version, message.text)
     else if (message.type === 'diagnostics') feedback.diagnostics = message
     else if (message.type === 'progress') feedback.progress = message
     else if (message.type === 'gutter') feedback.gutter = message
@@ -239,7 +239,7 @@ export function vscodeHost(): EditorHost {
       if (file !== opened?.file) return { problem: '' }
       const position = positionIn(page.textOf(file), pos)
       // Lean answers for the document, so it needs what's just been typed.
-      await opened.sync.settled()
+      if (!(await opened.sync.settled())) return { problem: CANNOT_EDIT }
       const id = nextRename++
       post({ type: 'prepareRename', id, position })
       return new Promise((resolve) => preparing.set(id, resolve))
@@ -247,7 +247,7 @@ export function vscodeHost(): EditorHost {
     async rename(file, pos, name) {
       if (file !== opened?.file) return { problem: '' }
       const text = page.textOf(file)
-      await opened.sync.settled()
+      if (!(await opened.sync.settled())) return { problem: CANNOT_EDIT }
       const id = nextRename++
       renamingText.set(id, text)
       post({ type: 'rename', id, position: positionIn(text, pos), name })
@@ -262,7 +262,7 @@ export function vscodeHost(): EditorHost {
       if (needsSpace) sync.sendAsTyped(true)
       try {
         // Lean answers for the document, so it needs what's just been typed.
-        await sync.settled()
+        if (!(await sync.settled())) return null
         const id = nextSuggest++
         post({ type: 'suggest', id, position })
         return await new Promise<Suggestions | null>((resolve) => suggesting.set(id, resolve))
@@ -285,6 +285,8 @@ export function vscodeHost(): EditorHost {
     },
   }
 }
+
+const CANNOT_EDIT = "VS Code can't edit this file."
 
 const isUndoOrRedo = (event: KeyboardEvent) =>
   (event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(event.key.toLowerCase())

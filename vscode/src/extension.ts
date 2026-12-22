@@ -5,6 +5,7 @@ import { normalise } from '../../src/editor/lineEndings.ts'
 import type { GutterLook, PageCommand, Severity } from '../../src/editor/host.ts'
 import type { LineCommand } from '../../src/editor/lineCommands.ts'
 import { Definitions, isReadOnly } from './definitions.ts'
+import { DocumentEdits } from './documentEdits.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, toggleMathNotation, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
   clientFor,
@@ -22,7 +23,7 @@ import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.t
 import type { FromPage, ToPage } from './messages.ts'
 import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
 import { prepareRename, renameAt } from './renames.ts'
-import { cursorText, goToLineTarget, offsetsIn, type LinePosition } from './positions.ts'
+import { cursorText, goToLineTarget, offsetsIn, positionIn, type LinePosition } from './positions.ts'
 
 /** The page's line commands (`lineCommands.ts`), each bound to VS Code's key for it in `package.json`. */
 const LINE_COMMANDS: LineCommand[] = [
@@ -438,25 +439,21 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     const sendLineNumbers = () => send({ type: 'lineNumbers', look: lineNumbersLook() })
     const sendLook = () => send({ type: 'gutterLook', look: gutterLook(hasIcons ? webview.asWebviewUri(iconsFolder!).toString() : undefined) })
 
-    /** The page's edit being made: the text it gives, and the version it gave once it's in. */
-    let applying: { text: string; version?: number } | undefined
-
-    const applyEdit = async ({ base, from, to, insert }: { base: number; from: number; to: number; insert: string }) => {
-      if (document.version !== base || applying) return send({ type: 'rejected' })
-      const text = textOf()
-      const current: { text: string; version?: number } = { text: text.slice(0, from) + insert + text.slice(to) }
-      applying = current
-      const edit = new vscode.WorkspaceEdit()
-      edit.replace(document.uri, new vscode.Range(positionIn(text, from), positionIn(text, to)), insert)
-      let isMade = false
-      try {
-        isMade = await vscode.workspace.applyEdit(edit)
-      } finally {
-        applying = undefined
-      }
-      if (isMade && current.version !== undefined) send({ type: 'applied', version: current.version })
-      else send({ type: 'rejected' })
-    }
+    const edits = new DocumentEdits({
+      version: () => document.version,
+      getText: textOf,
+      replace(text, from, to, insert) {
+        const edit = new vscode.WorkspaceEdit()
+        edit.replace(document.uri, new vscode.Range(toVscode(positionIn(text, from)), toVscode(positionIn(text, to))), insert)
+        return vscode.workspace.applyEdit(edit)
+      },
+      sendText,
+      send,
+      cannotEdit: (reason) => {
+        this.log.appendLine(`${name}: VS Code couldn't make an edit${reason === undefined ? '.' : `: ${String(reason)}`}`)
+        void vscode.window.showErrorMessage(`VS Code can't edit ${name}, so what you type isn't being saved.`)
+      },
+    })
 
     let selection: LspRange = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
     // Where the file was left, to go back to, and where it's left now, once that's been done.
@@ -563,7 +560,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           }, 100)
         }
         else if (message.type === 'navigate') this.definitions.navigate(panel, document.uri, message.direction)
-        else if (message.type === 'edit') void applyEdit(message)
+        else if (message.type === 'edit') void edits.apply(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
           this.log.appendLine(`${name}: ${message.message}`)
@@ -574,9 +571,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
         if (event.document !== document || event.contentChanges.length === 0) return
         lastEdit = Date.now()
         if (unsolvedGoalsTimer) scheduleUnsolvedGoals()
-        // The page's own edit doesn't go back to it.
-        if (applying && applying.version === undefined && textOf() === applying.text) applying.version = document.version
-        else sendText()
+        edits.changed()
       }),
       vscode.languages.onDidChangeDiagnostics((event) => {
         if (event.uris.some((uri) => uri.toString() === key)) sendDiagnostics()
@@ -686,13 +681,6 @@ const isBefore = (a: LinePosition, b: LinePosition) => a.line < b.line || (a.lin
 
 /** In the order of VS Code's `DiagnosticSeverity`. */
 const SEVERITIES: Severity[] = ['error', 'warning', 'info', 'hint']
-
-/** The position of `offset` in `text`, which has `\n` line endings. */
-function positionIn(text: string, offset: number): vscode.Position {
-  const before = text.slice(0, offset)
-  const line = before.split('\n').length - 1
-  return new vscode.Position(line, offset - (before.lastIndexOf('\n') + 1))
-}
 
 /** The page built by Vite, with its links made to work in the webview, and a security policy. */
 function pageHtml(webview: vscode.Webview, pageRoot: vscode.Uri): string {

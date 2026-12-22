@@ -1,10 +1,11 @@
 /**
  * The page for the browser tests (`test/browser.test.ts`): the editor with a stand-in host whose
- * document is kept in memory. It's synced as in VS Code, with `DocumentSync`, so it gets the text
+ * document is kept in memory. It's synced as in VS Code, with `DocumentSync` and `DocumentEdits`, so it gets the text
  * tidied, and only when there are edits. The tests reach it through `window.testHost`.
  */
 import type { EditorHost, LineNumbersLook, Page, PageFile } from '../../src/editor/host.ts'
 import { startPage } from '../../src/editor/page.ts'
+import { DocumentEdits } from '../../vscode/src/documentEdits.ts'
 import { DocumentSync } from '../../vscode/webview/documentSync.ts'
 
 export interface TestHost {
@@ -36,7 +37,7 @@ declare global {
 }
 
 let page: Page
-let opened: { file: PageFile; sync: DocumentSync; document: { version: number; text: string } } | undefined
+let opened: { file: PageFile; sync: DocumentSync; edits: DocumentEdits; document: { version: number; text: string } } | undefined
 let edits = 0
 const asked: string[] = []
 const logged: string[] = []
@@ -136,17 +137,23 @@ window.testHost = {
         page.setText(file, newText)
       },
       // Made a moment later, as VS Code's answer would be.
-      send(edit) {
-        setTimeout(() => {
-          if (edit.base !== document.version) return sync.rejected()
-          document.text = document.text.slice(0, edit.from) + edit.insert + document.text.slice(edit.to)
-          document.version++
-          edits++
-          sync.applied(document.version)
-        })
-      },
+      send: (edit) => void setTimeout(() => void documentEdits.apply(edit)),
     })
-    opened = { file, sync, document }
+    const documentEdits = new DocumentEdits({
+      version: () => document.version,
+      getText: () => document.text,
+      async replace(text, from, to, insert) {
+        document.text = text.slice(0, from) + insert + text.slice(to)
+        document.version++
+        edits++
+        documentEdits.changed()
+        return true
+      },
+      sendText: () => sync.received(document.version, document.text),
+      send: (message) => (message.type === 'applied' ? sync.applied(message.version) : sync.rejected(message.version, message.text)),
+      cannotEdit: (reason) => void logged.push(`can't edit: ${String(reason)}`),
+    })
+    opened = { file, sync, edits: documentEdits, document }
     page.show(file)
   },
   document: () => opened?.document.text ?? '',
@@ -157,7 +164,7 @@ window.testHost = {
     if (!opened) return
     opened.document.text = text
     opened.document.version++
-    opened.sync.received(opened.document.version, text)
+    opened.edits.changed()
   },
   setLineNumbers: (look) => page.setLineNumbers(look),
   logged: () => logged,

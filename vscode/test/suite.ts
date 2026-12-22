@@ -222,6 +222,40 @@ test('a change made elsewhere while math is being typed', async () => {
   await documentIs(`-- Added elsewhere\n${goal.replace('1 + y', '1 + y + 2')}`)
 })
 
+test('typing while the document is changed elsewhere loses nothing on either side', async () => {
+  await setDocument('--x\n\n-- end\n')
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  await press('End')
+  let expected = documentText()
+  for (let i = 0; i < 30; i++) {
+    const typing = workbench.keyboard.type('y')
+    // Different each time, so that some changes are made while the page's edit is on its way.
+    await pause(i % 10)
+    const edit = new vscode.WorkspaceEdit()
+    edit.insert(uri, new vscode.Position(documentOf().lineCount, 0), `-- ${i}\n`)
+    // Refused if the page's edit has just gone in.
+    const isMade = await vscode.workspace.applyEdit(edit)
+    await typing
+    expected = expected.replace('\n', 'y\n') + (isMade ? `-- ${i}\n` : '')
+    // Checked each time, as the next letter typed would make up for a lost one.
+    await documentIs(expected)
+  }
+  await waitFor('the page to be the same', () => api.shown(uri), (shown) => shown === expected)
+})
+
+test('replacing a character with one that shares half of it, such as 𝓝 with 𝓤', async () => {
+  await setDocument('-- 𝓝 a\n')
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  await press('Home')
+  for (let i = 0; i < 3; i++) await press('ArrowRight')
+  await press('Shift+ArrowRight')
+  await workbench.keyboard.type('𝓤')
+  await documentIs('-- 𝓤 a\n')
+  await waitFor('the page to show it', () => api.shown(uri), (shown) => shown === '-- 𝓤 a\n')
+})
+
 // The tests run without the Lean extension, so Lean's messages are made up, in a collection of our own.
 const diagnostics = vscode.languages.createDiagnosticCollection('test')
 const range = (line: number, from: number, to: number) => new vscode.Range(line, from, line, to)

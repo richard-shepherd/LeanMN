@@ -9,8 +9,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `review-plan.md`: the plan for the code review's work, in priority order. `code-review.md`: its findings in detail.
 
 ## Where we are
-- **Last session: 41 (2026-12-21).** Discussed the code review and planned the work from it. The main findings were checked and
-  hold up. Only notes changed, no code.
+- **Last session: 42 (2026-12-22).** Step 1 of `review-plan.md`: edits always reach the document, uncorrupted, whatever else
+  changes it. If VS Code can't edit the file, an error message says so.
 - **Awaiting from him:**
   - The two questions from the code review, under "Open questions", "To discuss later". Neither holds up the plan's other work.
   - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
@@ -22,7 +22,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. If so, ask for the text around it.
   - **Goals in MN in the infoview** (he finds them much clearer than Lean's): which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: step 1 of `review-plan.md`** (edits always reach the document, uncorrupted), then its other steps, one a session, with a
+- **Next: step 2 of `review-plan.md`** (Rename can't stop halfway, or wait for ever), then its other steps, one a session, with a
   summary and his OK before each. New notes from the book (*The Mechanics of Proof*) can come between any two, as they matter most.
 - **Then:**
   **quick fixes** (Ctrl+., including "Try this": summarise it and get his OK first). Then the small extras as one batch of
@@ -60,7 +60,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Keeping the keyboard** (`src/editor/focus.ts`, and Alt held back in `vscode/webview/vscodeHost.ts`), and **each
   file's cursor and top line put back** when it's opened in LeanMN again (`leanMN.place:<uri>` in workspace storage).
   Reopen as Text / with LeanMN keep unsaved changes.
-- **Tests:** 804 unit tests and browser tests on a minimal test page (`npm test`), 35 in a real VS Code
+- **Tests:** 816 unit tests and browser tests on a minimal test page (`npm test`), 37 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 12 with real Lean (`npm run test:lean`).
 
 ## Decisions

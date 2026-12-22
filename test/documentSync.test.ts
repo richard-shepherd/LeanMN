@@ -32,10 +32,10 @@ function setUp(text: string) {
     },
     /** The extension deals with the edits sent, as it would. */
     answer() {
-      // A refused edit is only sent again when a newer version arrives, so this ends.
+      // A refused edit is only sent again on top of a newer version, so this ends.
       for (let edit; (edit = sent.shift()); ) {
         const { base, from, to, insert } = edit
-        if (base !== document.version) sync.rejected()
+        if (base !== document.version) sync.rejected(document.version, document.text)
         else {
           document.text = document.text.slice(0, from) + insert + document.text.slice(to)
           document.version++
@@ -168,18 +168,54 @@ describe('DocumentSync', () => {
     t.document.text = 'FIRST\nsecond\n'
     t.document.version++
     t.answer()
-    expect(t.document.text).toBe('FIRST\nsecond\n')
-    t.sync.received(t.document.version, t.document.text)
+    expect(t.page).toBe('FIRST\nsecond!\n')
+    expect(t.document.text).toBe('FIRST\nsecond!\n')
+  })
+
+  test('the same, when the change elsewhere reaches the page before the refusal, as it does in VS Code', () => {
+    const t = setUp('first\nsecond\n')
+    t.type('first\nsecond!\n')
+    t.change('FIRST\nsecond\n')
     expect(t.page).toBe('FIRST\nsecond!\n')
     t.answer()
     expect(t.document.text).toBe('FIRST\nsecond!\n')
+  })
+
+  test("an edit VS Code can't make isn't sent again until the next one, and nothing waits for ever", async () => {
+    const t = setUp('a\n')
+    t.type('ab\n')
+    const settled = t.sync.settled()
+    t.sent.length = 0
+    t.sync.rejected(1, 'a\n')
+    expect(await settled).toBe(false)
+    expect(t.sent).toEqual([])
+    t.type('abc\n')
+    t.answer()
+    expect(t.document.text).toBe('abc\n')
+    expect(await t.sync.settled()).toBe(true)
+  })
+
+  test('sends nothing while a new version is being put in the page, as an open math field can be saved then', () => {
+    let page = 'a\nb\n'
+    const sent: Change[] = []
+    const sync: DocumentSync = new DocumentSync(1, page, {
+      getText: () => page,
+      setText(text) {
+        sync.edited()
+        page = text
+      },
+      send: (edit) => sent.push(edit),
+    })
+    sync.received(2, 'a\nc\n')
+    expect(page).toBe('a\nc\n')
+    expect(sent).toEqual([])
   })
 
   test('a change that already has our edit in it', () => {
     const t = setUp('a\nb\n')
     t.type('ax\nb\n')
     t.sent.length = 0
-    // Our edit, then another one, and the extension tells us about the other one first.
+    // Our edit, then another one, told in the wrong order, which the extension avoids as it can lose later edits.
     t.document.text = 'ax\nb\nc\n'
     t.document.version = 3
     t.sync.received(3, t.document.text)
