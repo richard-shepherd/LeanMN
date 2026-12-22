@@ -38,13 +38,9 @@ interface Case {
 const WRITTEN: Way[] = ['printed', 'typed', 'bare']
 /**
  * Failures that are known, by cause, so that new ones stand out. `f` is the only function in the expressions. When one is
- * fixed, the check says so, and it should come off the list. All but the last three are for step 3 of `review-plan.md`.
+ * fixed, the check says so, and it should come off the list.
  */
 const KNOWN: { cause: string; ways: Way[]; matches: RegExp }[] = [
-  { cause: '`n !` needs brackets before `-`, `!`, `|`, `‖` and `ᶜ`', ways: WRITTEN, matches: /! ?[-!|‖ᶜ]/ },
-  { cause: 'bars directly inside bars need brackets', ways: WRITTEN, matches: /\| ?\|/ },
-  { cause: 'a factorial as an argument, followed by another, becomes a product', ways: ['typed', 'bare'], matches: /f .*! ?\*/ },
-  { cause: "a power of `n!` or `sᶜ` can't be converted", ways: ['typed', 'bare'], matches: /(!|\\complement\})\^/ },
   // Whether to go on drawing these two is the user's to decide (see the notes' open questions).
   { cause: '`√f x` is read as √(f x)', ways: ['read'], matches: /√f / },
   { cause: '`n ! - 1` and `n !ᶜ` are read as if `!` ended there', ways: ['read'], matches: /! ?[-ᶜ]/ },

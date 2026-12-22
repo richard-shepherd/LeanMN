@@ -66,6 +66,14 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `product`), and puts them in then, as in `(s ∩ t) \ u` and `(a / b) ∘ c`.
 - **Brackets hidden in a fraction, exponent or root** are decided by `boxNeedsBrackets` alone, for drawing and typing. If the two
   differed, a pair would be lost, or one more added at each edit. Typing parses what's in the box to ask it.
+- **Brackets needed because of the next token** (`endNeedingBrackets` and `barsNeedBrackets` in `tree.ts`, for printing, drawing and typing; run
+  in Lean): `n !`, with its space, needs them before `-`, `!`, `|`, `‖` and `ᶜ`, as Lean takes the `!` as the start of an argument.
+  `(n + 1)! - 1` doesn't. `|x|` needs them just before `|`, and all of what's in bars does if it starts with `|`: Lean allows no space after an opening `|`.
+  `‖‖x‖‖` is fine. We also add them for `(n !) ^ 2` and `f (n !) x`, which Lean could do without. As with boxes, one pair is
+  hidden and a typed one doubled, but not across a line break, as each line is typed by itself.
+- **The scanner compares with `toLeanAsRead`,** not `toLean`, which would add brackets to `n ! - 1` in a file and so leave it as text.
+- **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
+  opening bar, and `field.value` leaves out everything from an unclosed one.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a

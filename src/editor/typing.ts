@@ -40,6 +40,8 @@ interface Atom {
   parent?: Atom
   parentBranch?: string
   leftSibling?: Atom
+  /** For a pair of brackets, the opening one. */
+  leftDelim?: string
 }
 
 /** What's before the cursor, in the same box or pair of brackets. */
@@ -51,6 +53,7 @@ interface Before {
   /** Which part of something larger the cursor is in, such as `superscript`, or `body` if it isn't. */
   branch: string
   isNested: boolean
+  isInBraces: boolean
 }
 
 interface Model {
@@ -70,7 +73,7 @@ function beforeCursor(field: MathfieldElement): Before | null {
     items.unshift(field.getElementInfo(model.offsetOf(atom))?.latex ?? '')
     starts.unshift(atom.leftSibling ? model.offsetOf(atom.leftSibling) : 0)
   }
-  return { items, starts, branch: cursor.parentBranch ?? 'body', isNested: cursor.parent?.type !== 'root' }
+  return { items, starts, branch: cursor.parentBranch ?? 'body', isNested: cursor.parent?.type !== 'root', isInBraces: /^\\(lbrace|\{)$/.test(cursor.parent?.leftDelim ?? '') }
 }
 
 /** The cursor's horizontal position on the page. */
@@ -182,6 +185,11 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   if (key === '/') selectNumerator(field, before)
   else if (key === '_' && (isEmpty(last) || isOperator(last))) {
     field.insert('\\_')
+    return true
+  } else if (key === '|') {
+    // MathLive would take every `|` as an opening one. `fromLatex` works out which they are, but for the one in `{x | p x}`.
+    const isOfSet = before.isInBraces && !isEmpty(last) && !isOperator(last) && !before.items.some((item) => /^(\||\\mid)$/.test(item.trim()))
+    field.insert(isOfSet ? '\\mid' : '|')
     return true
   } else if (/\d/.test(key) && last && /^\^(\d|\{\d+\})$/.test(last)) {
     // MathLive leaves an exponent after its first digit, which would make x^10 into x¹ · 0.

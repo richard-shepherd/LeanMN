@@ -148,7 +148,7 @@ describe('logic, quantifiers and sets', () => {
     ['\\forall ε>0,\\;\\exists δ>0,\\; δ<ε', '∀ ε > 0, ∃ δ > 0, δ < ε'],
     ['\\exists f : \\forall a,\\; β\\,a,\\; \\forall x,\\; R\\,x\\,\\left(f\\,x\\right)', '∃ f : ∀ a, β a, ∀ x, R x (f x)'],
     ['\\forall\\left(g : \\forall i,\\; α\\,i\\right)\\,\\left(i : ι\\right),\\; p', '∀ (g : ∀ i, α i) (i : ι), p'],
-    ['\\left|x-\\left|y\\right|\\right|\\le\\left\\Vert v\\right\\Vert^2', '|x - |y| | ≤ ‖v‖ ^ 2'],
+    ['\\left|x-\\left|y\\right|\\right|\\le\\left\\Vert v\\right\\Vert^2', '|x - (|y|)| ≤ ‖v‖ ^ 2'],
     ['|x|+|y|', '|x| + |y|'],
     ['2|x|', '2 * |x|'],
     ['\\lvert x\\rvert', '|x|'],

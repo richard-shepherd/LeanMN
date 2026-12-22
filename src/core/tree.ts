@@ -228,6 +228,67 @@ export function boxNeedsBrackets(e: Expr, box: Box): boolean {
   return precOf(e) < min
 }
 
+const withoutParens = (e: Expr): Expr => (e.kind === 'paren' ? withoutParens(e.body) : e)
+
+/** The part that an expression ends with, if it has nothing after it, not even a bracket. */
+function lastPart(e: Expr): Expr | undefined {
+  switch (e.kind) {
+    case 'neg':
+    case 'not':
+    case 'sqrt':
+    case 'card':
+      return e.arg
+    case 'binary':
+    case 'logic':
+      return e.right
+    case 'relation':
+      return e.modulus ? undefined : e.right
+    case 'bigOp':
+    case 'quantifier':
+      return e.body
+    case 'app':
+      return e.args.at(-1)
+    default:
+      return undefined
+  }
+}
+
+/**
+ * Whether a factorial is written with a space, as in `n !`, since `n!` would be a name. Before some tokens, Lean then
+ * takes the `!` as the start of an argument: `n ! - 1` is `n` applied to `!(-1)`. `(n + 1)! - 1` is all right.
+ */
+export function isSpacedFactorial(e: Expr): boolean {
+  if (e.kind !== 'factorial') return false
+  const { arg } = e
+  // `(n !)!`, as the first one has brackets.
+  if (arg.kind === 'factorial') return !isSpacedFactorial(arg)
+  if (arg.kind === 'name') return /[\p{L}\p{N}_'!?]$/u.test(arg.text)
+  return arg.kind === 'num' || arg.kind === 'hole' || arg.kind === 'field' || arg.kind === 'compl'
+}
+
+/**
+ * The end of an expression, if it needs brackets because of the token after it, with any brackets it has. That's `n !` before
+ * `-`, `!`, `|`, `‖`, `ᶜ` and another argument (and `^`, for the reader), and `|x|` before `|`, as `||` is Lean's "or".
+ * As with boxes, drawing hides one pair and typing adds one, so both must use the same rules.
+ */
+export function endNeedingBrackets(e: Expr, next: 'token' | '|'): Expr | undefined {
+  for (let end: Expr | undefined = e; end; end = lastPart(end)) {
+    const inside = withoutParens(end)
+    if (isSpacedFactorial(inside) || (next === '|' && inside.kind === 'abs' && inside.delimiter === '|')) return end
+  }
+  return undefined
+}
+
+/** Whether all of what's between bars needs brackets, as it starts with a bar: `|(|x| - 1)|`. As above, for one pair. */
+export function barsNeedBrackets(body: Expr): boolean {
+  for (let e = withoutParens(body); ; ) {
+    if (e.kind === 'abs') return e.delimiter === '|'
+    if (e.kind === 'binary' || e.kind === 'relation' || e.kind === 'logic') e = e.left
+    else if (e.kind === 'factorial' || e.kind === 'compl') e = e.arg
+    else return false
+  }
+}
+
 /** Whether an expression is a statement, something that can be true or false, rather than a number or a type. */
 export function isStatement(e: Expr): boolean {
   switch (e.kind) {

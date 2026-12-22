@@ -1,6 +1,6 @@
 import { tokenize, type Token } from './lexer.ts'
 import { UnsupportedError, isRelation, parseTokens } from './parser.ts'
-import { toLean } from './toLean.ts'
+import { toLeanAsRead } from './toLean.ts'
 import { isStatement, type Expr } from './tree.ts'
 
 /**
@@ -188,6 +188,6 @@ export function tryParse(tokens: Token[]): Expr | string {
 
 /** Safety check: printing the tree must give back exactly the same tokens. */
 function roundTrips(tokens: Token[], expr: Expr): boolean {
-  const printed = tokenize(toLean(expr))
+  const printed = tokenize(toLeanAsRead(expr))
   return printed.length === tokens.length && printed.every((t, i) => t.text === tokens[i]!.text)
 }

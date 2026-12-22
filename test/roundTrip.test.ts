@@ -6,20 +6,14 @@ import { expect, test } from 'vitest'
 import { fromLatex } from '../src/core/fromLatex.ts'
 import { tokenize } from '../src/core/lexer.ts'
 import { UnsupportedError, parseExpr } from '../src/core/parser.ts'
-import { toLatex } from '../src/core/toLatex.ts'
+import { tryParse } from '../src/core/scanner.ts'
+import { toLatex, toLatexLines } from '../src/core/toLatex.ts'
 import { toLean } from '../src/core/toLean.ts'
 import type { Expr } from '../src/core/tree.ts'
 import { NAMES, inFull, pairs, randomExpr, randomFrom } from './randomMath.ts'
 
 const convert = (latex: string) => fromLatex(latex, undefined, NAMES)
 const count = (text: string, part: string) => text.split(part).length - 1
-
-/** To be fixed in step 3 of `review-plan.md`. There's an example of each at the end. */
-const KNOWN = [
-  /(!|\\complement\})\^/,
-  /f\\,.*!/,
-  /\\left\|(\\frac\{)+\\left\|/,
-]
 
 /** Takes out the brackets, leaving the structure they gave. */
 const withoutParens = (e: Expr): Expr =>
@@ -50,7 +44,6 @@ test('Lean drawn as MN converts back to the same Lean, with every bracket it had
       throw error
     }
     const latex = toLatex(read)
-    if (KNOWN.some((known) => known.test(latex))) continue
     checked++
     const result = convert(latex)
     const isSame = onlyAddsBrackets(result, source) && inFull(parseExpr(result)) === inFull(read)
@@ -67,7 +60,6 @@ test('brackets typed in MN are still drawn once the math is saved', () => {
   let checked = 0
   for (const e of Array.from({ length: 10_000 }, () => randomExpr(random, 3, 0.3))) {
     const latex = toLatex(e)
-    if (KNOWN.some((known) => known.test(latex))) continue
     const lean = convert(latex)
     let drawn
     try {
@@ -107,6 +99,65 @@ function checkTyped(lean: string) {
   expect(inFull(parseExpr(convert(typed)))).toBe(inFull(parseExpr(lean)))
 }
 const TYPED = 'converts back to the same as typed, without the brackets it could do without: %s'
-test.each(['n % (a / b)', 'f (#s)', '(a ∘ f b) ^ 2'])(TYPED, checkTyped)
-// These fail until the rest of step 3's fixes. When one passes, vitest says so: move it to the test above.
-test.fails.each(['(n !) ^ 2', '(sᶜ) ^ 2', 'f (n !) x', '|(|a| / b)|'])(TYPED, checkTyped)
+test.each(['n % (a / b)', 'f (#s)', '(a ∘ f b) ^ 2', '(n !) ^ 2', '(sᶜ) ^ 2', 'f (n !) x', '|(|a| / b)|'])(TYPED, checkTyped)
+
+/** The brackets Lean needs for the token that comes next are added when typed, and not drawn. */
+const NEXT = [
+  ['n!-1', '(n !) - 1'],
+  ['2-n!-1', '2 - (n !) - 1'],
+  ['x^{n!}-1', 'x ^ (n !) - 1'],
+  ['\\frac{a}{n!}-1', 'a / (n !) - 1'],
+  ['n!!', '(n !)!'],
+  ['n!^{\\complement}', '(n !)ᶜ'],
+  ['\\left|n!\\right|', '|(n !)|'],
+  ['\\left\\Vert a+n!\\right\\Vert', '‖a + (n !)‖'],
+  ['n!^2', '(n !) ^ 2'],
+  ['f\\,n!\\,x', 'f (n !) x'],
+  ['\\left|\\left|x\\right|-1\\right|', '|(|x| - 1)|'],
+  ['||x|-1|', '|(|x| - 1)|'],
+  ['\\left|1-\\left|x\\right|\\right|', '|1 - (|x|)|'],
+  ['\\left|\\left|\\left|x\\right|\\right|\\right|', '|(|(|x|)|)|'],
+  ['\\left|\\frac{1}{\\left|x\\right|}\\right|', '|1 / (|x|)|'],
+  // These need none.
+  ['n!+1', 'n ! + 1'],
+  ['\\left(n+1\\right)!-1', '(n + 1)! - 1'],
+  ['f\\,n!', 'f n !'],
+  ['\\emptyset^{\\complement}', '∅ᶜ'],
+  ['\\left\\Vert\\left\\Vert v\\right\\Vert-1\\right\\Vert', '‖‖v‖ - 1‖'],
+] as const
+test.each(NEXT)('%s is saved as %s, and drawn without brackets that were not typed', (latex, lean) => {
+  expect(convert(latex)).toBe(lean)
+  const drawn = toLatex(parseExpr(lean))
+  expect(count(drawn, '\\left(')).toBe(count(latex, '\\left('))
+  expect(convert(drawn)).toBe(lean)
+})
+
+test.each([
+  ['\\left(n!\\right) - 1', '((n !)) - 1'],
+  ['\\left(n!\\right)!', '((n !))!'],
+  ['\\left(n!\\right)^{2}', '((n !)) ^ 2'],
+  ['f\\,\\left(n!\\right)\\,x', 'f ((n !)) x'],
+  ['\\left|\\left(n!\\right)\\right|', '|((n !))|'],
+  ['\\left|\\left(\\left|x\\right| - 1\\right)\\right|', '|((|x| - 1))|'],
+  ['\\left|1 - \\left(\\left|x\\right|\\right)\\right|', '|1 - ((|x|))|'],
+  ['\\left(n!\\right) + 1', '(n !) + 1'],
+  // Not brackets for grouping, so there's nothing to double.
+  ['\\left|\\left(\\left|x\\right|, y\\right)\\right|', '|(|x|, y)|'],
+])('typed brackets are saved as a second pair where one is hidden, and drawn: %s', (latex, lean) => {
+  expect(convert(latex)).toBe(lean)
+  expect(toLatex(parseExpr(lean))).toBe(latex)
+})
+
+test('a power of a complement is always drawn with brackets, as it would have two exponents', () => {
+  expect(convert('s^{\\complement}^{2}')).toBe('(sᶜ) ^ 2')
+  expect(toLatex(parseExpr('sᶜ ^ 2'))).toBe('\\left(s^{\\complement}\\right)^{2}')
+})
+
+test('brackets that depend on another line are drawn, as each line is typed by itself', () => {
+  const source = '(n !)\n  - 1'
+  expect(toLatexLines(parseExpr(source), source)![0]).toBe('\\left(n!\\right)')
+})
+
+test.each(['n ! - 1', 'n ! ^ 2', '|x - |y| |'])('Lean already in a file is still drawn, whatever brackets we would add: %s', (lean) =>
+  expect(tryParse(tokenize(lean))).toBeTypeOf('object'),
+)

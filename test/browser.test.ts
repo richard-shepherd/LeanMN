@@ -111,6 +111,34 @@ test('brackets typed around the parts of fractions and exponents reach the Lean'
   }
 })
 
+test.each([
+  ['factorials', [
+    ['x!-1', '(x !) - 1'],
+    ['(x!)-1', '((x !)) - 1'],
+    ['x!^2', '(x !) ^ 2'],
+  ]],
+  ['bars', [
+    ['1+|x|-2', '1 + |x| - 2'],
+    ['1+||x|-y|', '1 + |(|x| - y)|'],
+    ['1+|y-|x||', '1 + |y - (|x|)|'],
+    ['1+|y-(|x|)|', '1 + |y - ((|x|))|'],
+    // The first bar is the set's.
+    ['x\\in {x|x>1}', 'x ∈ {x | x > 1}'],
+    ['x\\in {x|y<|x|}', 'x ∈ {x | y < |x|}'],
+    ['x\\in {|x|,|y|}', 'x ∈ {|x|, |y|}'],
+  ]],
+] as const)('%s get the brackets Lean needs, and typed ones stay', { timeout: 30_000 }, async (_, cases) => {
+  for (const [typed, lean] of cases) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open(START)
+    await goToEnd()
+    await type(`\nexample {x y : \\R} : ${typed}`)
+    await press('End')
+    await type('=y')
+    await fileIs(`${START}\nexample {x y : ℝ} : ${lean} = y\n`)
+  }
+})
+
 test('math opens in by_cases, rintro, if and definitions, but not where a name could come first', { timeout: 30_000 }, async () => {
   await open(START)
   await goToEnd()

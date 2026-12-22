@@ -1,4 +1,4 @@
-import { BINARY, LOGIC, PREC, bigOpPrec, boxNeedsBrackets, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type RelationOp } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -53,9 +53,12 @@ const countBreaks = (text: string) => text.split('\n').length - 1
 /** Produces LaTeX containing a `\n` wherever the source has a line break that can be kept. */
 class Renderer {
   private readonly source: string
+  /** Brackets that aren't drawn, as Lean needs them only for the token that comes next. */
+  private readonly hidden: Set<Expr>
 
-  constructor(source: string) {
+  constructor(source: string, hidden = new Set<Expr>()) {
     this.source = source
+    this.hidden = hidden
   }
 
   latex(e: Expr): string {
@@ -68,8 +71,10 @@ class Renderer {
         return '\\_'
       case 'gap':
         return ''
-      case 'paren':
-        return brackets(this.breaks(e.start, e.body.start) + this.latex(e.body) + this.breaks(e.body.end, e.end))
+      case 'paren': {
+        const body = this.breaks(e.start, e.body.start) + this.latex(e.body) + this.breaks(e.body.end, e.end)
+        return this.hidden.has(e) ? body : brackets(body)
+      }
       case 'neg':
         return `-${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.neg, 'last')}`
       case 'not':
@@ -78,6 +83,11 @@ class Renderer {
       case 'sqrt':
         return `\\sqrt{${this.unwrapped(e.arg, 'root')}}`
       case 'abs': {
+        // Each line is typed by itself, so brackets that depend on another line are drawn.
+        if (!this.breaks(e.start, e.end)) {
+          if (e.delimiter === '|' && e.body.kind === 'paren' && barsNeedBrackets(e.body)) this.hidden.add(e.body)
+          else this.hideEnd(e.body, e.delimiter === '|' ? '|' : 'token')
+        }
         const [open, close] = e.delimiter === '|' ? ['\\left|', '\\right|'] : ['\\left\\Vert ', '\\right\\Vert']
         return `${open}${this.breaks(e.start, e.body.start)}${this.latex(e.body)}${this.breaks(e.body.end, e.end)}${close}`
       }
@@ -104,6 +114,7 @@ class Renderer {
           (e.modulus ? ` \\pmod{${toLatex(e.modulus.n)}}` : '')
         )
       case 'factorial':
+        this.hideEnd(e.arg)
         return `${this.bracketed(e.arg, PREC.atom)}!`
       case 'card':
         return `\\#${this.bracketed(e.arg, PREC.atom)}`
@@ -114,6 +125,7 @@ class Renderer {
         let arg = e.arg
         let marks = '\\complement'
         for (; arg.kind === 'compl'; arg = arg.arg) marks += '\\complement'
+        this.hideEnd(arg)
         return `${this.bracketed(arg, PREC.atom)}^{${marks}}`
       }
       case 'logic': {
@@ -130,17 +142,20 @@ class Renderer {
         return [e.fn, ...e.args]
           .map((part, i, parts) => {
             const breaks = i > 0 ? this.breaks(parts[i - 1]!.end, part.start) : ''
+            const next = parts[i + 1]
+            if (i > 0 && next && !this.breaks(part.end, next.start)) this.hideEnd(part)
             return breaks + this.bracketed(part, PREC.atom)
           })
           .join('\\,')
       case 'binary': {
         const prec = BINARY[e.op]
+        if ((e.op === '-' || (e.op === '^' && e.left.kind === 'paren')) && !this.breaks(e.left.end, e.right.start)) this.hideEnd(e.left)
         switch (e.op) {
           case '/':
             return `\\frac{${this.unwrapped(e.left, 'top')}}{${this.unwrapped(e.right, 'bottom')}}`
           case '^': {
-            // Without brackets, (f x)² would be drawn like f applied to x², and (f ∘ g)² like f ∘ g².
-            const base = e.left.kind === 'app' || e.left.kind === 'binary' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
+            // Without brackets, (f x)² would be drawn like f applied to x², (f ∘ g)² like f ∘ g², and (sᶜ)² with two exponents.
+            const base = e.left.kind === 'app' || e.left.kind === 'binary' || e.left.kind === 'compl' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
             return `${base}^{${this.unwrapped(e.right, 'exponent')}}`
           }
           case '*':
@@ -181,7 +196,7 @@ class Renderer {
     const right = isNegative ? brackets(this.latex(e.right)) : this.bracketed(e.right, PREC.mul + 1, 'last')
     // Across a line break, factors aren't next to each other, so they need a visible operator.
     const isSplit = this.breaks(e.left.end, e.right.start) !== ''
-    return isNegative || isSplit || needsDot(e.left, e.right)
+    return isNegative || isSplit || needsDot(e.left, this.hidden.has(e.right) && e.right.kind === 'paren' ? e.right.body : e.right)
       ? this.join(e, left, '\\cdot', right)
       : `${left} ${right}`
   }
@@ -194,6 +209,11 @@ class Renderer {
     return needsBrackets(e, minPrec, next) ? brackets(this.latex(e)) : this.latex(e)
   }
 
+  /** Hides one pair of brackets at the end of `e`, if they're there because of what comes next. */
+  private hideEnd(e: Expr, next: 'token' | '|' = 'token') {
+    const end = endNeedingBrackets(e, next)
+    if (end?.kind === 'paren') this.hidden.add(end)
+  }
 
   /**
    * For the parts of a fraction and for exponents, where the 2-D layout does the grouping.
@@ -204,7 +224,7 @@ class Renderer {
    * Line breaks can't be kept here. They're dropped, and toLatexLines notices the shortfall.
    */
   private unwrapped(e: Expr, box: Box): string {
-    return toLatex(e.kind === 'paren' && boxNeedsBrackets(e, box) ? e.body : e)
+    return new Renderer('', this.hidden).latex(e.kind === 'paren' && boxNeedsBrackets(e, box) ? e.body : e).trim()
   }
 }
 
@@ -233,7 +253,7 @@ function needsDot(left: Expr, right: Expr): boolean {
   // What's drawn last. The layout ends a fraction or an exponent.
   while (last.kind === 'neg' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'neg' ? last.arg : last.right
   let first = right
-  while (first.kind === 'binary') first = first.left
+  while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'compl') first = first.kind === 'binary' ? first.left : first.arg
   return (
     first.kind === 'num' || // 4·3, not 43
     last.kind === 'app' || // f x · y, not f x y

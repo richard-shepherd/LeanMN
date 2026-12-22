@@ -1,13 +1,14 @@
 import { UnsupportedError, parseExpr } from './parser.ts'
 import type { Names } from './scope.ts'
-import { BINARY, LOGIC, PREC, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type Levels } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type Levels } from './tree.ts'
 
 /**
  * Converts one line of math, as LaTeX from a MathLive field, to Lean.
  *
  * The line may be only part of an expression, such as `a +` or `(`, so this doesn't build a tree.
  * It works from left to right, adding `*` between neighbours, and brackets where the 2-D layout
- * did the grouping. These have to be the brackets that toLatex leaves out (`boxNeedsBrackets`).
+ * did the grouping, or Lean needs them for the token that comes next, as in `(n !) - 1`. These have to
+ * be the brackets that toLatex leaves out (`boxNeedsBrackets`, `endNeedingBrackets` and `barsNeedBrackets`).
  *
  * `previous` is the Lean token before the line, if the expression started on an earlier one.
  * `names` says which letters are variables, and which names are functions.
@@ -179,6 +180,14 @@ interface Lean {
   text: string
   /** How tightly the text holds together, as in precOf. */
   prec: number
+  /** How the text ends, if that may need brackets. */
+  ending?: Ending
+}
+
+/** The last `length` characters of some Lean: `n !` or `|x|`, with any brackets around it (see `endNeedingBrackets`). */
+interface Ending {
+  length: number
+  kind: 'factorial' | 'bars'
 }
 
 /** Part of the text that may turn out to need brackets, once the operator after it is known. */
@@ -225,8 +234,12 @@ class Line {
   private current: Part & { prec: number } = { start: 0, before: PREC.atom, prec: PREC.atom }
   /** The product so far, as in `s ∩ t`, and whether it has an operator yet. */
   private product: (Part & { isJoined: boolean }) | null = null
-  /** `current` and `product` as they were at each open bracket. */
-  private readonly outside: { current: Line['current']; product: Line['product'] }[] = []
+  /** The last atom, such as the `x` of `f x`, and whether it's a function's argument. */
+  private atom = { start: 0, isArgument: false }
+  /** An ending that may need brackets. It only counts while it ends the text. */
+  private ending: { start: number; end: number; kind: Ending['kind'] } | null = null
+  /** `current` and `product` as they were at each open bracket, and where the bracket is. */
+  private readonly outside: { current: Line['current']; product: Line['product']; start: number }[] = []
   /** The open brackets. For each, whether it holds a function's argument. */
   private readonly open: boolean[] = []
   /** What closes each open bracket: `)`, `}`, `|` or `‖`. */
@@ -256,7 +269,9 @@ class Line {
 
   read(): Lean {
     while (this.pos < this.tokens.length) this.item(this.tokens[this.pos++]!)
-    return { text: this.text.trimEnd(), prec: this.prec }
+    this.text = this.text.trimEnd()
+    const ending = this.currentEnding()
+    return { text: this.text, prec: this.prec, ...(ending && { ending: { length: this.text.length - ending.start, kind: ending.kind } }) }
   }
 
   endsWithFunction(): boolean {
@@ -279,10 +294,18 @@ class Line {
     else if (token === '\\rangle') this.closeBracket('⟩')
     else if (token === '!' && this.last === 'operand') {
       // As drawn, it's of the whole of a fraction or a power. For `f x!`, that isn't clear, so it's left as it is.
-      if (this.current.prec < PREC.app || this.text.startsWith('√', this.current.start)) this.addBrackets(this.current)
+      if (this.current.prec < PREC.app || this.text.startsWith('√', this.current.start)) {
+        this.addBrackets(this.current)
+        this.atom = { start: this.current.start, isArgument: false }
+      }
+      this.bracketEnding()
       // `n!` would be a name.
-      this.text += /[\p{L}\p{N}_'!?]$/u.test(this.text) ? ' !' : '!'
-      this.callable = 'no'
+      const isSpaced = /[\p{L}\p{N}_'!?]$/u.test(this.text)
+      this.text += isSpaced ? ' !' : '!'
+      if (isSpaced) this.endsWith('factorial', this.atom.start)
+      // Another argument can still follow `f n!`.
+      this.callable = this.atom.isArgument ? 'with a space' : 'no'
+      this.powersOfAtom()
     } else if (token === '\\#') {
       if (this.last === 'operand' && this.text) this.operator('*')
       this.startProduct()
@@ -309,14 +332,16 @@ class Line {
     }
     // `(f x).symm`.
     else if (token === '.' && this.last === 'operand' && /[)}|‖]$/.test(this.text) && isNameStart(this.peek())) this.field()
-    else if (token in SYMBOL_NAMES) this.operand({ text: SYMBOL_NAMES[token]!, prec: PREC.atom })
+    else if (token in SYMBOL_NAMES) this.operand(this.withPower({ text: SYMBOL_NAMES[token]!, prec: PREC.atom }))
     else if (token === '\\sqrt') {
       if (this.peek() === '[') throw new UnsupportedError('no Lean version of roots other than √')
-      this.operand(this.withPower({ text: `√${this.group('root')}`, prec: PREC.prefix }))
+      const root = this.group('root')
+      this.operand(this.withPower({ ...root, text: `√${root.text}`, prec: PREC.prefix }))
     }
     else if (token === '\\frac' || token === '\\dfrac' || token === '\\tfrac') {
       const top = this.group('top')
-      const fraction = { text: `${top} / ${this.group('bottom')}`, prec: PREC.mul }
+      const bottom = this.group('bottom')
+      const fraction = { ...bottom, text: `${top.text} / ${bottom.text}`, prec: PREC.mul }
       this.operand(this.withPower(fraction))
     } else if (token in OPERATORS) this.operator(OPERATORS[token]!)
     else if (token in RELATIONS) {
@@ -477,6 +502,21 @@ class Line {
     this.current = { start, before, prec: PREC.atom }
   }
 
+  /** Notes that the text now ends with something that may need brackets, from `start`. */
+  private endsWith(kind: Ending['kind'], start: number) {
+    this.ending = { start, end: this.text.length, kind }
+  }
+
+  private currentEnding = () => (this.ending?.end === this.text.trimEnd().length ? this.ending : null)
+
+  /** Puts brackets around how the text ends, if it needs them before what's about to come. */
+  private bracketEnding(next: 'token' | '|' = 'token') {
+    const ending = this.currentEnding()
+    if (!ending || (ending.kind === 'bars' && next !== '|')) return
+    this.text = `${this.text.slice(0, ending.start)}(${this.text.slice(ending.start).trimEnd()})`
+    this.ending = null
+  }
+
   private startProduct() {
     this.product ??= { start: this.text.length, before: this.prec, isJoined: false }
   }
@@ -490,6 +530,7 @@ class Line {
     if (this.last === 'operand' && this.text) {
       if (this.binders && !this.binders.isBound) this.text += ' '
       else if (isArgument) {
+        if (this.atom.isArgument) this.bracketEnding()
         this.text += ' '
         this.lower(PREC.app)
       } else this.operator('*')
@@ -508,7 +549,9 @@ class Line {
     const prec = value.prec < minPrec ? PREC.atom : value.prec
     this.lower(prec)
     if (!isArgument) this.current.prec = this.last === '#' ? Math.min(prec, PREC.prefix) : prec
+    this.atom = { start: this.text.length, isArgument }
     this.text += bracketed(value, minPrec)
+    if (value.ending && value.prec >= minPrec) this.endsWith(value.ending.kind, this.text.length - value.ending.length)
     this.last = 'operand'
     this.callable = isArgument ? 'yes' : callable
   }
@@ -525,6 +568,7 @@ class Line {
       return
     }
     const levels = LEVELS[symbol]
+    if (symbol === '-') this.bracketEnding()
     if (levels && this.last === 'operand') {
       // `(s ∩ t) \ u`, then `(a / b) ∘ c`, where the layout shows what the fraction holds.
       if (this.product?.isJoined && levels.self === PREC.mul && levels.left > PREC.mul) this.addBrackets(this.product)
@@ -571,8 +615,8 @@ class Line {
     this.text += `.${text}`
     this.callable = 'with a space'
     if (!power) return
-    this.text += this.powerText(power)
-    if (!isComplement(power)) this.raised()
+    if (isComplement(power)) this.complement(power)
+    else this.addPower(power)
     this.callable = 'no'
   }
 
@@ -589,10 +633,11 @@ class Line {
     this.open.push(this.beforeOperand(true))
     this.closers.push(closer)
     this.separated.push(false)
-    this.outside.push({ current: this.current, product: this.product })
-    this.product = null
     // `||` is one token, Lean's "or".
-    this.text += symbol === '|' && this.text.endsWith('|') ? ` ${symbol}` : symbol
+    if (symbol === '|' && this.text.endsWith('|')) this.text += ' '
+    this.outside.push({ current: this.current, product: this.product, start: this.text.length })
+    this.product = null
+    this.text += symbol
     this.last = '('
     this.callable = 'no'
   }
@@ -601,11 +646,23 @@ class Line {
     this.side = undefined
     const isArgument = this.open.pop()
     const outside = this.outside.pop()
-    if (outside) Object.assign(this, outside)
+    if (outside) {
+      this.current = outside.current
+      this.product = outside.product
+    }
     this.separated.pop()
     if (isArgument === undefined || this.closers.pop() !== closer) this.isBalanced = false
-    const before = this.text.trimEnd()
-    this.text = `${before}${closer === '|' && before.endsWith('|') ? ' ' : ''}${closer}`
+    if (closer === '|' && outside && this.barsNeedBrackets(outside.start + 1)) {
+      this.text = `${this.text.slice(0, outside.start)}|(${this.text.slice(outside.start + 1).trim()})`
+    } else if (closer === '|' || closer === '‖') this.bracketEnding(closer === '|' ? '|' : 'token')
+    const inside = this.currentEnding()
+    this.text = `${this.text.trimEnd()}${closer}`
+    if (outside) {
+      this.atom = { start: outside.start, isArgument: isArgument ?? false }
+      if (closer === '|') this.endsWith('bars', outside.start)
+      // Brackets that were typed: `((n !)) - 1` has a pair of its own too.
+      else if (closer === ')' && inside?.start === outside.start + 1) this.endsWith(inside.kind, outside.start)
+    }
     this.last = 'operand'
     this.space = false
     // After `f (x)`, another argument needs a space: `f (x) (y + 1)` with none is a product.
@@ -613,12 +670,57 @@ class Line {
     this.callable = isArgument || closer === ')' ? 'with a space' : 'no'
     const power = this.power()
     if (!power) return
+    if (isComplement(power)) {
+      // `f {x}ᶜ y`: a complement is still an argument.
+      this.complement(power)
+      this.powersOfAtom()
+      return
+    }
     // For a function's argument, this is the power of the whole application, as in Lean.
-    this.text += this.powerText(power)
-    // `f {x}ᶜ y`: a complement is still an argument.
-    if (isComplement(power)) return
+    if (!isArgument) this.bracketEnding()
+    this.addPower(power)
+  }
+
+  private complement(power: string[]) {
+    this.bracketEnding()
+    this.text += complementText(power)
+  }
+
+  private addPower(power: string[]) {
+    const { text, ending } = this.group('exponent', power)
+    this.text += ` ^ ${text}`
+    if (ending) this.endsWith(ending.kind, this.text.length - ending.length)
     this.raised()
     this.callable = 'no'
+  }
+
+  /** The powers of a factorial or a complement, as in `(n !) ^ 2`. For `f n!^2`, they're of the argument, as drawn. */
+  private powersOfAtom() {
+    for (let power = this.power(); power; power = this.power()) {
+      if (isComplement(power)) {
+        this.complement(power)
+        continue
+      }
+      const { start, isArgument } = this.atom
+      if (this.text.endsWith('ᶜ')) this.text = `${this.text.slice(0, start)}(${this.text.slice(start)})`
+      else this.bracketEnding()
+      if (!isArgument) {
+        this.addPower(power)
+        return
+      }
+      this.text = `${this.text.slice(0, start)}(${this.text.slice(start)} ^ ${this.group('exponent', power).text})`
+    }
+  }
+
+  /** Whether all of what's in the bars that started at `start` needs brackets. */
+  private barsNeedBrackets(start: number): boolean {
+    const text = this.text.slice(start).trim()
+    try {
+      return barsNeedBrackets(parseExpr(text))
+    } catch (error) {
+      if (!(error instanceof UnsupportedError)) throw error
+      return text.startsWith('|')
+    }
   }
 
   /** Notes that the last operand now has a power. */
@@ -638,24 +740,28 @@ class Line {
   private convertBox = (tokens: string[]): Lean => new Line([...tokens], this.names).readBox()
 
   /** What's in a box, with the brackets that the layout stands for. Any that were typed stay too. */
-  private group(box: Box, tokens = this.argument()): string {
-    const { text } = this.convertBox(tokens)
+  private group(box: Box, tokens = this.argument()): Lean {
+    const inside = this.convertBox(tokens)
+    const { text } = inside
+    const withBrackets = { text: `(${text})`, prec: PREC.atom }
     let e
     try {
       e = parseExpr(text)
     } catch (error) {
       if (!(error instanceof UnsupportedError)) throw error
       // It can't be drawn, so there's nothing to match.
-      return /^[\p{L}\p{N}_'.]+$/u.test(text) ? text : `(${text})`
+      return /^[\p{L}\p{N}_'.]+$/u.test(text) ? inside : withBrackets
     }
-    return boxNeedsBrackets(e, box) ? `(${text})` : text
+    return boxNeedsBrackets(e, box) ? withBrackets : inside
   }
 
-  /** ` ^ 2`, or `ᶜ` for a complement. */
-  private powerText = (power: string[]) => (isComplement(power) ? complementText(power) : ` ^ ${this.group('exponent', power)}`)
-
-  private raise = (base: Lean, power: string[]): Lean =>
-    isComplement(power)
-      ? { text: `${bracketed(base, PREC.atom)}${complementText(power)}`, prec: PREC.atom }
-      : { text: `${bracketed(base, PREC.pow + 1)} ^ ${this.group('exponent', power)}`, prec: PREC.pow }
+  private raise(base: Lean, power: string[]): Lean {
+    if (!isComplement(power)) {
+      const exponent = this.group('exponent', power)
+      return { ...exponent, text: `${bracketed(base, PREC.pow + 1)} ^ ${exponent.text}`, prec: PREC.pow }
+    }
+    const complement = { text: `${bracketed(base, PREC.atom)}${complementText(power)}`, prec: PREC.atom }
+    const next = this.power()
+    return next ? this.raise({ text: `(${complement.text})`, prec: PREC.atom }, next) : complement
+  }
 }
