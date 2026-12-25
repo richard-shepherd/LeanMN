@@ -8,10 +8,13 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 53 (2026-12-22).** An experiment: variables in the text around the math, and numbers given as arguments, are shown in
+- **Last session: 54 (2026-12-25).** From his feedback: `rw [show a = b by ring]` couldn't be typed, as `by` was taken as more of the math, and `]`
+  didn't end it. Fixed, with `from`, `at`, `then` and so on too. (His earlier lines like it were probably pasted.)
+- **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Any problems with that look: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
+  - Whether typing `by`, `from` and so on after math now feels right.
+  - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
   - Any `[apply]` in the hover that says it couldn't tell which edit it is (tactics with their own titles for fixes aren't matched).
@@ -45,7 +48,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   quick fixes (and `[apply]` in the hover), a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,096 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,110 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -110,6 +113,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   case of an `induction` (Claude's choice; he was told).
 - **Ctrl+M** opens MN anywhere, or turns the selection into math. **Ctrl+L** switches to plain Lean until the cursor
   leaves the expression.
+- **Lean's words end the math** where one can follow it (`ENDING_WORDS` in `slot.ts`): `by`, `from`, `at` and so on, at the space after them.
+  If all the letters are variables (`at` in `1/2 at^2`), only once something other than an operator follows. `]` ends it too.
 - Enter, clicking away or arrowing out keeps the change; **Esc cancels**. Backspace in an empty field deletes it.
 - **Letters:** next to each other, multiplied only if all are declared variables; otherwise one name, as in Lean (`xy`).
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`

@@ -28,6 +28,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
+- `:`, a closing bracket, or a word such as `by` or `from` where Lean has one after the math, also finishes it: `rw [show a = b by ring]` can
+  be typed straight through.
 - A dotted red underline marks math that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
   see why. Other mistakes are left for Lean to report.
 - Rest the mouse on any math to see its Lean source.

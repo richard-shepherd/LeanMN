@@ -62,8 +62,8 @@ import { convertEdit, namesForPiece } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
-import { canContinue, findSlot } from './slot.ts'
-import { caretX, endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
+import { canContinue, endsWithWord, findSlot } from './slot.ts'
+import { caretX, endingWord, endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
 import { lineCommandOf, runLineCommand } from './lineCommands.ts'
@@ -762,6 +762,17 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     typeText(view, '--')
     return true
   }
+  const ending = piece.place ? null : endingWord(field, key, () => namesInField(view))
+  if (ending) {
+    const { lean, text } = convertEdit(view.state.doc.toString(), piece, endOfExpression(pieces, piece), ending.latex)
+    if (lean && endsWithWord(text, piece.from + lean.length, ending.word)) {
+      field.setValue(ending.latex, { silenceNotifications: true })
+      stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
+      // Enter only finishes the math, as it does without the word.
+      typeText(view, ` ${ending.word}${key === 'Enter' ? '' : key === ' ' ? ' ' : ` ${key}`}`)
+      return true
+    }
+  }
   if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place)) return false
   stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
   if (key === ':' && !piece.place) typeAssign(view)
@@ -883,6 +894,9 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
       left = view.state.field(mathState).pieces.findLast((p) => p.to === nearest.to)
     }
   }
+  // After math and a space, `b` may be drawn as more of it, but the `y` of `by` still belongs to the text.
+  const word = /\s(\p{L}+)$/u.exec(view.state.sliceDoc(0, head))?.[1]
+  if (left && word && endsWithWord(view.state.sliceDoc(0, head - word.length) + view.state.sliceDoc(head), head - word.length, word + key)) return false
   if (canBeMath && (left || right)) startEditing(view, (left ?? right)!, left ? 'end' : 'start')
   else {
     const text = view.state.doc.toString()

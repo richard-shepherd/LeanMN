@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { findSlot } from '../src/editor/slot.ts'
+import { endsWithWord, findSlot } from '../src/editor/slot.ts'
 
 /** What typing a key at the `|` does: opens new math, continues an expression, or is just text. */
 function typing(key: string, marked: string): 'new' | 'continue' | 'text' {
@@ -27,6 +27,7 @@ describe('where math opens', () => {
     ['x', 'def P (x : ℝ) : Prop := |', 'new'],
     ['x', 'example : a = b := by\n  change |\n  simp', 'new'],
     ['x', 'example : a = b := by\n  · show |', 'new'],
+    ['x', 'example : a = b := by\n  rw [show |]', 'new'],
     ['a', 'example : a = b := by\n  calc |', 'new'],
     ['a', 'example : a = b := by\n  calc\n    |\n\nexample : c = d := foo', 'new'],
     ['_', `${step}|`, 'new'],
@@ -77,4 +78,25 @@ describe('where typing stays as text', () => {
     ['|', 'example {x : |'],
     ['|', 'def f : ℕ → ℕ\n  |'],
   ])('%s in %j', (key, text) => expect(typing(key, text)).toBe('text'))
+})
+
+describe('words that end the math', () => {
+  const ends = (marked: string, typed: string) => endsWithWord(marked.replace('|', ''), marked.indexOf('|'), typed)
+  test.each([
+    ['rw [show a = b|]', 'by'],
+    ['rw [show a = b |', 'b'], // the start of `by`
+    ['exact show a = b\n    |', 'by'],
+    ['exact show a = b|', 'from'],
+    ['change a = b|', 'at'],
+    ['suffices h : a = b|', 'by'],
+    ['exact if a = b|', 'then'],
+  ])('%j, %s', (text, typed) => expect(ends(`example : a = b := by\n  ${text}`, typed)).toBe(true))
+
+  test.each([
+    ['rw [show a = |', 'by'], // unfinished
+    ['rw [show a = b|', 'then'],
+    ['rw [show a = b|', 'x'],
+    ['have h : a = b|', 'by'], // needs `:=`
+    ['exact if a = b|', 'at'],
+  ])('not %j, %s', (text, typed) => expect(ends(`example : a = b := by\n  ${text}`, typed)).toBe(false))
 })

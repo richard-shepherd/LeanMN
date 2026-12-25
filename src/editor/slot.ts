@@ -10,6 +10,8 @@ import { namesFor } from '../core/scope.ts'
 /** Statements whose `:` is followed by a type rather than by math. */
 const DEFINITIONS = new Set(['def', 'abbrev', 'instance'])
 const STATEMENT = /^(example|theorem|lemma|def|abbrev|instance)$/
+/** Lean's words that can follow a statement with no `:=` between them, as in `show a = b by simp`. None can be a name. */
+export const ENDING_WORDS = ['by', 'from', 'at', 'with', 'then', 'generalizing']
 const OPERATOR = /^[-+*/^=≠<>≤≥∧∨]$/
 
 /**
@@ -22,7 +24,7 @@ const OPERATOR = /^[-+*/^=≠<>≤≥∧∨]$/
 export function findSlot(text: string, pos: number, key: string): number | null {
   const lineEnd = text.indexOf('\n', pos)
   const after = text.slice(pos, lineEnd < 0 ? text.length : lineEnd)
-  if (!/^\s*($|[)}]|:=|--)/.test(after)) return null
+  if (!/^\s*($|[)}\]]|:=|--)/.test(after)) return null
 
   const at = pos + 1
   const probed = `${text.slice(0, pos)} ${key === '_' ? '_ = x' : 'x'} ${text.slice(pos)}`
@@ -56,6 +58,19 @@ export function findSlot(text: string, pos: number, key: string): number | null 
 export function canContinue(last: string, key: string): boolean {
   const isUnfinished = OPERATOR.test(last) || last === '('
   return (isUnfinished ? /[\p{L}\p{N}(|\\-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)
+}
+
+/**
+ * Whether one of Lean's words ends the math before `pos`, if it's typed there after a space, as `by` does in `show a = b by simp`.
+ * `typed` is the word, or how it starts. The scanner decides, so it's only where the finished math would end there.
+ */
+export function endsWithWord(text: string, pos: number, typed: string): boolean {
+  const before = text.slice(0, pos).trimEnd()
+  return ENDING_WORDS.some((word) => {
+    if (!word.startsWith(typed)) return false
+    const probed = `${before} ${word} ${text.slice(pos)}`
+    return findMathRanges(probed, 'all').some((r) => r.expr !== null && r.end === before.length)
+  })
 }
 
 function innermostBracket(tokens: string[]): string | undefined {

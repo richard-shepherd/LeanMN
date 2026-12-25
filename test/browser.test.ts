@@ -178,6 +178,31 @@ example {x : ℝ} : x = 1 := by
   expect(await page.locator('.math').count()).toBe(10)
 })
 
+test('words such as `by`, and `]`, end the math', { timeout: 60_000 }, async () => {
+  const proof = 'example {a b s t y : ℝ} (h : a = b) : a = b := by\n  '
+  for (const [typed, lean] of [
+    ['rw [show a^2 -3ab+2b^2 =(a-b)(a-2b) by ring] at h', 'rw [show a ^ 2 - 3 * a * b + 2 * b ^ 2 = (a - b) * (a - 2 * b) by ring] at h'],
+    // The field is left first, by the first Enter. By itself, the `b` would be more of the math.
+    ['rw [show a=(a-b)(a-2b)\n by ring] at h', 'rw [show a = (a - b) * (a - 2 * b) by ring] at h'],
+    ['exact show a=b/2 from h', 'exact show a = b / 2 from h'],
+    ['suffices g : a=b^2 by simp', 'suffices g : a = b ^ 2 by simp'],
+    ['exact if h : a=b then h else h', 'exact if h : a = b then h else h'],
+    ['rw [show a=b by\n\n  ring]', 'rw [show a = b by\n    ring]'],
+    ['rw [show a=b] at h', 'rw [show a = b] at h'],
+    // `at` could be a product here, as `a` and `t` are variables.
+    ['change s=1/2 at^2 at h', 'change s = 1 / 2 * a * t ^ 2 at h'],
+    ['change s=1/2 at + 1 at h', 'change s = 1 / 2 * a * t + 1 at h'],
+  ] as const) {
+    await open(proof)
+    await goToEnd()
+    await type(typed)
+    await fileIs(`${proof}${lean}\n`)
+    expect(await page.locator('math-field').count()).toBe(0)
+    await page.context().close()
+  }
+  await open(proof)
+})
+
 test('a block comment is closed as it is typed', { timeout: 30_000 }, async () => {
   await open(START)
   await goToEnd()

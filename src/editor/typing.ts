@@ -7,6 +7,7 @@ import { endsWithFunction } from '../core/fromLatex.ts'
 import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
 import type { Piece } from './pieces.ts'
+import { ENDING_WORDS } from './slot.ts'
 
 /**
  * What typing these characters gives. This replaces MathLive's own long list, in which `dx` and
@@ -28,8 +29,10 @@ export function setUpTyping(field: MathfieldElement) {
 }
 
 /** The field's contents, with abbreviations replaced by ordinary LaTeX. */
-export const readLatex = (field: MathfieldElement): string =>
-  field.value.replace(ABBREVIATION, (_, name: string) => ABBREVIATIONS[name]!)
+export const readLatex = (field: MathfieldElement): string => expandAbbreviations(field.value)
+
+const expandAbbreviations = (latex: string): string =>
+  latex.replace(ABBREVIATION, (_, name: string) => ABBREVIATIONS[name]!)
 
 /** The parts of MathLive's internal tree that are used here. Its public API doesn't have these. */
 interface Atom {
@@ -237,19 +240,49 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
 }
 
 /**
- * Whether a key ends the math: `:`, or a closing bracket that has no partner. `earlier` is the
+ * Whether a key ends the math: `:`, or a closing bracket that has no partner, as `]` in `rw [show a = b]`. `earlier` is the
  * part of the expression on the lines before. Outside the usual places for math, other
  * punctuation ends it too.
  */
 export function endsMath(field: MathfieldElement, key: string, earlier: string, place: Piece['place']): boolean {
   if (field.mode !== 'math') return false
   if (key === ':' || (place && /[,;\]`]/.test(key))) return true
-  if (key !== ')' && key !== '}') return false
+  if (key !== ')' && key !== '}' && key !== ']') return false
   const model = modelOf(field)
   for (let atom = model?.at(field.position); atom; atom = atom.parent) if (atom.type === 'leftright') return false
   // MathLive pairs up brackets itself, so only those that are split over several lines are left.
   const text = earlier + readLatex(field).replace(/\\left\(|\\right\)/g, '')
-  return text.split('(').length <= text.split(')').length
+  const [open, close] = key === ']' ? ['[', ']'] : ['(', ')']
+  return text.split(open).length <= text.split(close).length
+}
+
+/**
+ * The word that a key finishes at the end of a field, if it's one that can end the math, such as the `by` of `show a = b by simp`,
+ * and the math before it. Whether it does end it depends on where the math is (`endsWithWord`).
+ *
+ * If its letters are all variables, `by` could be a product too, as `at` is in `1/2 at^2`. So a space isn't enough then:
+ * it's only the word if something other than an operator comes next.
+ */
+export function endingWord(field: MathfieldElement, key: string, names: () => Names): { word: string; latex: string } | null {
+  const isEnter = key === 'Enter'
+  if (!isEnter && !/^[ \p{L}\p{N}(\[⟨]$/u.test(key)) return null
+  if (field.mode !== 'math' || !field.selectionIsCollapsed || field.position !== field.lastOffset) return null
+  const before = beforeCursor(field)
+  if (!before || before.isNested) return null
+  const items = before.items.map((item) => item.trim())
+  const isSpaced = items.at(-1) === SPACE
+  if (isSpaced) items.pop()
+  else if (key !== ' ' && !isEnter) return null
+  let start = items.length
+  while (start > 0 && /^\p{L}$/u.test(items[start - 1]!)) start--
+  const word = items.slice(start).join('')
+  const previous = items[start - 1]
+  if (!ENDING_WORDS.includes(word) || isEmpty(previous) || isOperator(previous)) return null
+  const known = names()
+  const isProduct = [...word].every((letter) => (known.get(letter) ?? 'proof') !== 'proof')
+  if (isProduct && (/^\d$/.test(previous!) || (key === ' ' && !isSpaced))) return null
+  const latex = expandAbbreviations(field.getValue(0, before.starts[start]!, 'latex'))
+  return { word, latex: latex.replace(/(\\,|\s)+$/, '') }
 }
 
 /** Types a key into a field, as if it had been pressed there. */
