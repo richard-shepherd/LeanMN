@@ -30,6 +30,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor.
+- **Proposed, awaiting his OK:** a typing survey, to find typing bugs before he does. A trial found several (`extension-plan.md`).
 - **Next: his notes from the book** (*The Mechanics of Proof*), so start by asking for them. Nothing else is planned. Only if he misses them: Find
   All References, Peek Definition and multiple cursors (`extension-plan.md`).
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.

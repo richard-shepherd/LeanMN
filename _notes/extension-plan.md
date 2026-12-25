@@ -62,3 +62,15 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
 - **The Lean extension's internals** may change in an update (last checked against v0.0.247), and so may its infoview's
   files. We check for what we use at start (`leanCheck.ts`). Run `npm run test:lean` after it updates.
 - **VS Code's internal `reopenActiveEditorWith`**: `npm run test:vscode` covers it.
+
+## Proposed: a typing survey (session 54, awaiting his OK)
+A script that types real Lean lines into the page, one key at a time, and compares what's saved with the original. The other surveys start from
+finished Lean, so none of them presses a key. A throwaway trial typed 400 lines (200 from Mathlib's `Archive/Imo`, 200 from the fixtures; ASCII and
+`≤ ≥ ≠` only) in about a minute: 356 were the same, 19 differed only in brackets, 25 differed in more. Repeated at 80 ms a key:
+- `2 ^ (3 * (n / 3) + t)` saves `2 ^ ((3 * (n / 3))) + t)`, with a bracket too many.
+- `N'aux a n < i + 1` loses the `+ 1`.
+- `(x + y).card` saves `(x + y).c * ard` when `c` is a variable, and `(f x).foo` saves `(f x).f * oo`.
+- `h.1` saves `h * 1` (`p.1` is in `parked.md` as notation, but this changes the meaning).
+- `f x ^ 2` saves `f (x ^ 2)`: the known oddity.
+
+Not repeated slowly, so perhaps only from typing too fast: `≤` at the start or end of a line, typed `<=`, saved as `< =`.
