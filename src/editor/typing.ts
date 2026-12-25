@@ -3,7 +3,7 @@
  * both WA-style math and plain Lean, such as `a * b ^ 2 / 3 + 1`, can be typed and come out right.
  */
 import type { MathfieldElement } from 'mathlive'
-import { endsWithFunction } from '../core/fromLatex.ts'
+import { OPERATOR_LATEX, endsWithFunction } from '../core/fromLatex.ts'
 import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
 import type { Piece } from './pieces.ts'
@@ -13,7 +13,7 @@ import { ENDING_WORDS } from './slot.ts'
  * What typing these characters gives. This replaces MathLive's own long list, in which `dx` and
  * `in`, for example, turn into symbols.
  */
-const SHORTCUTS = { '<=': '\\le', '>=': '\\ge', '!=': '\\ne', '*': '\\cdot' }
+const SHORTCUTS: Record<string, string> = { '<=': '\\le', '>=': '\\ge', '!=': '\\ne', '*': '\\cdot', '->': '\\implies', '<->': '\\iff' }
 
 /** Lean's abbreviations that MathLive doesn't have, or uses for something else. */
 export const ABBREVIATIONS: Record<string, string> = {
@@ -29,7 +29,31 @@ export function setUpTyping(field: MathfieldElement) {
 }
 
 /** The field's contents, with abbreviations replaced by ordinary LaTeX. */
-export const readLatex = (field: MathfieldElement): string => expandAbbreviations(field.value)
+export const readLatex = (field: MathfieldElement): string => expandAbbreviations(withoutClosing(field))
+
+/**
+ * What's in the field, without the closing brackets that MathLive adds to those still open at the end, if the math clearly
+ * goes on: `(a +` stays as it is, with its `)` on a later line. Otherwise, a missing `)` is kept, as it shows faintly.
+ */
+function withoutClosing(field: MathfieldElement): string {
+  const latex = field.value
+  let open = 0
+  for (let atom = modelOf(field)?.at(field.lastOffset); atom?.type === 'leftright' && atom.rightDelim === '?'; atom = atom.lastChild) open++
+  const closing = /(\\right\)\s*)+$/.exec(latex)
+  if (open === 0 || !closing) return latex
+  const inside = latex.slice(0, closing.index).trimEnd()
+  const goesOn = /(\\left\(|,)$/.test(inside) || isOperator(/(\\[a-zA-Z]+|[^\\])$/.exec(inside)?.[1])
+  if (!goesOn) return latex
+  // Pairs that are closed, but in one that isn't, keep their brackets.
+  let result = inside + '\\right)'.repeat(closing[0].split('\\right)').length - 1 - open)
+  let depth = 0
+  for (const { index, 1: side } of [...inside.matchAll(/\\(left|right)(?![a-zA-Z])/g)].reverse()) {
+    if (side === 'right') depth++
+    else if (depth > 0) depth--
+    else result = result.slice(0, index) + result.slice(index + '\\left'.length)
+  }
+  return result
+}
 
 const expandAbbreviations = (latex: string): string =>
   latex.replace(ABBREVIATION, (_, name: string) => ABBREVIATIONS[name]!)
@@ -43,8 +67,10 @@ interface Atom {
   parent?: Atom
   parentBranch?: string
   leftSibling?: Atom
-  /** For a pair of brackets, the opening one. */
+  lastChild?: Atom
+  /** For a pair of brackets, the opening and closing ones. The closing one is `?` until it's typed. */
   leftDelim?: string
+  rightDelim?: string
 }
 
 /** What's before the cursor, in the same box or pair of brackets. */
@@ -57,6 +83,7 @@ interface Before {
   branch: string
   isNested: boolean
   isInBraces: boolean
+  isInRoot: boolean
 }
 
 interface Model {
@@ -76,7 +103,7 @@ function beforeCursor(field: MathfieldElement): Before | null {
     items.unshift(field.getElementInfo(model.offsetOf(atom))?.latex ?? '')
     starts.unshift(atom.leftSibling ? model.offsetOf(atom.leftSibling) : 0)
   }
-  return { items, starts, branch: cursor.parentBranch ?? 'body', isNested: cursor.parent?.type !== 'root', isInBraces: /^\\(lbrace|\{)$/.test(cursor.parent?.leftDelim ?? '') }
+  return { items, starts, branch: cursor.parentBranch ?? 'body', isNested: cursor.parent?.type !== 'root', isInBraces: /^\\(lbrace|\{)$/.test(cursor.parent?.leftDelim ?? ''), isInRoot: cursor.parent?.type === 'surd' }
 }
 
 /** The cursor's horizontal position on the page. */
@@ -135,7 +162,7 @@ export function letterAtCursor(field: MathfieldElement): FieldLetter | undefined
 const SPACE = '\\,'
 const isOperator = (item: string | undefined) =>
   item !== undefined &&
-  /^([-+*=<>/≤≥≠∧∨·−(]|\\(cdot|times|le|leq|ge|geq|ne|neq|lt|gt|land|wedge|lor|vee|and|or|lparen))$/.test(item.trim())
+  (OPERATOR_LATEX.has(item.trim()) || /^([·(,]|\{,\}|\\(and|or|lparen))$/.test(item.trim()))
 const isEmpty = (item: string | undefined) => item === undefined || item.includes('\\placeholder')
 
 /**
@@ -158,6 +185,8 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     return true
   }
   if (key.length !== 1) return false
+  // MathLive selects a new root, not the empty box in it, so typing would replace it.
+  if (!field.selectionIsCollapsed && /^\\sqrt\{\s*\}$/.test(field.getValue(field.selection, 'latex'))) field.position = Math.min(...field.selection.ranges[0]!)
   // MathLive selects the empty box after `/`, and by default a space would leave it.
   if (!field.selectionIsCollapsed) return key === ' '
   let before = beforeCursor(field)
@@ -167,8 +196,23 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     space(field, before, names)
     return true
   }
+  // MathLive makes `<=` one symbol, but not if the `<` was the key that opened the field.
+  const relation = openedWith.get(field) === field.position && key === '=' ? SHORTCUTS[`${before.items.at(-1)?.trim()}=`] : undefined
+  if (relation) {
+    field.executeCommand('deleteBackward')
+    field.insert(relation)
+    return true
+  }
+  // A closing bracket in an exponent or denominator is for the bracket around it. MathLive would close the one outside that too.
+  if (/[)}\]]/.test(key)) {
+    while (isInBox(before) && isInBrackets(field)) {
+      field.executeCommand('moveAfterParent')
+      before = beforeCursor(field)!
+    }
+    return false
+  }
   // A space is only for separating names, as in `f x`. Before anything else it isn't wanted.
-  if (before.items.at(-1) === SPACE && /[^\p{L}\p{N}(\\]/u.test(key)) {
+  if (before.items.at(-1) === SPACE && /[^\p{L}\p{N}({\\_']/u.test(key)) {
     field.executeCommand('deleteBackward')
     // In Lean, the `+` in `x / f y + 1` isn't part of what x is divided by.
     if (isInBox(before) && isOperator(key)) field.executeCommand('moveAfterParent')
@@ -176,6 +220,13 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   } else if (key === '^' && leftBySpace.get(field) === field.position) {
     // In `x / y ^ 2` and `x ^ y ^ 2`, the power belongs to y.
     field.executeCommand('moveToPreviousChar')
+    before = beforeCursor(field)!
+  }
+  // The same for `x ^ 2 ^ 3`, as a digit leaves its exponent by itself. MathLive would replace the 2.
+  const isPower = (item?: string) => item?.startsWith('^') && !PRIMES.test(item) && !item.includes('\\complement')
+  while (key === '^' && isPower(before.items.at(-1))) {
+    field.position--
+    before = beforeCursor(field)!
   }
   // A relation can't be in a fraction or exponent, so `x^2/3 = 1` needs nothing special to leave it.
   if (/[=<>≤≥≠!∧∨]/.test(key) && !isEmpty(before.items.at(-1))) {
@@ -185,8 +236,19 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     }
   }
   const last = before.items.at(-1)
+  // MathLive makes the prime of `x'` an exponent, which the next one would replace.
+  const isAfterPrime = isAfterPrimes(before)
+  if (key === '^' && (isAfterPrime || (last && PRIMES.test(last)))) {
+    if (!isAfterPrime) field.position--
+    return true
+  }
+  if (/\d/.test(key) && isAfterPrime) {
+    field.insert(key)
+    field.executeCommand('moveAfterParent')
+    return true
+  }
   if (key === '/') selectNumerator(field, before)
-  else if (key === '_' && (isEmpty(last) || isOperator(last))) {
+  else if (key === '_' && (isEmpty(last) || isOperator(last) || last === SPACE)) {
     field.insert('\\_')
     return true
   } else if (key === '|') {
@@ -194,7 +256,7 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     const isOfSet = before.isInBraces && !isEmpty(last) && !isOperator(last) && !before.items.some((item) => /^(\||\\mid)$/.test(item.trim()))
     field.insert(isOfSet ? '\\mid' : '|')
     return true
-  } else if (/\d/.test(key) && last && /^\^(\d|\{\d+\})$/.test(last)) {
+  } else if (/\d/.test(key) && last && /^\^(\d|\{(\\(double)?prime\s*)*\d+\})$/.test(last)) {
     // MathLive leaves an exponent after its first digit, which would make x^10 into x¹ · 0.
     field.executeCommand('moveToPreviousChar')
     field.insert(key)
@@ -204,23 +266,47 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   return false
 }
 
-const isInBox = ({ branch, isNested }: Before) =>
-  isNested && ['superscript', 'subscript', 'below'].includes(branch)
+const isInBox = ({ branch, isNested, isInRoot }: Before) =>
+  isNested && (isInRoot || ['superscript', 'subscript', 'below'].includes(branch))
+
+/** The primes of a name, as MathLive writes them. */
+const PRIMES = /^\^\{?\s*(\\(double)?prime\s*)+\}?$/
+
+/** Whether the cursor is after a name's primes, where they're written as an exponent. It only gets there with `^`. */
+const isAfterPrimes = ({ branch, items }: Before) =>
+  branch === 'superscript' && items.length > 0 && items.every((item) => /^\\(double)?prime$/.test(item.trim()))
+
+/** Whether the cursor is somewhere inside a pair of brackets. */
+function isInBrackets(field: MathfieldElement): boolean {
+  // Not the atom before the cursor, which may be a pair that has just been closed.
+  for (let atom = modelOf(field)?.at(field.position)?.parent; atom; atom = atom.parent) if (atom.type === 'leftright') return true
+  return false
+}
+
+/** Where the cursor was after the key that opened a field. */
+const openedWith = new WeakMap<MathfieldElement, number>()
 
 /** Where a space last left a box. */
 const leftBySpace = new WeakMap<MathfieldElement, number>()
 
 /**
- * Leaves an exponent, subscript or denominator, as it would end there in Lean. Elsewhere, puts in
+ * Leaves an exponent, subscript, denominator or root, as it would end there in Lean. Elsewhere, puts in
  * a space, in case this is a function and its argument.
  */
 function space(field: MathfieldElement, before: Before, names: () => Names) {
   const { items } = before
   const last = items.at(-1)
-  if (isEmpty(last) || isOperator(last) || last === SPACE) return
-  if (isInBox(before) && !endsWithFunction(items.join(' '), names())) {
+  if (isEmpty(last) || isOperator(last) || last === SPACE || isAfterPrimes(before)) return
+  if (isInBox(before) && (before.branch === 'subscript' || !endsWithFunction(items.join(' '), names()))) {
     field.executeCommand('moveAfterParent')
-    if (before.branch !== 'subscript') leftBySpace.set(field, field.position)
+    if (before.branch === 'subscript') {
+      // `h_of_pos` has a subscript in its subscript.
+      while (beforeCursor(field)?.branch === 'subscript') field.executeCommand('moveAfterParent')
+      // Without this, the `x` of `f_1 x` would be more of the name.
+      field.insert(SPACE)
+    }
+    // A power after a root is of the root.
+    else if (!before.isInRoot) leftBySpace.set(field, field.position)
   } else field.insert(SPACE)
 }
 
@@ -241,19 +327,33 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
 
 /**
  * Whether a key ends the math: `:`, or a closing bracket that has no partner, as `]` in `rw [show a = b]`. `earlier` is the
- * part of the expression on the lines before. Outside the usual places for math, other
+ * part of the expression on the lines before. In brackets, or after `∃ x`, a `:` is for a type. Outside the usual places for math, other
  * punctuation ends it too.
  */
 export function endsMath(field: MathfieldElement, key: string, earlier: string, place: Piece['place']): boolean {
   if (field.mode !== 'math') return false
-  if (key === ':' || (place && /[,;\]`]/.test(key))) return true
+  if (key === ':') return !isInBrackets(field) && !isInBinders(field)
+  if (place && /[,;\]`]/.test(key)) return true
   if (key !== ')' && key !== '}' && key !== ']') return false
-  const model = modelOf(field)
-  for (let atom = model?.at(field.position); atom; atom = atom.parent) if (atom.type === 'leftright') return false
+  if (isInBrackets(field)) return false
   // MathLive pairs up brackets itself, so only those that are split over several lines are left.
-  const text = earlier + readLatex(field).replace(/\\left\(|\\right\)/g, '')
+  const text = earlier + readLatex(field).replace(/\\left\(|\\right\)/g, '').replaceAll('\\lbrack', '[').replaceAll('\\rbrack', ']')
   const [open, close] = key === ']' ? ['[', ']'] : ['(', ')']
   return text.split(open).length <= text.split(close).length
+}
+
+/** Finishes a `\command` that's being typed when what comes next can't be part of it, as in `(n : \R)`. MathLive would add the `)` as a mere symbol. */
+export function finishCommand(field: MathfieldElement, key: string) {
+  if (/^[)}\]:,]$/.test(key) && commandBeforeCursor(field)) field.executeCommand(['complete', 'accept-all'])
+}
+
+/** Whether the cursor is just after a `:`, so that a `=` makes it Lean's `:=`, even in a bracket that was never closed. */
+export const isAfterColon = (field: MathfieldElement): boolean => beforeCursor(field)?.items.at(-1)?.trim() === ':'
+
+/** Whether the cursor is after the names of a `∀`, `∃` or `fun`, whose type can come next. */
+function isInBinders(field: MathfieldElement): boolean {
+  const text = beforeCursor(field)?.items.map((item) => (item.trim() === SPACE ? ' ' : item.trim())).join('') ?? ''
+  return /(\\forall|\\exists|[∀∃]|(?<!\p{L})fun )(?!.*(,|=>))/u.test(text)
 }
 
 /**
@@ -290,6 +390,7 @@ export function typeInto(field: MathfieldElement, key: string, names: () => Name
   if (handleTyping(field, new KeyboardEvent('keydown', { key }), names)) return
   if (key === '\\') field.executeCommand(['switchMode', 'latex', '', '\\'])
   else field.executeCommand(['typedText', key, { focus: true, feedback: false, simulateKeystroke: true }])
+  openedWith.set(field, field.position)
 }
 
 /** Tab leaves a box, unless there's still an empty one to go to. It never leaves the field. */

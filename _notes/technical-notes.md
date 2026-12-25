@@ -434,3 +434,13 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   two. `line-height: 0` stops the larger font making lines taller. `Scope` gives `h : Even n` as `unknown` and `h : P → Q` as a function, so
   for those it goes by the name.
 - **Math in comments, when not drawn,** can still be opened with Ctrl+M: `editAsMath` looks for it in the text.
+
+## Typing survey (session 54)
+- `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
+  notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
+  depended on speed.
+- It types a space after each `\command`, so it can't find what goes wrong with other keys there, as `(n : \R)` did (`finishCommand`).
+- **MathLive, found by it:** a new `\sqrt` is selected whole, unlike a fraction's first box. `x'` has its prime as an exponent, which the next `^` replaces, and so does
+  `^` after any exponent that a digit has left. `)` typed in a box closes two pairs. A pair not closed yet has `rightDelim` `?`, but `field.value` closes it.
+  The key that opens a field isn't in the buffer for shortcuts of two keys, such as `<=`.
+- The atom before the cursor may be a pair that was just closed. To know whether the cursor is in brackets, start from its parent.

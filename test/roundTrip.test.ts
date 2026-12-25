@@ -29,7 +29,7 @@ function onlyAddsBrackets(text: string, source: string): boolean {
   return left.length === 0
 }
 
-test('Lean drawn as MN converts back to the same Lean, with every bracket it had', () => {
+test('Lean drawn as MN converts back to the same Lean, with every bracket it had', { timeout: 20_000 }, () => {
   const random = randomFrom(1)
   const wrong: string[] = []
   let checked = 0

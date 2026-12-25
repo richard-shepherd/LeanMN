@@ -63,7 +63,7 @@ import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, endsWithWord, findSlot } from './slot.ts'
-import { caretX, endingWord, endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
+import { caretX, endingWord, endsMath, finishCommand, handleTyping, isAfterColon, readLatex, setUpTyping, typeInto } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
 import { lineCommandOf, runLineCommand } from './lineCommands.ts'
@@ -189,14 +189,15 @@ function allPieces(text: string, unfinished: Piece[]): Piece[] {
 
 /**
  * Whether a change affects a piece's expression, which ends at `to`. Adding a space or a closing
- * bracket next to it doesn't, and nor does anything next to the backticks in a comment.
+ * bracket next to it doesn't, and nor does anything next to the backticks in a comment, or to math with no
+ * Lean version, which would be lost.
  */
-function alters(changes: ChangeSet, { expression: from, place }: Piece, to: number): boolean {
+function alters(changes: ChangeSet, { expression: from, place, problem }: Piece, to: number): boolean {
   let isAltered = false
   changes.iterChanges((start, end, _newStart, _newEnd, inserted) => {
     const text = inserted.toString()
     if (start < to && end > from) isAltered = true
-    else if (place === 'comment') return
+    else if (place === 'comment' || problem !== undefined) return
     else if (start === to && /^[^\s)}]/.test(text)) isAltered = true
     else if (end === from && /\S$/.test(text)) isAltered = true
   })
@@ -733,6 +734,7 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
   // It's already math. The default would be one of MathLive's or the browser's own commands.
   if (isMathKey(event)) return true
   if (event.altKey !== event.ctrlKey || event.metaKey) return false
+  finishCommand(field, key)
 
   if (key === 'Home' || key === 'End') {
     // The first press goes to the end of the math, and the next one to the end of the line.
@@ -762,6 +764,13 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     typeText(view, '--')
     return true
   }
+  if (key === '=' && !piece.place && isAfterColon(field)) {
+    field.executeCommand('deleteBackward')
+    stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
+    typeAssign(view)
+    alreadyTyped = { pos: view.state.selection.main.head, rest: ' ' }
+    return true
+  }
   const ending = piece.place ? null : endingWord(field, key, () => namesInField(view))
   if (ending) {
     const { lean, text } = convertEdit(view.state.doc.toString(), piece, endOfExpression(pieces, piece), ending.latex)
@@ -775,7 +784,12 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
   }
   if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place)) return false
   stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
-  if (key === ':' && !piece.place) typeAssign(view)
+  // After `by_cases`, what looked like math was the name for it.
+  const isName = key === ':' && /(?<![\p{L}\p{N}_.])(by_cases!?|suffices|wlog|if)\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*$/u.test(lineBefore(view))
+  if (isName) {
+    typeText(view, ' : ')
+    alreadyTyped = { pos: view.state.selection.main.head, rest: ' ' }
+  } else if (key === ':' && !piece.place) typeAssign(view)
   // Leaving the field has already put in the closing backtick.
   else if (key === '`' && piece.place === 'comment') return true
   else if (view.state.sliceDoc(view.state.selection.main.head).startsWith(key)) {
@@ -784,10 +798,15 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
   return true
 }
 
+const lineBefore = (view: EditorView): string => {
+  const { head } = view.state.selection.main
+  return view.state.sliceDoc(view.state.doc.lineAt(head).from, head)
+}
+
 const typeText = (view: EditorView, text: string) =>
   view.dispatch(view.state.replaceSelection(text), { userEvent: 'input.type', scrollIntoView: true })
 
-/** What's still to be typed of a `:= ` that was put in when its `:` was typed. */
+/** What's still to be typed of a `:= ` or ` : ` that was put in when its `:` was typed. */
 let alreadyTyped: { pos: number; rest: string } | null = null
 
 /** After math, `:` is always the start of `:=`. Moves past the one that's there, or puts one in. */

@@ -18,6 +18,7 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
   the change touches the extension or the page's link to its host, and `npm run test:lean` (real Lean, slower) when it
   touches the infoview, starting Lean, `vscode/src/lean.ts` or `leanCheck.ts`, and after the Lean extension updates. And `npm run test:syntax`
   (real Lean's parser, 15 s, no window) when it touches the conversion between Lean and MN, and after Mathlib updates.
+  When a change touches typing in math, `npm run survey:typing` (30 s, no window) as well: compare what it lists as different with `extension-plan.md`.
   When packing changes (`vscode/package.ts`), run `npm run package:vscode`, then `node vscode/test/run.ts --packaged` (it takes the focus too).
 - **Suggest a new session** when a step is committed and confirmed and there's more to do, after the check below. Not
   for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.

@@ -17,7 +17,8 @@
     "test:lean": "node vscode/build.ts && node vscode/test/runLean.ts",
     "test:syntax": "node scripts/syntaxCheck.ts",
     "survey": "node scripts/notationSurvey.ts",
-    "survey:places": "node scripts/placesSurvey.ts"
+    "survey:places": "node scripts/placesSurvey.ts",
+    "survey:typing": "node scripts/typingSurvey.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

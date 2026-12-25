@@ -1,0 +1,305 @@
+/**
+ * Types lines of real Lean into the page (the one for the browser tests), one key at a time, and compares what's saved with the
+ * original, to find typing that goes wrong before the user does. Run with `npm run survey:typing [-- --count 240] [-- folder ...]`.
+ * It uses Edge, with no window. The default number of lines takes under a minute.
+ *
+ * Each line is typed at the end of the proof it's from, as it is there, and then as math would be typed (`asMath`): `3ab`, not
+ * `3 * a * b`. Then Enter, if a field is still open. The outcomes, worst first:
+ * - different: it saved something else, and gave no sign of it. These are the ones to look at.
+ * - brackets: only brackets differ, in math that we can't parse, so they may or may not matter
+ * - refused: the page said that the math isn't saved, or left it open, as for notation with no Lean version yet
+ * - same, brackets that don't matter aside, as typed ones are kept
+ *
+ * It only types whole lines from left to right. It doesn't edit any, or check how they look.
+ */
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import abbreviations from '@leanprover/unicode-input/dist/abbreviations.json' with { type: 'json' }
+import { chromium, type Page } from 'playwright-core'
+import { createServer } from 'vite'
+import { SYMBOLS } from '../src/core/fromLatex.ts'
+import { tokenize, type Token } from '../src/core/lexer.ts'
+import { findMathRanges } from '../src/core/scanner.ts'
+import { namesFor } from '../src/core/scope.ts'
+import { toLean } from '../src/core/toLean.ts'
+import type { Expr } from '../src/core/tree.ts'
+import { randomFrom } from '../test/randomMath.ts'
+
+const root = resolve(import.meta.dirname, '..')
+const MATHLIB = 'D:/code/Lean/Scratchpad/.lake/packages/mathlib'
+/** The book's proofs, and the kinds of math nearest to them. The same number of lines is taken from each. */
+const DEFAULT = [
+  join(root, 'test/fixtures'),
+  `${MATHLIB}/Archive/Imo`,
+  `${MATHLIB}/Archive/Wiedijk100Theorems`,
+  `${MATHLIB}/Mathlib/NumberTheory`,
+  `${MATHLIB}/Mathlib/Algebra/Order`,
+  `${MATHLIB}/Mathlib/Analysis/SpecialFunctions`,
+]
+const args = process.argv.slice(2)
+const option = (name: string) => {
+  const i = args.indexOf(name)
+  return i >= 0 ? args.splice(i, 2)[1] : undefined
+}
+const count = Number(option('--count') ?? 240)
+/** Which lines are picked. */
+const seed = Number(option('--seed') ?? 1)
+/** Milliseconds between keys. If something only goes wrong at 0, it's from typing faster than anyone does. */
+const delay = Number(option('--delay') ?? 0)
+/** Only lines with this in them. */
+const only = option('--only')
+/** Where to write every result. */
+const jsonFile = option('--json')
+const dirs = args.length ? args : DEFAULT
+/** Typed in at once. */
+const PAGES = 8
+
+interface Line {
+  /** What's before it: the `variable` lines above its proof, the proof so far, and the line's indentation. */
+  before: string
+  text: string
+}
+/** Part of a line, in the order they're typed. */
+interface Part {
+  text: string
+  isMath: boolean
+}
+type Style = 'as Lean' | 'as math'
+type Outcome = 'different' | 'brackets' | 'refused' | 'same'
+interface Result {
+  outcome: Outcome
+  style: Style
+  line: string
+  typed: string
+  saved: string
+  before: string
+}
+
+function walk(path: string): string[] {
+  if (!statSync(path).isDirectory()) return path.endsWith('.lean') ? [path] : []
+  return readdirSync(path).flatMap((name) => walk(join(path, name)))
+}
+
+/** The lines of proofs and statements in a file that have some math. */
+function linesOf(file: string): Line[] {
+  const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+  const comments: { start: number; end: number }[] = []
+  tokenize(text, comments)
+  const ranges = findMathRanges(text)
+  const lines: Line[] = []
+  let variables = ''
+  let proof = -1
+  let start = 0
+  for (const line of text.split('\n')) {
+    const end = start + line.length
+    if (/^(example|theorem|lemma|def|abbrev)\b/.test(line)) proof = start
+    else if (/^[^\s:·]/.test(line)) proof = -1
+    if (line.startsWith('variable ')) variables += `${line}\n`
+    const isMath = ranges.some((r) => r.start < end && r.end > start)
+    const hasComment = comments.some((c) => c.start <= end && c.end > start)
+    const indent = line.length - line.trimStart().length
+    if (proof >= 0 && isMath && !hasComment && (!only || line.includes(only))) {
+      lines.push({ before: variables + text.slice(proof, start + indent), text: line.trim() })
+    }
+    start = end + 1
+  }
+  return lines
+}
+
+/** A line as math would be typed: no `*` where MN has none, and spaces only where they do something. */
+function asMath({ before, text }: Line): Part[] {
+  const all = before + text
+  const tokens = tokenize(all)
+  const parts: Part[] = []
+  let pos = before.length
+  for (const { start, end } of findMathRanges(all).filter((r) => r.expr)) {
+    const math = tokens.filter((t) => t.start >= Math.max(start, before.length) && t.end <= end)
+    if (math.length === 0) continue
+    const names = namesFor(all, start, end)
+    const isLetter = (t?: Token) => t?.kind === 'ident' && t.text.length === 1 && names.get(t.text) === 'value'
+    const isOperand = (t: Token) => t.kind !== 'sym'
+    parts.push({ text: all.slice(pos, math[0]!.start), isMath: false })
+    let typed = ''
+    /** For each open bracket, whether it's all of an exponent, denominator or root. */
+    const boxes: boolean[] = []
+    let last: Token | undefined
+    let isInBox = false
+    math.forEach((t, i) => {
+      const next = math[i + 1]
+      const isJuxtaposed = last && (isLetter(last) || last.kind === 'num' || last.text === ')') && (isLetter(next) || next?.text === '(')
+      if (t.text === '*' && isJuxtaposed) return
+      const isArgument = math[i - 1] === last && last && t.start > last.end && (isOperand(last) || last.text === ')') && (isOperand(t) || '(√⟨{|‖#'.includes(t.text))
+      if (isArgument || (isInBox && t.text !== ')' && !/^[\^,]$/.test(t.text))) typed += ' '
+      typed += t.text
+      const startsBox = ['^', '/', '√'].includes(last?.text ?? '') || (isInBox && isArgument)
+      if (t.text === '(') boxes.push(startsBox)
+      isInBox = t.text === ')' ? (boxes.pop() ?? false) : isOperand(t) && startsBox
+      last = t
+    })
+    parts.push({ text: typed, isMath: true })
+    pos = math.at(-1)!.end
+  }
+  return [...parts, { text: all.slice(pos), isMath: false }]
+}
+
+/** Each symbol's shortest abbreviation, for the text. */
+const inText = new Map<string, string>()
+for (const [name, symbol] of Object.entries(abbreviations as Record<string, string>)) {
+  if (name.length < (inText.get(symbol)?.length ?? Infinity)) inText.set(symbol, name)
+}
+/** The same for a math field. */
+const inField = new Map<string, string>([['→', 'implies']])
+for (const [name, symbol] of SYMBOLS) if (!inField.has(symbol)) inField.set(symbol, name)
+/** Typed the same in Lean and in a field, but for `!=`. */
+const ON_KEYBOARD: Record<string, string> = { '≤': '<=', '≥': '>=', '≠': '!=' }
+
+const isFieldOpen = (page: Page) => page.evaluate(() => document.querySelector('math-field') !== null)
+
+/** Types some text. Returns false if it has a symbol that can't be typed where it is. */
+async function type(page: Page, text: string): Promise<boolean> {
+  const press = async (key: string) => {
+    await page.keyboard.press(key === ' ' ? 'Space' : key)
+    if (delay) await page.waitForTimeout(delay)
+  }
+  const characters = [...text]
+  for (const [i, c] of characters.entries()) {
+    if (/[\x20-\x7e]/.test(c)) {
+      await press(c)
+      continue
+    }
+    // `ℝ≥0` is a name.
+    const keys = /[ℝℚ]/.test(characters[i - 1] ?? '') ? undefined : ON_KEYBOARD[c]
+    // In the text, `!=` is something else in Lean.
+    if (keys && (c !== '≠' || (await isFieldOpen(page)))) {
+      for (const key of keys) await press(key)
+      continue
+    }
+    const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)
+    if (digit >= 0 && (await isFieldOpen(page))) {
+      await press('_')
+      await press(String(digit))
+      continue
+    }
+    // The backslash may open a field, where the names are MathLive's.
+    await press('\\')
+    const isInField = await isFieldOpen(page)
+    const name = (isInField ? inField : inText).get(c)
+    if (!name) return false
+    for (const letter of name) await press(letter)
+    // This finishes it, and in the text it's a space too.
+    if (isInField) await press(' ')
+    else if (characters[i + 1] !== ' ') {
+      await press(' ')
+      await press('Backspace')
+    }
+  }
+  return true
+}
+
+const withoutParens = (e: Expr): Expr =>
+  JSON.parse(JSON.stringify(e), (_, value) => (value?.kind === 'paren' ? value.body : value)) as Expr
+
+const words = (text: string) => tokenize(text).map(({ text: t }) => (t === '<=' ? '≤' : t === '>=' ? '≥' : t))
+
+/** The text's tokens, with only the brackets that Lean needs in the math that we can parse. */
+function normal(text: string): string {
+  let result = ''
+  let pos = 0
+  for (const { start, end, expr } of findMathRanges(text, 'all')) {
+    // Ranges can overlap while a bracket is open.
+    if (!expr || start < pos) continue
+    result += `${text.slice(pos, start)} ${toLean(withoutParens(expr))} `
+    pos = end
+  }
+  return words(result + text.slice(pos)).join(' ')
+}
+
+function compare(original: string, saved: string, isRefused: boolean): Outcome {
+  if (normal(original) === normal(saved)) return 'same'
+  if (isRefused) return 'refused'
+  const withoutBrackets = (text: string) => words(text).filter((t) => t !== '(' && t !== ')').join(' ')
+  const isParsed = (text: string) => findMathRanges(text, 'all').at(-1)?.expr !== null
+  return withoutBrackets(original) === withoutBrackets(saved) && !isParsed(original) ? 'brackets' : 'different'
+}
+
+/** The document, once it has stopped changing, as the page's edits take a moment. */
+async function savedText(page: Page): Promise<string> {
+  let last: string | undefined
+  for (;;) {
+    const text = await page.evaluate(() => window.testHost.document())
+    if (text === last) return text
+    last = text
+    await page.waitForTimeout(50)
+  }
+}
+
+async function check(page: Page, line: Line, style: Style): Promise<Result | null> {
+  const { before, text } = line
+  const parts = style === 'as Lean' ? [{ text, isMath: false }] : asMath(line)
+  const typed = parts.map((part) => part.text).join('')
+  if (style === 'as math' && typed === text) return null
+  await page.evaluate((t) => window.testHost.open(t), before)
+  await page.locator('.cm-content').focus()
+  await page.keyboard.press('Control+End')
+  let isTypeable = true
+  for (const part of parts) {
+    if (!isTypeable) break
+    // Where the page doesn't open a field by itself, someone would with Ctrl+M.
+    if (part.isMath && !(await isFieldOpen(page))) await page.keyboard.press('Control+m')
+    isTypeable = await type(page, part.text)
+  }
+  if (await isFieldOpen(page)) await page.keyboard.press('Enter')
+  const document = await savedText(page)
+  const isRefused = !isTypeable || (await page.evaluate(() => window.document.querySelector('math-field, .math.unsaved') !== null))
+  const outcome = compare(before + text, document, isRefused)
+  return { outcome, style, line: text, typed, saved: document.startsWith(before) ? document.slice(before.length).trim() : document, before }
+}
+
+const random = randomFrom(seed)
+const jobs = dirs.flatMap((dir) => {
+  const lines = walk(dir).flatMap(linesOf)
+  const picked: Line[] = []
+  while (picked.length < count / dirs.length && lines.length > 0) picked.push(lines.splice(Math.floor(random() * lines.length), 1)[0]!)
+  return picked
+})
+const lineCount = jobs.length
+
+const server = await createServer({ root, server: { host: '127.0.0.1', port: 0 }, logLevel: 'warn' })
+await server.listen()
+const url = new URL('test/page/index.html', server.resolvedUrls!.local[0]).href
+const browser = await chromium.launch({ channel: 'msedge' })
+const results: Result[] = []
+const errors: string[] = []
+await Promise.all(
+  Array.from({ length: PAGES }, async () => {
+    const page = await (await browser.newContext()).newPage()
+    await page.goto(url)
+    await page.waitForFunction(() => 'testHost' in window)
+    let line: Line | undefined
+    page.on('pageerror', (e) => errors.push(`${e.message}, while typing ${line?.text}`))
+    while ((line = jobs.pop())) {
+      for (const style of ['as Lean', 'as math'] as const) {
+        const result = await check(page, line, style)
+        if (result) results.push(result)
+      }
+    }
+  }),
+)
+await browser.close()
+await server.close()
+
+const OUTCOMES: Outcome[] = ['different', 'brackets', 'refused', 'same']
+console.log(`${lineCount} lines typed in ${Math.round(performance.now() / 1000)} s:`)
+for (const style of ['as Lean', 'as math']) {
+  const of = (outcome: Outcome) => results.filter((r) => r.style === style && r.outcome === outcome).length
+  console.log(`  ${style}: ${OUTCOMES.map((outcome) => `${of(outcome)} ${outcome}`).join(', ')}`)
+}
+for (const outcome of OUTCOMES.slice(0, 3)) {
+  const found = results.filter((r) => r.outcome === outcome)
+  if (found.length) console.log(`\n${outcome}:`)
+  for (const { typed, saved, line, style } of found) {
+    console.log(`  ${typed}\n    → ${saved}${style === 'as math' ? `\n    of ${line}` : ''}`)
+  }
+}
+for (const error of errors) console.log(`\nError on the page: ${error}`)
+if (jsonFile) writeFileSync(jsonFile, JSON.stringify(results, null, 2))

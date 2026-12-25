@@ -1,4 +1,4 @@
-import { UnsupportedError, parseExpr } from './parser.ts'
+import { KEYWORDS, UnsupportedError, parseExpr } from './parser.ts'
 import type { Names } from './scope.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type Levels } from './tree.ts'
 
@@ -81,6 +81,9 @@ const OPERATORS: Record<string, string> = {
   '\\leftrightarrow': '↔',
   '↔': '↔',
 }
+
+/** Words that Lean reserves, so can't be names. The parser leaves these three out too, but as types they can be typed. */
+const isReserved = (name: string) => KEYWORDS.has(name) && !['Prop', 'Type', 'Sort'].includes(name)
 
 const LEVELS: Record<string, Levels | undefined> = { ...LOGIC, ...BINARY }
 
@@ -184,6 +187,9 @@ export const SYMBOLS: ReadonlyMap<string, string> = new Map([
   ['langle', '⟨'], ['rangle', '⟩'], ['lbrace', '{'], ['rbrace', '}'],
 ])
 
+/** Every symbol between two operands, as LaTeX. */
+export const OPERATOR_LATEX: ReadonlySet<string> = new Set([...Object.keys(OPERATORS), ...Object.keys(RELATIONS)])
+
 /** Functions that are known without being declared. */
 const FUNCTIONS = new Set(['abs', 'cos', 'exp', 'gcd', 'lcm', 'log', 'max', 'min', 'sin', 'sqrt', 'tan'])
 const isBuiltIn = (name: string) => FUNCTIONS.has(name.replace(/^(Real|Nat|Int|Complex)\./, ''))
@@ -285,6 +291,7 @@ class Line {
 
   read(): Lean {
     while (this.pos < this.tokens.length) this.item(this.tokens[this.pos++]!)
+    if (this.last === '#' && this.text.trimEnd().includes(' ')) throw new UnsupportedError("no Lean version of '#' after a value")
     this.text = this.text.trimEnd()
     const ending = this.currentEnding()
     return { text: this.text, prec: this.prec, ...(ending && { ending: { length: this.text.length - ending.start, kind: ending.kind } }) }
@@ -292,7 +299,10 @@ class Line {
 
   endsWithFunction(): boolean {
     this.read()
-    return this.callable === 'yes'
+    if (this.callable === 'yes') return true
+    // A longer name that isn't declared here is more likely one of Mathlib's functions than a number.
+    const name = this.text.slice(this.atom.start)
+    return this.callable === 'with a space' && /^\p{L}{2}[\p{L}\p{N}_'.]*$/u.test(name) && !this.names.has(name)
   }
 
   private item(token: string) {
@@ -348,6 +358,12 @@ class Line {
     }
     // `(f x).symm`.
     else if (token === '.' && this.last === 'operand' && /[)}|‖]$/.test(this.text) && isNameStart(this.peek())) this.field()
+    // `h.1`, or `(f x).2`. For a number, it's a dot for multiplication.
+    else if (token === '.' && /^\d$/.test(this.peek() ?? '') && this.canHaveParts()) {
+      this.text += `.${this.tokens[this.pos++]}`
+      while (/^\d$/.test(this.peek() ?? '')) this.text += this.tokens[this.pos++]
+      this.callable = 'with a space'
+    }
     else if (token in SYMBOL_NAMES) this.operand(this.withPower({ text: SYMBOL_NAMES[token]!, prec: PREC.atom }))
     else if (token === '\\sqrt') {
       if (this.peek() === '[') throw new UnsupportedError('no Lean version of roots other than √')
@@ -361,6 +377,7 @@ class Line {
       this.operand(this.withPower(fraction))
     } else if (token in OPERATORS) this.operator(OPERATORS[token]!)
     else if (token in RELATIONS) {
+      if (RELATIONS[token] === '≥' && this.nonnegative()) return
       if (this.binders?.depth === this.open.length) this.binders.isBound = true
       this.operator(RELATIONS[token]!)
     } else if (NOT.has(token)) this.prefix('¬', PREC.not)
@@ -410,7 +427,7 @@ class Line {
     let text = parts[0]!.text
     while (!parts.at(-1)!.power) {
       this.skipSpaces()
-      if (this.peek() === '.' && /^\p{L}$/u.test(this.tokens[this.pos + 1] ?? '')) {
+      if (this.peek() === '.' && isNameStart(this.tokens[this.pos + 1])) {
         this.pos++
         text += '.'
       } else if (!isNameStart(this.peek())) break
@@ -418,8 +435,11 @@ class Line {
       parts.push(part)
       text += part.text
     }
-    const isVariable = ({ text }: NamePart) => text === 'π' || (this.names.get(text) ?? 'proof') !== 'proof'
-    const isProduct = parts.length > 1 && parts.every(isVariable)
+    const isDeclared = (name: string) => (this.names.get(name) ?? 'proof') !== 'proof'
+    const isVariable = ({ text }: NamePart) => text === 'π' || isDeclared(text)
+    // `mx` may be a name of its own, next to `m` and `x`.
+    const isProduct = parts.length > 1 && parts.every(isVariable) && !isDeclared(text)
+    if (!isProduct && isReserved(text)) throw new UnsupportedError(`'${text}' can't be in math`)
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
       const atom = { text: name, prec: PREC.atom }
       if (power) this.operand(this.raise(atom, power))
@@ -441,6 +461,8 @@ class Line {
         this.tokens.splice(this.pos, 0, ...rest)
         parts = parts.slice(0, 1)
       }
+      // MathLive writes the prime of `N'aux` as a power.
+      parts = parts.join('').replace(/\^(\{\s*\\prime\s*\}|\\prime\s*)/g, "'").match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? []
       // `\\mathrm{h\\alpha b}` is `hαb`: the space only ends the command.
       text = parts.map((part) => (part === '\\_' ? '_' : /^\\[a-zA-Z]/.test(part) ? letterOf(part, true) || part : part.trim())).join('')
       if (token === '\\mathbb') text = LETTERS[text] ?? ''
@@ -470,6 +492,8 @@ class Line {
     while (power?.[0] === '\\prime' || power?.[0] === '\\doubleprime') {
       text += power.shift() === '\\prime' ? "'" : "''"
       while (power[0]?.trim() === '') power.shift()
+      // Each prime of `x''` can be a power of its own.
+      if (power.length === 0) power = this.power()
     }
     while (this.peek() === "'") {
       this.pos++
@@ -506,6 +530,9 @@ class Line {
     let next = this.pos
     while (this.tokens[next]?.trim() === '' || this.tokens[next] === '\\,') next++
     if (this.tokens[next] !== '^') return null
+    // `f '' s` is Mathlib's image of a set, not the name `f''`.
+    const isSpaced = this.tokens.slice(this.pos, next).includes('\\,')
+    if (isSpaced && /\\(double)?prime/.test(this.tokens.slice(next + 1, next + 3).join(''))) throw new UnsupportedError("no Lean version of ''' after a space")
     this.pos = next + 1
     return this.argument()
   }
@@ -583,6 +610,8 @@ class Line {
   private operator(symbol: string) {
     this.space = false
     this.callable = 'no'
+    // `m# * n`: a `#` after its number is Mathlib's primorial.
+    if (this.last === '#') throw new UnsupportedError("no Lean version of '#' after a value")
     if (symbol === '-' && this.last !== 'operand') {
       this.startProduct()
       // `--` would start a comment.
@@ -635,13 +664,42 @@ class Line {
 
   /** `.symm` after a bracket. */
   private field() {
-    const { text, power } = this.namePart(this.tokens[this.pos++]!)
+    // Drawn as `\\mathrm`, it's the whole name, and a letter after it is multiplied. As typed, it's letters.
+    const isTyped = !NAME_COMMANDS.has(this.peek()!)
+    let { text, power } = this.namePart(this.tokens[this.pos++]!)
+    while (!power && ((isTyped && isNameStart(this.peek())) || (this.peek() === '.' && isNameStart(this.tokens[this.pos + 1])))) {
+      if (this.peek() === '.') text += this.tokens[this.pos++]
+      const part = this.namePart(this.tokens[this.pos++]!)
+      text += part.text
+      power = part.power
+    }
     this.text += `.${text}`
     this.callable = 'with a space'
     if (!power) return
     if (isComplement(power)) this.complement(power)
     else this.addPower(power)
     this.callable = 'no'
+  }
+
+  /** Reads the rest of `ℝ≥0` or `ℝ≥0∞`, typed as in Lean, which are names. Returns false if it isn't one. */
+  private nonnegative(): boolean {
+    this.skipSpaces()
+    if (this.peek() !== '0' || !/(?<![\p{L}\p{N}_'.])[ℝℚ]$/u.test(this.text)) return false
+    this.pos++
+    this.text += '≥0'
+    this.skipSpaces()
+    if (this.peek() === '∞' || this.peek() === '\\infty') {
+      this.pos++
+      this.text += '∞'
+    }
+    return true
+  }
+
+  /** Whether a `.1` after the last operand would be a part of it, rather than a dot for multiplication. */
+  private canHaveParts(): boolean {
+    if (this.last !== 'operand' || this.space || this.current.prec < PREC.app) return false
+    const name = /[\p{L}_][\p{L}\p{N}_'.]*$/u.exec(this.text)?.[0]
+    return name ? this.names.get(name) !== 'value' : /[)}⟩]$/.test(this.text)
   }
 
   /** `|` or `‖`, which may open or close. */

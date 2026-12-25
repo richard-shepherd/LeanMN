@@ -62,7 +62,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - `main` (the infoview's page), `drawGoals` (draws its goals in MN, beside Lean's own elements, which it hides)
 
 ## `scripts/`
-- `checkAll` (`npm run check`), `syntaxCheck` (`npm run test:syntax`: Lean's parser on our conversions, through `scripts/syntaxCheck.lean`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`)
+- `checkAll` (`npm run check`), `syntaxCheck` (`npm run test:syntax`: Lean's parser on our conversions, through `scripts/syntaxCheck.lean`), `notationSurvey` (`npm run survey`), `placesSurvey` (`npm run survey:places`), `typingSurvey` (`npm run survey:typing`: types real Lean into the page, and compares what's saved)
 
 ## Tests
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals

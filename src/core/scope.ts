@@ -175,13 +175,19 @@ export function namesInComment(text: string, pos: number, lean: string): Names {
 }
 
 function addNames(names: Map<string, NameKind>, tokens: Token[]): Names {
+  /** Whether this is among the names after `∀` or `∃`, as in `∃ x y z,`, where `x` isn't applied to `y`. */
+  let isBinding = false
   for (let i = 0; i < tokens.length; i++) {
     const { kind, text: name } = tokens[i]!
+    if (name === '∀' || name === '∃') isBinding = true
+    else if (kind === 'sym' && name !== '(' && name !== '!') isBinding = false
     if (kind !== 'ident' || KEYWORDS.has(name) || name === '_') continue
     const next = tokens[i + 1]
     const isApplied =
-      next && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
+      !isBinding && next && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
     const known = names.get(name)
+    // `3ab` typed as text is a product, so `ab` isn't a name.
+    if (known === undefined && /^\p{L}{2,}$/u.test(name) && [...name].every((letter) => (names.get(letter) ?? 'proof') !== 'proof')) continue
     if (isApplied && known !== 'value') names.set(name, 'function')
     // A product of functions, `f * (g + h)`, is drawn just like f applied to g + h.
     else if (known === 'function' && next?.text === '*' && tokens[i + 2]?.text === '(') names.set(name, 'unknown')

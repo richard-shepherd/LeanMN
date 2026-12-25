@@ -10,7 +10,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function.
-- Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
+- Space, Tab or → leaves an exponent, fraction or root (`\sqrt`). `<=`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
   a blank line or after a case's `·` and a space. A box says they're loading while Lean looks them up.

@@ -178,9 +178,22 @@ example {x : ℝ} : x = 1 := by
   expect(await page.locator('.math').count()).toBe(10)
 })
 
-test('words such as `by`, and `]`, end the math', { timeout: 60_000 }, async () => {
-  const proof = 'example {a b s t y : ℝ} (h : a = b) : a = b := by\n  '
-  for (const [typed, lean] of [
+/** Types each line at the end of a proof, and checks what's saved. Opening a page for each would be slow. */
+async function linesAre(lines: readonly (readonly [typed: string, lean: string])[]) {
+  const proof = 'example {a b n s t x y : ℝ} (f : ℝ → ℝ) (h : a = b) : a = b := by\n  '
+  await open(proof)
+  for (const [typed, lean] of lines) {
+    await page.evaluate((text) => testHost.open(text), proof)
+    await page.locator('.cm-content').focus()
+    await press('Control+End')
+    for (const c of typed) await press(c === '\n' ? 'Enter' : c === ' ' ? 'Space' : c)
+    await vi.waitFor(async () => expect((await file()).slice(proof.length).trimEnd()).toBe(lean), 3000)
+    expect(await page.locator('math-field').count(), typed).toBe(0)
+  }
+}
+
+test('words such as `by`, and `]`, end the math', { timeout: 60_000 }, () =>
+  linesAre([
     ['rw [show a^2 -3ab+2b^2 =(a-b)(a-2b) by ring] at h', 'rw [show a ^ 2 - 3 * a * b + 2 * b ^ 2 = (a - b) * (a - 2 * b) by ring] at h'],
     // The field is left first, by the first Enter. By itself, the `b` would be more of the math.
     ['rw [show a=(a-b)(a-2b)\n by ring] at h', 'rw [show a = (a - b) * (a - 2 * b) by ring] at h'],
@@ -192,12 +205,62 @@ test('words such as `by`, and `]`, end the math', { timeout: 60_000 }, async () 
     // `at` could be a product here, as `a` and `t` are variables.
     ['change s=1/2 at^2 at h', 'change s = 1 / 2 * a * t ^ 2 at h'],
     ['change s=1/2 at + 1 at h', 'change s = 1 / 2 * a * t + 1 at h'],
-  ] as const) {
+  ]))
+
+// All found by `npm run survey:typing`.
+test('brackets typed in math', { timeout: 60_000 }, () =>
+  linesAre([
+    // A type, not `:=`.
+    ['have g : (n : \\R) = 1 := by simp', 'have g : (n : ℝ) = 1 := by simp'],
+    ['have g : a = 1 -> \\exists x : \\R, x = 1 := by simp', 'have g : a = 1 → ∃ x : ℝ, x = 1 := by simp'],
+    ['rintro (g : x = \\pi) (i : f(\\pi)=1)', 'rintro (g : x = π) (i : f (π) = 1)'],
+    // `:=`, though the bracket was never closed.
+    ['have g : x = (a + b := by simp', 'have g : x = (a + b) := by simp'],
+    // Closing a bracket in a denominator or an exponent closes only that one.
+    ['have g : (a + (b / 2) + x) = 1 := by simp', 'have g : (a + (b / 2) + x) = 1 := by simp'],
+    ['have g : ((a + b ^ n) + x) = 1 := by simp', 'have g : ((a + b ^ n) + x) = 1 := by simp'],
+    // The last `)` is for the bracket around the math, just after one in it.
+    ['rintro (g : x = 4 * (a + b)) (i : a = b)', 'rintro (g : x = 4 * (a + b)) (i : a = b)'],
+    // It goes on below, so it isn't closed yet.
+    ['have g : x = 2 * (a * (b +\n\ny)) := by simp', 'have g : x = 2 * (a * (b +\n  y)) := by simp'],
+  ]))
+
+test('names typed in math', { timeout: 60_000 }, () =>
+  linesAre([
+    ["have g : x'^2+1 = 1 := by simp", "have g : x' ^ 2 + 1 = 1 := by simp"],
+    ["have g : x'' ^ n + 1 = 1 := by simp", "have g : x'' ^ n + 1 = 1 := by simp"],
+    ["have g : f'a x = 1 := by simp", "have g : f'a x = 1 := by simp"],
+    ['have g : 2 ^ 2 ^ a ^ 2 ^ 2 = 1 := by simp', 'have g : 2 ^ 2 ^ a ^ 2 ^ 2 = 1 := by simp'],
+    ['have g : x^2^3 +1 = 1 := by simp', 'have g : x ^ 2 ^ 3 + 1 = 1 := by simp'],
+    ['have g : foo {x} = 1 := by simp', 'have g : foo {x} = 1 := by simp'],
+    ['by_cases x_eq : x=y\n', 'by_cases x_eq : x = y'],
+    ['have g : (f x).sup = h.1 := by simp', 'have g : (f x).sup = h.1 := by simp'],
+    ['have g : f_1 x = foo _ a := by simp', 'have g : f₁ x = foo _ a := by simp'],
+    ['have g : 2 ^ foo a = foo.pos_of_ne h := by simp', 'have g : 2 ^ foo a = foo.pos_of_ne h := by simp'],
+  ]))
+
+test('roots, and symbols of two keys', { timeout: 60_000 }, () =>
+  linesAre([
+    ['have g : a = \\sqrt 2 * x := by simp', 'have g : a = √2 * x := by simp'],
+    ['have g : f (\\sqrt x) = 1 := by simp', 'have g : f (√x) = 1 := by simp'],
+    // The `<` opens a field by itself.
+    ['have g : a\n <= b := by simp', 'have g : a ≤ b := by simp'],
+    ['have g : a = 1 -> b = 2 <-> x = 3 := by simp', 'have g : a = 1 → b = 2 ↔ x = 3 := by simp'],
+    // What's divided starts after the arrow.
+    ['have g : \\forall x, 1/x = 1 := by simp', 'have g : ∀ x, 1 / x = 1 := by simp'],
+    ['have g : a < x -> a/x < b := by simp', 'have g : a < x → a / x < b := by simp'],
+  ]))
+
+test('math with no Lean version says so, and is not saved as something else', { timeout: 30_000 }, async () => {
+  const proof = 'example {a b : ℝ} : a = b := by\n  '
+  for (const typed of ['have g : a = fun x => x', 'have g : a# * b = 1', "have g : f '' s = 1"]) {
     await open(proof)
-    await goToEnd()
-    await type(typed)
-    await fileIs(`${proof}${lean}\n`)
-    expect(await page.locator('math-field').count()).toBe(0)
+    await page.locator('.cm-content').focus()
+    await press('Control+End')
+    // What's typed next to it doesn't remove it.
+    await type(`${typed}\n]`)
+    await vi.waitFor(async () => expect(await page.locator('.math.unsaved').count()).toBe(1), 3000)
+    expect(await file()).not.toMatch(/= >|\* #|f''/)
     await page.context().close()
   }
   await open(proof)

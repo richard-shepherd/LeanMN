@@ -9,10 +9,13 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 54 (2026-12-25).** From his feedback: `rw [show a = b by ring]` couldn't be typed, as `by` was taken as more of the math, and `]`
-  didn't end it. Fixed, with `from`, `at`, `then` and so on too. He tried it, and it works.
+  didn't end it. Fixed, with `from`, `at`, `then` and so on too. He tried it, and it works. Then, with his OK, a survey that types real Lean
+  into the page (`npm run survey:typing`), and fixes for what it found, among them √ (typing in a new root replaced it), `x'^2` (lost its prime) and
+  `(n : ℝ)` in math (its `:` became `:=`).
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - Three choices from the survey (`extension-plan.md`): `f x ^ 2`, how much a space leaves, and `foo(x)`.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
@@ -30,7 +33,6 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor.
-- **Proposed, awaiting his OK:** a typing survey, to find typing bugs before he does. A trial found several (`extension-plan.md`).
 - **Next: his notes from the book** (*The Mechanics of Proof*), so start by asking for them. Nothing else is planned. Only if he misses them: Find
   All References, Peek Definition and multiple cursors (`extension-plan.md`).
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
@@ -48,7 +50,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   quick fixes (and `[apply]` in the hover), a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,110 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,114 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -121,7 +123,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   is never split.
 - **Functions:** a known function (declared, or in the list in `fromLatex.ts`) needs only a bracket, `f(x+1)`; any
   other name needs a space, `g x`.
-- **Keys** (Claude's choices, for the user to judge): space leaves an exponent or denominator; `/` takes the whole
+- **Keys** (Claude's choices, for the user to judge): space leaves an exponent, denominator or root; `/` takes the whole
   product before it; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one.
   `<=`, `>=`, `!=`, `*`, Lean's backslash abbreviations, `\and`, `\or`, Greek `\a` `\b` `\g` `\e` `\m`.
 - **Math is saved while its field is open**, 0.3 s after typing stops, whatever its state, so Lean gives feedback on
