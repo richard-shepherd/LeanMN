@@ -9,11 +9,11 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 54 (2026-12-25).** From his feedback: `rw [show a = b by ring]` couldn't be typed, as `by` was taken as more of the math, and `]`
-  didn't end it. Fixed, with `from`, `at`, `then` and so on too. (His earlier lines like it were probably pasted.)
+  didn't end it. Fixed, with `from`, `at`, `then` and so on too. He tried it, and it works.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Whether typing `by`, `from` and so on after math now feels right.
+  - Whether to draw the math in commented-out code (`-- rw [show a = b by ring]`), which stays as Lean, having no backticks. He noticed it.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
