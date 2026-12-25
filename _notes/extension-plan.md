@@ -64,11 +64,5 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
 - **VS Code's internal `reopenActiveEditorWith`**: `npm run test:vscode` covers it.
 
 ## Left from the typing survey (session 54)
-`npm run survey:typing` types real lines into the page. The clear faults are fixed. For him to choose:
-- **`f x ^ 2` typed** saves `f (x ^ 2)`, but Lean reads it as `(f x) ^ 2`. Claude leans to Lean's reading, as the change is silent.
-- **A space leaves one level:** `a / b ^ n + 1` saves `a / (b ^ n + 1)`, where Lean reads `a / b ^ n + 1`. The same for `x ^ 2 ^ n + 1`. Leaving every
-  level would match Lean, but `b ^ n + 1` in a denominator would then need brackets, or Tab after the n.
-- **`foo(x)` with no space**, where `foo` isn't declared in the file, saves `foo * (x)`. Lean reads it as `foo (x)`.
-
-Known, and rare: `(a + b` with `+ c)` on the next line gets a `)` too many (not if the first line ends in an operator); `<|`; `S \ {0}` typed as in Lean;
-`(f .fst)`; `ℤ√d`.
+What `npm run survey:typing` still lists as different, all rare: `(a + b` with `+ c)` on the next line gets a `)` too many (not if the first line
+ends in an operator); `<|`; `S \ {0}` typed as in Lean; `(f .fst)`; `ℤ√d`. And `f n!^2` is still `f (n ! ^ 2)`, unlike `f x^2`.

@@ -8,14 +8,13 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 54 (2026-12-25).** From his feedback: `rw [show a = b by ring]` couldn't be typed, as `by` was taken as more of the math, and `]`
-  didn't end it. Fixed, with `from`, `at`, `then` and so on too. He tried it, and it works. Then, with his OK, a survey that types real Lean
-  into the page (`npm run survey:typing`), and fixes for what it found, among them √ (typing in a new root replaced it), `x'^2` (lost its prime) and
-  `(n : ℝ)` in math (its `:` became `:=`).
+- **Last session: 54 (2026-12-25).** He couldn't type `rw [show a = b by ring]`: fixed, he tried it, and it works. Then, at his suggestion, a
+  survey that types real Lean into the page (`npm run survey:typing`), fixes for what it found (√, `x'^2`, `(n : ℝ)` and more), and three
+  changes he chose: a power after `f x`, what a space leaves, and `foo(x)` (under Typing).
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Three choices from the survey (`extension-plan.md`): `f x ^ 2`, how much a space leaves, and `foo(x)`.
+  - How typing math feels since session 54, above all that a space leaves the fraction as well as the exponent.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
@@ -23,11 +22,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - How dimming the tactics looks (`leanMN.dimTactics`, off by default).
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
   - How typing bars feels: they don't grow until the math is finished.
-  - Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, and drawn as (n mod 2)k.
-  - Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
-  - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
-  - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h` and
-    others that could carry on. Ctrl+Space on the blank line does list them.
+  - Some older questions about what he'd want, at the end of `parked.md`.
   - How session 32's places look in use (math after `obtain`, `by_cases`, `if` and so on): only tested on the test page.
   - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. Ask for the text around it.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
@@ -42,15 +37,13 @@ rather than adding to it. This is the only file read every session, so keep it s
 ## What's built
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
-- **The editor:** the whole file, with math drawn in place and typed as MN, variables in the text in the math's font, a live preview of its Lean under an open field, Lean source
-  on hover, MN in comments, Lean's abbreviations, line numbers and commands, Find and Replace (with MN in a search), Go to Line.
-- **From VS Code:** the document, saving, undo and conflicts; the commands' keys, remappable (but for undo and redo, and Find's options); the cursor in the status bar; each file's
-  place kept; reopening as text and back.
-- **From Lean:** errors, progress, ✓✓ and icons, hover info, autocompletion, Go to Definition, Rename (all the files or none, not library names),
-  quick fixes (and `[apply]` in the hover), a name's uses, and Restart File.
+- **The editor:** the whole file, with math drawn in place and typed as MN, a live preview of its Lean, Lean source on hover, MN in
+  comments, Lean's abbreviations, line commands, and Find and Replace.
+- **From VS Code:** the document, saving, undo and conflicts, remappable keys, and each file's place.
+- **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,114 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,115 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -121,9 +114,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Letters:** next to each other, multiplied only if all are declared variables; otherwise one name, as in Lean (`xy`).
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`
   is never split.
-- **Functions:** a known function (declared, or in the list in `fromLatex.ts`) needs only a bracket, `f(x+1)`; any
-  other name needs a space, `g x`.
-- **Keys** (Claude's choices, for the user to judge): space leaves an exponent, denominator or root; `/` takes the whole
+- **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
+  other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54).
+- **Keys** (Claude's choices, for the user to judge): space leaves every exponent, denominator and root it's in, up to a bracket, as Lean reads it (user, session 54), and Tab just one; `/` takes the whole
   product before it; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one.
   `<=`, `>=`, `!=`, `*`, Lean's backslash abbreviations, `\and`, `\or`, Greek `\a` `\b` `\g` `\e` `\m`.
 - **Math is saved while its field is open**, 0.3 s after typing stops, whatever its state, so Lean gives feedback on
@@ -132,7 +125,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   √) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
 - End and Home take two presses in a field: end of the math, then end of the line.
 - Multi-line expressions are edited one line at a time (yes for now); ↑/↓ moves between their lines.
-- **Known oddity:** `f x^2` gives `f (x ^ 2)`, following the drawing, though Lean reads that text as `(f x) ^ 2`. He was told.
 
 ### Comments
 - Math in comments is stored as Lean in backticks (Mathlib's convention) and drawn without them, **in the comment

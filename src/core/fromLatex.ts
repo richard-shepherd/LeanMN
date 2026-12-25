@@ -190,9 +190,8 @@ export const SYMBOLS: ReadonlyMap<string, string> = new Map([
 /** Every symbol between two operands, as LaTeX. */
 export const OPERATOR_LATEX: ReadonlySet<string> = new Set([...Object.keys(OPERATORS), ...Object.keys(RELATIONS)])
 
-/** Functions that are known without being declared. */
-const FUNCTIONS = new Set(['abs', 'cos', 'exp', 'gcd', 'lcm', 'log', 'max', 'min', 'sin', 'sqrt', 'tan'])
-const isBuiltIn = (name: string) => FUNCTIONS.has(name.replace(/^(Real|Nat|Int|Complex)\./, ''))
+/** Whether a name that isn't declared is taken for a function, which needs no space before a bracket: those of two letters or more, such as `sin`. */
+const isLikelyFunction = (name: string) => /\p{L}{2}/u.test(name)
 
 const NAME_COMMANDS = new Set(['\\mathrm', '\\operatorname', '\\mathit', '\\mathbb'])
 /** Spacing that has no meaning. `\,` isn't here: it separates a function from its arguments. */
@@ -299,10 +298,7 @@ class Line {
 
   endsWithFunction(): boolean {
     this.read()
-    if (this.callable === 'yes') return true
-    // A longer name that isn't declared here is more likely one of Mathlib's functions than a number.
-    const name = this.text.slice(this.atom.start)
-    return this.callable === 'with a space' && /^\p{L}{2}[\p{L}\p{N}_'.]*$/u.test(name) && !this.names.has(name)
+    return this.callable === 'yes'
   }
 
   private item(token: string) {
@@ -364,17 +360,17 @@ class Line {
       while (/^\d$/.test(this.peek() ?? '')) this.text += this.tokens[this.pos++]
       this.callable = 'with a space'
     }
-    else if (token in SYMBOL_NAMES) this.operand(this.withPower({ text: SYMBOL_NAMES[token]!, prec: PREC.atom }))
+    else if (token in SYMBOL_NAMES) this.operandWithPower({ text: SYMBOL_NAMES[token]!, prec: PREC.atom })
     else if (token === '\\sqrt') {
       if (this.peek() === '[') throw new UnsupportedError('no Lean version of roots other than √')
       const root = this.group('root')
-      this.operand(this.withPower({ ...root, text: `√${root.text}`, prec: PREC.prefix }))
+      this.operandWithPower({ ...root, text: `√${root.text}`, prec: PREC.prefix })
     }
     else if (token === '\\frac' || token === '\\dfrac' || token === '\\tfrac') {
       const top = this.group('top')
       const bottom = this.group('bottom')
       const fraction = { ...bottom, text: `${top.text} / ${bottom.text}`, prec: PREC.mul }
-      this.operand(this.withPower(fraction))
+      this.operandWithPower(fraction)
     } else if (token in OPERATORS) this.operator(OPERATORS[token]!)
     else if (token in RELATIONS) {
       if (RELATIONS[token] === '≥' && this.nonnegative()) return
@@ -411,7 +407,7 @@ class Line {
       while (/^\d$/.test(this.peek() ?? '') || (this.peek() === '.' && /^\d$/.test(this.tokens[this.pos + 1] ?? ''))) {
         text += this.tokens[this.pos++]
       }
-      this.operand(this.withPower({ text, prec: PREC.atom }))
+      this.operandWithPower({ text, prec: PREC.atom })
     } else if (token === '\\_') this.operand({ text: '_', prec: PREC.atom })
     // Not a decimal point, so it's a dot for multiplication, as in `2.(x + 1)`.
     else if (token === '.' && this.last === 'operand') this.operator('*')
@@ -442,9 +438,9 @@ class Line {
     if (!isProduct && isReserved(text)) throw new UnsupportedError(`'${text}' can't be in math`)
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
       const atom = { text: name, prec: PREC.atom }
-      if (power) this.operand(this.raise(atom, power))
+      if (power) this.operandWithPower(atom, power)
       else {
-        const kind = this.names.get(name) ?? (isBuiltIn(name) ? 'function' : 'unknown')
+        const kind = this.names.get(name) ?? (isLikelyFunction(name) ? 'function' : 'unknown')
         this.operand(atom, kind === 'function' ? 'yes' : kind === 'value' ? 'no' : 'with a space')
       }
     }
@@ -537,10 +533,20 @@ class Line {
     return this.argument()
   }
 
-  private withPower(base: Lean): Lean {
-    const power = this.power()
-    return power ? this.raise(base, power) : base
+  /** After a function's argument, a power is of the whole application, as in Lean: `f x ^ 2` is `(f x) ^ 2`, and is then drawn so. */
+  private operandWithPower(base: Lean, power = this.power()) {
+    if (!power) this.operand(base)
+    else if (!this.isBeforeArgument()) this.operand(this.raise(base, power))
+    else {
+      let argument = base
+      for (; power && isComplement(power); power = this.power()) argument = this.raise(argument, power)
+      this.operand(argument)
+      if (power) this.addPower(power)
+    }
   }
+
+  /** Whether an operand that comes now, other than a bracket, is a function's argument. */
+  private isBeforeArgument = () => this.last === 'operand' && this.callable !== 'no' && this.space && this.text !== '' && !(this.binders && !this.binders.isBound)
 
   private lower(prec: number) {
     if (this.open.length === 0) this.prec = Math.min(this.prec, prec)

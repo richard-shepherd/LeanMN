@@ -59,7 +59,7 @@ describe('converts math to Lean', () => {
     ['a\\left(b+c\\right)', 'a * (b + c)'],
     ['f\\,x', 'f x'],
     ['f\\,x\\,y\\cdot z', 'f x y * z'],
-    ['f\\,x^2', 'f (x ^ 2)'],
+    ['f\\,x^2', 'f x ^ 2'],
     ['f\\,\\left(x\\right)^2', 'f (x) ^ 2'],
     ['\\left(f\\,x\\right)^2', '(f x) ^ 2'],
     ['2\\,x\\,y', '2 * x * y'],

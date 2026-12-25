@@ -47,3 +47,10 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - **The infoview's syntax colours** (Lean's own view, new in v0.0.247) are its standard light or dark ones, not those of the user's theme, as the
   Lean extension's infoview has.
 - **Only if other people will work on the code:** a README section for them, pointing to `code-map.md`.
+
+## To ask him some time
+- Whether n mod 2k, typed in MN, should be saved as `n % (2 * k)`. It's saved as `n % 2 * k`, and drawn as (n mod 2)k.
+- Whether Rename should carry on past `rw [...] at h`, where Lean sees a new `h` (see `technical-notes.md`).
+- Whether he wants lemmas' types in the documentation panel in MN, as goals are.
+- Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h` and
+  others that could carry on. Ctrl+Space on the blank line does list them.

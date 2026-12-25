@@ -186,7 +186,7 @@ async function linesAre(lines: readonly (readonly [typed: string, lean: string])
     await page.evaluate((text) => testHost.open(text), proof)
     await page.locator('.cm-content').focus()
     await press('Control+End')
-    for (const c of typed) await press(c === '\n' ? 'Enter' : c === ' ' ? 'Space' : c)
+    for (const c of typed) await press(c === '\n' ? 'Enter' : c === '\t' ? 'Tab' : c === ' ' ? 'Space' : c)
     await vi.waitFor(async () => expect((await file()).slice(proof.length).trimEnd()).toBe(lean), 3000)
     expect(await page.locator('math-field').count(), typed).toBe(0)
   }
@@ -237,6 +237,24 @@ test('names typed in math', { timeout: 60_000 }, () =>
     ['have g : (f x).sup = h.1 := by simp', 'have g : (f x).sup = h.1 := by simp'],
     ['have g : f_1 x = foo _ a := by simp', 'have g : f₁ x = foo _ a := by simp'],
     ['have g : 2 ^ foo a = foo.pos_of_ne h := by simp', 'have g : 2 ^ foo a = foo.pos_of_ne h := by simp'],
+  ]))
+
+test('a space ends what it would in Lean', { timeout: 60_000 }, () =>
+  linesAre([
+    ['have g : a / b ^ n + 1 = x := by simp', 'have g : a / b ^ n + 1 = x := by simp'],
+    ['have g : x ^ 2 ^ n + 1 = x := by simp', 'have g : x ^ 2 ^ n + 1 = x := by simp'],
+    ['have g : 1 / \\sqrt x + 1 = x := by simp', 'have g : 1 / √x + 1 = x := by simp'],
+    ['have g : a / 2 ^ foo x + 1 = x := by simp', 'have g : a / 2 ^ foo x + 1 = x := by simp'],
+    ['have g : a / x_n + 1 = x := by simp', 'have g : a / x_n + 1 = x := by simp'],
+    ['have g : a / b ^ n ^ 2 + 1 = x := by simp', 'have g : a / b ^ n ^ 2 + 1 = x := by simp'],
+    ['have g : a / \\sqrt x ^ 2 + 1 = x := by simp', 'have g : a / √x ^ 2 + 1 = x := by simp'],
+    // Tab leaves only the exponent, and no space stays in the denominator.
+    ['have g : a/b^n\t+1 = x := by simp', 'have g : a / (b ^ n + 1) = x := by simp'],
+    // It stops at a bracket.
+    ['have g : a / (b ^ n + 1) = x := by simp', 'have g : a / ((b ^ n + 1)) = x := by simp'],
+    // The power is of the whole application.
+    ['have g : f x ^ 2 = 1 := by simp', 'have g : f x ^ 2 = 1 := by simp'],
+    ['have g : sin x^2 +foo(x) = 1 := by simp', 'have g : sin x ^ 2 + foo (x) = 1 := by simp'],
   ]))
 
 test('roots, and symbols of two keys', { timeout: 60_000 }, () =>

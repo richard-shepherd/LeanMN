@@ -215,8 +215,11 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   if (before.items.at(-1) === SPACE && /[^\p{L}\p{N}({\\_']/u.test(key)) {
     field.executeCommand('deleteBackward')
     // In Lean, the `+` in `x / f y + 1` isn't part of what x is divided by.
-    if (isInBox(before) && isOperator(key)) field.executeCommand('moveAfterParent')
     before = beforeCursor(field)!
+    while (isInBox(before) && isOperator(key)) {
+      field.executeCommand('moveAfterParent')
+      before = beforeCursor(field)!
+    }
   } else if (key === '^' && leftBySpace.get(field) === field.position) {
     // In `x / y ^ 2` and `x ^ y ^ 2`, the power belongs to y.
     field.executeCommand('moveToPreviousChar')
@@ -290,24 +293,27 @@ const openedWith = new WeakMap<MathfieldElement, number>()
 const leftBySpace = new WeakMap<MathfieldElement, number>()
 
 /**
- * Leaves an exponent, subscript, denominator or root, as it would end there in Lean. Elsewhere, puts in
- * a space, in case this is a function and its argument.
+ * Leaves an exponent, subscript, denominator or root, and any that it's in, as they would all end there in Lean: `a / b ^ n + 1` has
+ * only `b ^ n` below. Tab leaves just one. Elsewhere, puts in a space, in case this is a function and its argument.
  */
 function space(field: MathfieldElement, before: Before, names: () => Names) {
-  const { items } = before
-  const last = items.at(-1)
+  const last = before.items.at(-1)
   if (isEmpty(last) || isOperator(last) || last === SPACE || isAfterPrimes(before)) return
-  if (isInBox(before) && (before.branch === 'subscript' || !endsWithFunction(items.join(' '), names()))) {
-    field.executeCommand('moveAfterParent')
-    if (before.branch === 'subscript') {
-      // `h_of_pos` has a subscript in its subscript.
-      while (beforeCursor(field)?.branch === 'subscript') field.executeCommand('moveAfterParent')
-      // Without this, the `x` of `f_1 x` would be more of the name.
-      field.insert(SPACE)
+  // After a subscript, there's a space to put in too, or the `x` of `f_1 x` would be more of the name.
+  let isSpace = true
+  while (isInBox(before)) {
+    const { branch, isInRoot } = before
+    if (branch !== 'subscript' && endsWithFunction(before.items.join(' '), names())) {
+      isSpace = true
+      break
     }
+    field.executeCommand('moveAfterParent')
+    isSpace = branch === 'subscript'
     // A power after a root is of the root.
-    else if (!before.isInRoot) leftBySpace.set(field, field.position)
-  } else field.insert(SPACE)
+    if (!isSpace && !isInRoot) leftBySpace.set(field, field.position)
+    before = beforeCursor(field)!
+  }
+  if (isSpace) field.insert(SPACE)
 }
 
 /** Selects everything that `/` divides in Lean, so that `a * b / c` has `a * b` on top. */
