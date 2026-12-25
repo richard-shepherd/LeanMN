@@ -9,8 +9,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
-  declared variables, and otherwise make one name. `f x` applies a function, and `f x^2` is (f x)², as in Lean.
-- Space leaves an exponent, fraction or root (`\sqrt`), and any that it's in, as in Lean: `a/b^n +1` has only `b^n` below. Tab or → leaves just one. `<=`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
+  declared variables, and otherwise make one name. `f x` applies a function, and so does `foo(x)`. `f x^2` is (f x)², as in Lean.
+- Space leaves an exponent, fraction or root (`\sqrt`), and any that it's in, as in Lean: `a/b^n +1` has only `b^n` below. Tab or → leaves just one. `<=`, `->`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
   a blank line or after a case's `·` and a space. A box says they're loading while Lean looks them up.
@@ -18,7 +18,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   and that's remembered.
 - Typing `\` and a letter in a math field lists the symbols that start that way, only those with a Lean version. ↑ and ↓ choose one, and
   Enter, Tab or a click takes it. Space finishes the name as typed.
-- Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:` or `)` ends it and carries on in the text.
+- Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:`, `)` or `]` ends it and carries on in the text, and so do words such as `by` and `at`. In brackets, or after `∃ x`, a `:` is for a type, as in `(n : ℝ)`.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it.
@@ -139,5 +139,5 @@ go through VS Code's own handling as they would for a person.
   browser tests' page (`test/page/`), which keeps the document in memory
 - `src/ui/`: the stylesheets, drawing math, and the settings for how it looks
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`), its tests (`test/`), and building and packing it
-- `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys of the math in Lean files
+- `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys, of the math in Lean files and of typing it (`npm run survey:typing`)
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan

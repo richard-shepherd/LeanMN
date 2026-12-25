@@ -65,4 +65,4 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
 
 ## Left from the typing survey (session 54)
 What `npm run survey:typing` still lists as different, all rare: `(a + b` with `+ c)` on the next line gets a `)` too many (not if the first line
-ends in an operator); `<|`; `S \ {0}` typed as in Lean; `(f .fst)`; `ℤ√d`. And `f n!^2` is still `f (n ! ^ 2)`, unlike `f x^2`.
+ends in an operator); `<|`; `S\{0}` with no spaces; `(f .fst)`; `ℤ√d` in Mathlib's `(n : ℤ√d).im`. And `f n!^2` is still `f ((n !) ^ 2)`, unlike `f x^2`.

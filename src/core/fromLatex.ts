@@ -21,7 +21,7 @@ export function fromLatex(latex: string, previous?: string, names: Names = new M
 /** Digits are separate tokens, because `\frac12` is a half. */
 const tokens = (latex: string): string[] => latex.match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? []
 
-/** Whether the math ends with a known function, or one that's being given its arguments. */
+/** Whether the math ends with a function (declared, or `isLikelyFunction`), or one that's being given its arguments. */
 export function endsWithFunction(latex: string, names: Names): boolean {
   try {
     return new Line(tokens(latex), names).endsWithFunction()
@@ -247,7 +247,7 @@ class Line {
   private last: string
   /**
    * Whether what came just before can be applied to an argument. Any name can be, if there's a
-   * space between them, unless it's known to be a number. A known function only needs a bracket.
+   * space between them, unless it's known to be a number. A function (declared, or `isLikelyFunction`) only needs a bracket.
    */
   private callable: 'no' | 'with a space' | 'yes' = 'no'
   private space = false

@@ -118,11 +118,11 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54).
 - **Keys** (Claude's choices, for the user to judge): space leaves every exponent, denominator and root it's in, up to a bracket, as Lean reads it (user, session 54), and Tab just one; `/` takes the whole
   product before it; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one.
-  `<=`, `>=`, `!=`, `*`, Lean's backslash abbreviations, `\and`, `\or`, Greek `\a` `\b` `\g` `\e` `\m`.
+  `<=`, `>=`, `!=`, `*`, `->`, `<->`, Lean's backslash abbreviations, `\and`, `\or`, Greek `\a` `\b` `\g` `\e` `\m`.
 - **Math is saved while its field is open**, 0.3 s after typing stops, whatever its state, so Lean gives feedback on
   what's been typed. The editor's text changes when the field is left, as one undo step.
-- **Unfinished math is kept:** a line ending in `+` may continue below. Math with no Lean version at all (an empty box,
-  √) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
+- **Unfinished math is kept:** a line ending in `+` may continue below. Math with no Lean version at all (an empty box or
+  √, `fun`) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
 - End and Home take two presses in a field: end of the math, then end of the line.
 - Multi-line expressions are edited one line at a time (yes for now); ↑/↓ moves between their lines.
 
@@ -171,10 +171,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Typing:** which key adds a calc step? How exactly does WA's editor behave (`/`, `^`, leaving an exponent), and can
   MathLive get close enough? The input rules are provisional, to tune by use. Cursor movement at the end of a line needs
   refining.
-- **Comments lined up in the file aren't always lined up on the page,** as MN is narrower than its Lean. Options: put
-  everything after math back at its file column (big gaps); line up only comments that start at the same column, in the
-  same proof, where extra spaces put them there (Claude's suggestion; it snaps into place once columns match); or leave
-  it. The user isn't sure. Nothing built.
 - **Long Lean lines:** keep generated Lean within 100 characters, e.g. by breaking at top-level relations or `+`/`-`?
   The problem is telling our breaks from the user's when reading the file back.
 - **Recognising tactics** without a fixed list: by position, or from Lean's semantic tokens.

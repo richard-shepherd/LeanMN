@@ -444,3 +444,4 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `^` after any exponent that a digit has left. `)` typed in a box closes two pairs. A pair not closed yet has `rightDelim` `?`, but `field.value` closes it.
   The key that opens a field isn't in the buffer for shortcuts of two keys, such as `<=`.
 - The atom before the cursor may be a pair that was just closed. To know whether the cursor is in brackets, start from its parent.
+- Vitest hides what a passing test prints: for a throwaway test that logs its results, add `--silent=false`.

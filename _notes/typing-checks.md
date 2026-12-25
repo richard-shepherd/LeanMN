@@ -1,10 +1,11 @@
 # Typing checks
 
 Expressions to type into a math field, key by key, and the Lean they should give. They were checked
-in Edge with throwaway scripts in session 7, and are kept for the browser test (M3 step 6). `␣` is the
+in Edge with throwaway scripts in session 7, and again in session 54, and are kept for the browser test (M3 step 6). `␣` is the
 space bar, where it matters. Declared: `x y ab : ℝ` and `f : ℝ → ℝ`.
 
 ## Plain Lean that comes through unchanged
+Apart from typed brackets in a fraction or exponent, which are kept as a second pair: `1 / (x ^ 2 + 1)` gives `1 / ((x ^ 2 + 1))`.
 ```
 x = 4 * y ^ 2 + 1              x = x * y / 3 + 1           x = (x + y) ^ 2 / 2
 x = y ^ 10 + 1                 x = -1 / 3 * y              x = (x * y + 1) / 2 + (x + 1)

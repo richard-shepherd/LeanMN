@@ -25,7 +25,10 @@ Rerun `npm run survey` after each batch. Also check how MathLive gives `\sin`/`\
 - Typing a search as drawn math in a math field.
 - Multi-line input: Shift+Enter to split a line (playground plan, M3 step 4).
 - Adding the checks in `typing-checks.md` to the browser test (M3 step 6).
-- Lining up comments that are lined up in the file (see the notes' open questions).
+- **Comments lined up in the file aren't always lined up on the page,** as MN is narrower than its Lean. Options: put
+  everything after math back at its file column (big gaps); line up only comments that start at the same column, in the
+  same proof, where extra spaces put them there (Claude's suggestion; it snaps into place once columns match); or leave
+  it. The user isn't sure. Nothing built.
 
 ## Left from the code review
 The review (sessions 41 to 48) is finished. Its findings and plan are in git: `git show 7d4b1ff:_notes/code-review.md`, and
