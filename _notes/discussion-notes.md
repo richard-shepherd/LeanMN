@@ -9,7 +9,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 57 (2026-12-26).** Hover boxes, and Rename's, weren't shown when their text started out of sight sideways, as with a long line in a narrow tab. That's fixed, and three choices about typing are built
-  (below, under Typing).
+  (below, under Typing). `test:lean`, which had been failing about half the time, then passed four times in a row.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
@@ -23,8 +23,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next:** a few runs of `test:lean`, to confirm that the hover box fix is what it needed (ask first). Then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own,
-  not agreed yet: summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next, as suggested to him** (not agreed yet): **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.

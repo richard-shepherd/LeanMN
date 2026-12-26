@@ -73,6 +73,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **The scanner compares with `toLeanAsRead`,** not `toLean`, which would add brackets to `n ! ^ 2` in a file and so leave it as text.
 - **Lean that means something other than it looks stays as text:** `√f x` is `(√f) x`, and `n ! - 1` is `n` applied to `!(-1)`. For the second it's the
   space before the `!` that matters. `npm run test:syntax` shows any more as "read" failures.
+- **What finishes a typed `\command`** is `completeCommand` in `typing.ts`, for every key, as a few give Lean's symbol, not MathLive's (`LEAN_COMMANDS`). Converting them later can't work: the field also writes a ⊂ that's already
+  there as `\subset`. Only leaving the field in the middle of one doesn't go through it: MathLive then drops the command.
 - **MathLive writes letters as commands once math is edited,** also inside a name: `\ell` for ℓ, `\mathrm{h\alpha}` for `hα`. For ϕ ϵ ϑ ϒ
   the command is one that means another letter when typed (`\phi` is φ), so they're drawn as `\mathit{ϕ}`, and commands in a name's font mean exactly
   what MathLive wrote (`EXACT_LETTERS` in `fromLatex.ts`). Only a real page shows this: LaTeX that hasn't been edited keeps its letters.
@@ -256,8 +258,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - CodeMirror hides a box whose `pos` is out of sight, sideways too: its style stays `top: -10000px; left: 0px`. Ours are at the start of what they're about, so with a long line scrolled sideways in a
   narrow tab, resting the mouse on the rest of it showed nothing: messages, Lean's hover info, and drawn math's source. Rename's box took the keyboard while hidden.
   `boxCoords.ts` puts them at the edge of the line numbers instead. Hover boxes shown together need the same `getCoords` function, or CodeMirror ignores it.
-- It's the likely cause of `npm run test:lean` failing about half the time in "Lean's quick fixes, and its uses of a name, and Restart File" (`[apply]` "outside of the viewport", with that same style): the page there is
-  395 px wide, with longer lines. Not seen failing with its cause recorded: the one run with diagnostics passed.
+- It's very likely why `npm run test:lean` failed in 6 runs of 10 in "Lean's quick fixes, and its uses of a name, and Restart File" (`[apply]` "outside of the viewport", with that same style): the page there is 395 px
+  wide, with longer lines. With the fix it passed 4 times of 4. A failure was never caught with its cause recorded, though, so if it comes back, look at the scroller's `scrollLeft` first.
 
 ## Lean's ✓✓ marks and gutter icons
 - **After E3: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please

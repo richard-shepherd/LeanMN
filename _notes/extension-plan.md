@@ -27,9 +27,6 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## First: confirm that `test:lean` is reliable (small)
-The hover box fault is fixed (session 57), and is probably why `test:lean` failed about half the time. A few runs in a row would confirm it: `technical-notes.md`, "Boxes whose text starts out of sight".
-
 ## Next: validating on Mathlib, step 4 (a session of its own)
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 3 are done.
 - **Lean's parser as the judge** of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
