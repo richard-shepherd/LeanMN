@@ -40,6 +40,8 @@ export interface TestHost {
   setFixing(how: { isHeld?: boolean; problem?: string }): void
   /** Lean's only message: an info about `about`, which is in the text once. */
   setMessage(about: string, message: string): void
+  /** Lean's hover info for any name: `documentation`, after `delay` ms. None until this is called. */
+  setHover(documentation: string, delay: number): void
   /** What the page has logged. */
   logged(): string[]
 }
@@ -58,6 +60,7 @@ const logged: string[] = []
 let areSuggestionsHeld = false
 let fixingHow: Parameters<TestHost['setFixing']>[0] = {}
 let renamingHow: Parameters<TestHost['setRenaming']>[0] = {}
+let hovering: { documentation: string; delay: number } | undefined
 
 /** The name at `pos` in `text`, if any. */
 function nameAt(text: string, pos: number): string | undefined {
@@ -92,6 +95,16 @@ const host: EditorHost = {
   },
   edited(file) {
     if (file === opened?.file) opened.sync.edited()
+  },
+  async hover(file, pos) {
+    if (!hovering) return null
+    const { documentation, delay } = hovering
+    const text = page.textOf(file)
+    await new Promise((resolve) => setTimeout(resolve, delay))
+    const name = nameAt(text, pos)
+    if (!name) return null
+    const from = text.lastIndexOf(name, pos)
+    return { contents: [documentation], from, to: from + name.length }
   },
   // Stands in for Lean, a moment later.
   async goToDefinition(file, pos) {
@@ -228,6 +241,7 @@ window.testHost = {
     const from = document.text.indexOf(about)
     page.setDiagnostics(file, document.text, [{ from, to: from + about.length, severity: 'info', message }])
   },
+  setHover: (documentation, delay) => void (hovering = { documentation, delay }),
   setRenaming: (how) => void (renamingHow = how),
   edits: () => edits,
   change(text) {

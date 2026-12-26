@@ -11,6 +11,7 @@ import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin, showTooltip, type Tooltip } from '@codemirror/view'
 import { nameOfLetter } from '../core/renaming.ts'
 import { replaceAbbreviation } from './abbreviations.ts'
+import { coordsInSight } from './boxCoords.ts'
 import type { OthersProblem, Renamed, RenameTarget } from './host.ts'
 import { finishField, hostBindsKeys, isSelectAllKey, mathState } from './math.ts'
 import { letterAtCursor } from './typing.ts'
@@ -43,7 +44,7 @@ const shown = StateField.define<{ tooltip: Tooltip; isNote: boolean } | null>({
 
 /** Where `pos` is on the page, down to the bottom of any math beside it: by default the box would cover the bottom of a fraction. */
 function rowCoords(view: EditorView, pos: number) {
-  const at = view.coordsAtPos(pos, 1)
+  const at = coordsInSight(view, pos)
   if (!at) return view.dom.getBoundingClientRect()
   const math = [...view.contentDOM.querySelectorAll('.math')].map((el) => el.getBoundingClientRect())
   const middle = (at.top + at.bottom) / 2

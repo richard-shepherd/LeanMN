@@ -59,6 +59,7 @@ import { findMathRanges, tryParse } from '../core/scanner.ts'
 import { endsInFunction } from '../core/tree.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMath } from '../ui/math.ts'
+import { hoverCoords } from './boxCoords.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
@@ -1236,7 +1237,7 @@ const leanTooltip = hoverTooltip(
         const ticks = piece.place === 'comment' && piece.from < end ? 1 : 0
         dom.append(drawSource(view.state.doc.toString(), piece.expression + ticks, end - ticks))
         if (piece.problem !== undefined) dom.append(drawProblem(piece.problem))
-        return { dom }
+        return { dom, getCoords: hoverCoords(view) }
       },
     }
   },

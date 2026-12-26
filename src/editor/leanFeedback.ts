@@ -7,6 +7,7 @@
 import { RangeSet, StateEffect, StateField, type EditorState, type Extension, type Range, type Text } from '@codemirror/state'
 import { Decoration, EditorView, GutterMarker, closeHoverTooltips, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
 import type { Diagnostic, GutterLook, GutterMark, Progress, Severity } from './host.ts'
+import { hoverCoords } from './boxCoords.ts'
 import { hoverPlace, mapRange, shownRange } from './feedbackRanges.ts'
 import { gutterIcons, hasLineAbove, hasLineBelow, ICON_NAMES } from './gutterIcons.ts'
 import { finishField, mathState } from './math.ts'
@@ -118,7 +119,7 @@ const messageTooltip = hoverTooltip((view, pos, side) => {
         } else el.textContent = diagnostic.message
         dom.append(el)
       }
-      return { dom }
+      return { dom, getCoords: hoverCoords(view) }
     },
   }
 })

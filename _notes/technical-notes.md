@@ -252,10 +252,12 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   inside drawn math. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
   field open), and `subst` with real Lean in `test:lean`.
 
-### A hover box that isn't placed (session 56, cause not found)
-- **`npm run test:lean` fails at times** in "Lean's quick fixes, and its uses of a name, and Restart File": `[apply]` is "outside of the viewport". 2 runs of 3 on session 56's code, and 4 of 7 on the code before it.
-- The box is there, with Lean's message and its hover info, and has room, but its style is still `top: -10000px; left: 0px`, where CodeMirror first puts a tooltip, for the 30 s that the test waits.
-  So its `writeMeasure` was never run for it, or found no position (`coordsAtPos`). The text had just been replaced, and Lean's hover info comes after the message, into the same box. Not known whether he'd ever see it.
+### Boxes whose text starts out of sight (session 57)
+- CodeMirror hides a box whose `pos` is out of sight, sideways too: its style stays `top: -10000px; left: 0px`. Ours are at the start of what they're about, so with a long line scrolled sideways in a
+  narrow tab, resting the mouse on the rest of it showed nothing: messages, Lean's hover info, and drawn math's source. Rename's box took the keyboard while hidden.
+  `boxCoords.ts` puts them at the edge of the line numbers instead. Hover boxes shown together need the same `getCoords` function, or CodeMirror ignores it.
+- It's the likely cause of `npm run test:lean` failing about half the time in "Lean's quick fixes, and its uses of a name, and Restart File" (`[apply]` "outside of the viewport", with that same style): the page there is
+  395 px wide, with longer lines. Not seen failing with its cause recorded: the one run with diagnostics passed.
 
 ## Lean's ✓✓ marks and gutter icons
 - **After E3: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please

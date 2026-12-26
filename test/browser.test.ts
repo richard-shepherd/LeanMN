@@ -1738,6 +1738,64 @@ test('[apply] changes nothing, and says so, if the text changed while Lean answe
   await fileIs(FIXING.replace('ring', 'ring!'))
 })
 
+test('a box about something whose start is scrolled out of sight sideways is still shown, beside the line numbers', { timeout: 20_000 }, async () => {
+  const TEXT = `example (first second : ℝ) (h : first + second + first + second + first = 2) : first = 2 := by\n  simp? [a_long_hypothesis]\n`
+  await open(TEXT)
+  await page.setViewportSize({ width: 395, height: 700 })
+  await page.evaluate(() => testHost.setMessage('simp? [a_long_hypothesis]', 'Try this:\n  [apply] simp only [h]'))
+  /** Scrolls until `el` has its start behind the line numbers, and gives a place in what's left of it. */
+  const scrollInto = async (el: ReturnType<typeof fixes>) => {
+    const gutter = (await page.locator('.cm-gutters').boundingBox())!
+    const edge = gutter.x + gutter.width
+    const { x } = (await el.boundingBox())!
+    await page.locator('.cm-scroller').evaluate((scroller, by) => void (scroller.scrollLeft += by), x - edge + 20)
+    await pause(100)
+    const { x: left, y, height } = (await el.boundingBox())!
+    expect(left).toBeLessThan(edge - 10)
+    return { edge, x: edge + 60, y: y + height / 2 }
+  }
+  const isBeside = async (box: string, edge: number) => {
+    await vi.waitFor(async () => expect((await page.locator(box).boundingBox())?.y).toBeGreaterThanOrEqual(0), 3000)
+    const { x } = (await page.locator('.cm-tooltip', { has: page.locator(box) }).boundingBox())!
+    expect(Math.abs(x - edge)).toBeLessThan(2)
+  }
+
+  const underlined = page.locator('.cm-line').nth(1).locator('[class*="lean-info"]').first()
+  let at = await scrollInto(underlined)
+  await page.mouse.move(at.x, at.y)
+  await isBeside('.lean-messages', at.edge)
+  // With Lean's hover info in the same box.
+  await page.mouse.move(0, 0)
+  await showsCount(page.locator('.lean-messages'), 0)
+  await page.evaluate(() => testHost.setHover('About it.', 50))
+  await page.mouse.move(at.x, at.y)
+  await isBeside('.lean-hover', at.edge)
+  await isBeside('.lean-messages', at.edge)
+
+  // The Lean source of drawn math.
+  await page.mouse.move(0, 0)
+  await showsCount(page.locator('.lean-messages'), 0)
+  at = await scrollInto(page.locator('.math').first())
+  await page.mouse.move(at.x, at.y)
+  // Too wide to start beside the numbers, so it's moved to fit.
+  await vi.waitFor(async () => {
+    const { x, y } = (await page.locator('.lean-source').boundingBox())!
+    expect(y).toBeGreaterThanOrEqual(0)
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(x).toBeLessThan(at.edge)
+  }, 3000)
+})
+
+test("the box for a new name is shown when the name's start is scrolled out of sight sideways", async () => {
+  await open(`example : True := by\n  exact a_very_long_name_for_a_hypothesis_that_goes_on_and_on_for_longer_than_that\n`)
+  await page.setViewportSize({ width: 395, height: 700 })
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+  await press('F2')
+  await page.locator('.rename-box input').waitFor()
+  await vi.waitFor(async () => expect((await page.locator('.rename-box').boundingBox())?.y).toBeGreaterThanOrEqual(0), 3000)
+})
+
 test('[apply] finishes the math being typed first, keeping its changes', async () => {
   const TEXT = 'example {x : ℝ} : x = 2 := by simp?\n'
   await open(TEXT)

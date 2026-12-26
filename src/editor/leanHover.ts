@@ -4,6 +4,7 @@
  * nothing is asked there, nor in an open math field.
  */
 import { hoverTooltip } from '@codemirror/view'
+import { hoverCoords } from './boxCoords.ts'
 import { hoverHtml } from './hoverHtml.ts'
 import type { HoverInfo } from './host.ts'
 import { hoverPlace } from './feedbackRanges.ts'
@@ -31,7 +32,7 @@ export const leanHover = (ask: AskHover) =>
           const dom = document.createElement('div')
           dom.className = 'lean-hover'
           dom.innerHTML = hoverHtml(info.contents)
-          return { dom }
+          return { dom, getCoords: hoverCoords(view) }
         },
       }
     },
