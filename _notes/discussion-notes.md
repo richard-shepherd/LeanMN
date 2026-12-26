@@ -8,15 +8,14 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 55 (2026-12-26).** He wants typing validated on Mathlib, for our own use. He agreed the aim (under Typing) and left Claude to it. Done: a field becomes
-  raw Lean by itself, Ctrl+L keeps what was typed, the typing survey finishes every line, and `npm run survey` checks every drawn line of Mathlib. Typed as Lean, all 180
-  of the book's lines sampled and 259 of the last 260 of Mathlib's are saved right. What's left is in `extension-plan.md`.
+- **Last session: 55 (2026-12-26).** Validating typing on Mathlib, steps 1 to 3 of 4, which he left to Claude: a field becomes raw Lean by itself, Ctrl+L keeps what was
+  typed, and `npm run survey` checks every drawn line of Mathlib. Typed as Lean, 180 of 180 lines of the default folders and 259 of 260 of Mathlib's were saved right.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
-  - **His choices**, listed in `extension-plan.md`: commands that mean one symbol in a field and another in Lean (`\subset`), `x.y`, and `map` when `m`, `a` and `p` are variables.
+  - **His choices**, listed in `extension-plan.md` with Claude's suggestions: commands that mean one symbol in a field and another in Lean (`\subset`), `x.y`, and `map` when `m`, `a` and `p` are variables.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
@@ -30,8 +29,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor.
-- **Next: his notes from the book** (*The Mechanics of Proof*), so start by asking for them. Nothing else is planned. Only if he misses them: Find
-  All References, Peek Definition and multiple cursors (`extension-plan.md`).
+- **Next: step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
+  book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -64,8 +63,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **A VS Code extension with a custom editor (Option B)**, chosen after a spike (session 11): with the file open only
   in a custom editor, Lean still checks it, its errors can be read, goals and hovers work. It's Lean's official editor. The core doesn't depend on the host (`src/editor/host.ts`), so a
   web version stays possible.
-- **The extension's ID is `richard-shepherd.lean-mn`**, with the publisher he registered on the VS Code Marketplace (session 50). He asked
-  about making it public, but nothing is published or planned yet: `extension-plan.md` has what's needed first.
+- **The extension's ID is `richard-shepherd.lean-mn`.** Nothing is published: `extension-plan.md` has what's needed first.
 - **The infoview** is the official one, run in our own panel (a separate panel, like the standard one), following our
   cursor. **Goals and hypotheses are drawn in MN by default**, by the editor's rules for what's drawn; messages stay Lean's text.
   In MN, Lean's hovers and clicks are lost, which the user is fine with, **as long as the switch gives back the original
@@ -123,8 +121,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   `<=`, `>=`, `!=`, `*`, `->`, `<->`, Lean's backslash abbreviations, `\and`, `\or`, Greek `\a` `\b` `\g` `\e` `\m`.
 - **Math is saved while its field is open**, 0.3 s after typing stops, whatever its state, so Lean gives feedback on
   what's been typed. The editor's text changes when the field is left, as one undo step.
-- **Unfinished math is kept:** a line ending in `+` may continue below. Math with no Lean version at all (an empty box or
-  √, `fun`) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
+- **Unfinished math is kept:** a line ending in `+` may continue below. Math that has no Lean version yet (an empty box or
+  √) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
 - End and Home take two presses in a field: end of the math, then end of the line.
 - Multi-line expressions are edited one line at a time (yes for now); ↑/↓ moves between their lines.
 

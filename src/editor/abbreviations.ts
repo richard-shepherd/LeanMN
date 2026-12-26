@@ -1,4 +1,4 @@
-/** Lean's abbreviations, such as `\R` for ℝ, in the text around the math. They work as in VS Code. */
+/** Lean's abbreviations, such as `\R` for ℝ, in the text around the math, where they work as in VS Code. `rawLean.ts` uses them in math fields. */
 import { AbbreviationProvider } from '@leanprover/unicode-input'
 
 const provider = new AbbreviationProvider({ abbreviationCharacter: '\\', customTranslations: {}, eagerReplacementEnabled: true })

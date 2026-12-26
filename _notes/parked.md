@@ -39,13 +39,13 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - **If a long file feels slow:** one analysis per text (tokens, comments, scope), shared by drawing, colouring and typing. It
   took about 8 ms in all for 400 lines, and 31 ms for 1,575.
 - **Edits, rare:** if changes here and elsewhere overlap, all the page's unsent edits are lost, not only the overlapping ones; tidying
-  strips spaces at the ends of lines inside strings; Edit as Lean, on math with no Lean version, puts AsciiMath in the file; and closing
+  strips spaces at the ends of lines inside strings; and closing
   the tab loses math with no Lean version, with no question asked.
 - **The infoview, low cost:** its `applyEdit` ignores document versions, and creating or renaming files; after n restarts, Lean's
   notifications are sent n+1 times (the Lean extension's does the same); and the text tab that `LeanStarter` closes could be the user's own.
 - **Only for tests:** the page posts its whole text (`shown`) after every change.
-- **Typing:** `2|n` with a plain bar saves `2 * |n`, though ∣ was probably meant; new `(mod n)` math is `[ZMOD n]` even in ℕ; `\sin`, `\log`,
-  `\max`, `\lfloor` and `\pm` have no Lean version.
+- **Typing:** `2|n` with a plain bar saves `2 * |n`, though ∣ was probably meant; new `(mod n)` math is `[ZMOD n]` even in ℕ; `\sin`, `\log` and
+  `\max` have no Lean version (`\pm` and `\lfloor` turn the field into plain Lean).
 - **A question of look, for him:** `f (x + 1)` and `a * (b + c)` differ only by a thin space, with one-letter names.
 - **The infoview's syntax colours** (Lean's own view, new in v0.0.247) are its standard light or dark ones, not those of the user's theme, as the
   Lean extension's infoview has.

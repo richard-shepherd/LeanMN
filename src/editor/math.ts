@@ -1,8 +1,8 @@
 /**
  * Draws the math in place, and swaps a drawn piece for a MathLive field while it's being edited.
  *
- * Typing where math belongs opens a new field, so plain Lean is only used for math when the
- * user asks for it. Ctrl+M opens a field anywhere else. A host can bind Ctrl+M and Ctrl+L itself
+ * Typing where math belongs opens a new field. It becomes plain Lean when the user asks for it, or when
+ * what's typed can't be drawn (`rawLean.ts`). Ctrl+M opens a field anywhere else. A host can bind Ctrl+M and Ctrl+L itself
  * (`hostBindsKeys`), and run their commands with `runMathCommand`.
  *
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.

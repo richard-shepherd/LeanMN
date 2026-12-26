@@ -27,8 +27,23 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## Next
-Nothing is planned: his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
+## Next: validating on Mathlib, step 4 (a session of its own)
+A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 3 are done.
+- **Lean's parser as the judge** of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
+- Then larger typing samples, different each time.
+
+**For him to choose,** with Claude's suggestions:
+- Commands that are one symbol in a field and another in Lean: `\subset` (⊂, Lean's is ⊆), `\equiv` (≡, Lean's is ≃), `\varphi` (φ, Lean's is ϕ) and `\vartheta` (θ, Lean's is ϑ).
+  By his rule Lean's would win, but the list shows the field's. Suggested: Lean's for all but `\equiv`. `\cdot`, `\times`, `\div`, `\Rightarrow` and `\Leftrightarrow` differ too, but the
+  field's are more use.
+- `x.y` with both variables is `x * y`. In Lean it's a part of `x`, as in `P.a`. Suggested: Lean's reading.
+- `map g p` is `m * a * p g p` if `m`, `a` and `p` are all variables. Suggested: three letters or more, then a space and an argument, are a name.
+
+**Known, and rare.** Typing: `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split; `⟨_, hx⟩ a` gets a `*`; `(a + b` with
+`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. Editing a drawn line: 10 of Mathlib's 189,216 would change by more than
+brackets, such as `x * y` drawn as `xy` when `xy` is a name too, and `MOD` and `ZMOD` in one line.
+
+After that, his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
 VS Code's own handling makes them the riskiest.
 
 ## If publishing on the Marketplace
@@ -62,17 +77,3 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
 - **The Lean extension's internals** may change in an update (last checked against v0.0.247), and so may its infoview's
   files. We check for what we use at start (`leanCheck.ts`). Run `npm run test:lean` after it updates.
 - **VS Code's internal `reopenActiveEditorWith`**: `npm run test:vscode` covers it.
-
-## Validating on Mathlib (session 55)
-A tool for our own validation, not for advertising (user). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now.
-**Next, a session of its own:** Lean's parser as the judge of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
-Then larger samples, different each time.
-
-**For him to choose:**
-- Commands that are one symbol in a field and another in Lean: `\subset` (⊂, Lean's is ⊆), `\equiv` (≡, Lean's is ≃), `\varphi` (φ, Lean's is ϕ) and `\vartheta` (θ, ϑ).
-  `\cdot`, `\times`, `\div`, `\Rightarrow` and `\Leftrightarrow` differ too, but the field's are more use. By his rule Lean's would win, but the list shows the symbol.
-- `x.y` with both variables is `x * y`. In Lean it's a part of `x`, as in `P.a`.
-- `map g p` is `m * a * p g p` if `m`, `a` and `p` are all variables.
-
-**Known, and rare:** `V(H)`, `E(G)` and `H ≤c G`, which look like products; `(a + b` with `+ c)` on the next line gets a `)` too many; `letI : ` typed after a calc step; `f n!^2` is
-`f ((n !) ^ 2)`, unlike `f x^2`; `x * y` drawn as `xy` when `xy` is a name too; `MOD` and `ZMOD` in one line. In all, 11 of Mathlib's 189,216 drawn lines would change if edited.

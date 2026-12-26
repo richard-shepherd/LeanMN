@@ -22,10 +22,12 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `x • y` or `if x = 1 then …`, does that by itself, and stays as you typed it.
+  Math that isn't Lean yet, such as `3ab`, is converted.
 - Ctrl+M and Ctrl+L are VS Code key bindings (**LeanMN: Edit as Math** and **Edit as Lean**), so they can be changed in
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.
-- Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. They work in a math field too, unlisted if they aren't among its own names. ↑ and ↓ choose one,
+- Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
+  They work in a math field too, though its list only has its own names.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
 - `:`, a closing bracket, or a word such as `by` or `from` where Lean has one after the math, also finishes it: `rw [show a = b by ring]` can

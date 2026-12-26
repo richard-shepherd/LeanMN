@@ -1,7 +1,7 @@
 /**
  * Surveys the math in a folder of Lean files (by default Mathlib, in the Scratchpad project's packages):
  * how many statements are drawn, what the ones left plain stop on, and whether every drawn line
- * converts back to the same Lean. Run with `npm run survey [-- folder ...]`. All of Mathlib takes a few minutes, in several processes at once.
+ * converts back to the same Lean. Run with `npm run survey [-- folder ...]`. All of Mathlib takes under two minutes, in several threads.
  *
  * A statement left plain counts only its first stumbling block, so after that is dealt with,
  * the next one shows up. Types such as `ℕ → ℕ` aren't drawn, so they're left out of the counts.
@@ -110,7 +110,7 @@ function survey(files: string[]): Counts {
   return { drawn, plain, types, checked, bracketed, blockers, failures }
 }
 
-/** Surveys the files in several processes at once, each with every so many of them, and adds up what they find. */
+/** Surveys the files in several threads, each with every so many of them, and adds up what they find. */
 async function surveyAll(files: string[]): Promise<Counts> {
   const parts = await Promise.all(
     Array.from({ length: WORKERS }, (_, part) => {

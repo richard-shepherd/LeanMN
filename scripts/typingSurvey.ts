@@ -7,7 +7,7 @@
  * `3 * a * b`. Then Enter, if a field is still open. The outcomes, worst first:
  * - different: it saved something else, and gave no sign of it. These are the ones to look at.
  * - brackets: only brackets differ, in math that we can't parse, so they may or may not matter
- * - refused: the page said that the math isn't saved, or left it open, as for notation with no Lean version yet
+ * - refused: the page said that the math isn't saved, or left it open. Rare, as notation that isn't drawn becomes plain Lean
  * - same, brackets that don't matter aside, as typed ones are kept
  *
  * It only types whole lines from left to right. It doesn't edit any, or check how they look.

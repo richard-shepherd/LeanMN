@@ -81,7 +81,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
 - **`npm run survey` on all of Mathlib** takes about 100 s, in eight workers, and converts every drawn line back (session 55; before, 40 a file). Of 189,216, 1,351 get brackets that
-  change nothing and 135 differ, of which 11 by more than brackets.
+  change nothing, and 135 are listed as different: 125 of those only get harmless brackets too (read by eye), on lines our parser can't take alone. Run it after changing `scope.ts` or `fromLatex.ts`:
+  it found functions taken for numbers, which the unit tests didn't.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
