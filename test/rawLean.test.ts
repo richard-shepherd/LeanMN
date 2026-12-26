@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest'
+import { asLean, commandKey, isOnlyLean } from '../src/editor/rawLean.ts'
+import type { Names } from '../src/core/scope.ts'
+
+const names: Names = new Map([['x', 'value'], ['f', 'function']])
+
+test.each([
+  ['a :', ':', true], ['a', ':', false],
+  ['f (R :', '=', true], ['(a + b :', '=', false],
+  ['a<|', ' ', false], ['a = f <|', ' ', true], ['a <|', 'b', false],
+  ['a = if ', 'x', true], ['a = if', 'x', false], ['a = gif ', 'x', false],
+  ['x(a', ',', true], ['f(a', ',', false],
+  ['lift.', '{', true], ['a = ', '{', false],
+])('isOnlyLean: %s then %s', (before, key, expected) => expect(isOnlyLean(before, key, true, () => names)).toBe(expected))
+
+test.each([
+  // The field's own.
+  ['x ', 'l', 'e', 'field'], ['x ', 'alpha', ' ', 'field'],
+  // Lean's, for what a field can hold, and can't.
+  ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'smu', 'l', 'lean'], ['x', '-', '1', 'lean'], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
+  ['x : ℕ', 'infty', ')', 'lean'],
+  ['s ', '', ' ', { latex: '\\setminus' }],
+  // Nobody's.
+  ['x ', 'qqq', ' ', 'field'],
+])('commandKey: %s, \\%s then %s', (before, name, key, expected) => expect(commandKey(before, name, key)).toEqual(expected))
+
+test.each([
+  // As it was typed, if it means the same.
+  ['a^2+1', 'a ^ 2 + 1', 'a^2+1'], ['a = ((b))', 'a = b', 'a = ((b))'], ['a!=b ', 'a ≠ b', 'a≠b '],
+  // Typed as math.
+  ['3ab ', '3 * a * b', '3 * a * b '], ['1/x+1', '1 / (x + 1)', '1 / (x + 1)'],
+])('asLean: %s, drawn as %s', (before, lean, expected) =>
+  expect(asLean({ before, after: '' }, { before: lean, after: '' })).toEqual({ before: expected, after: '' }))

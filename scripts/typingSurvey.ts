@@ -213,7 +213,10 @@ async function type(page: Page, text: string, style: Style): Promise<boolean> {
 }
 
 const withoutParens = (e: Expr): Expr =>
-  JSON.parse(JSON.stringify(e), (_, value) => (value?.kind === 'paren' ? value.body : value)) as Expr
+  JSON.parse(JSON.stringify(e, (_, value) => {
+    while (value?.kind === 'paren') value = value.body
+    return value
+  })) as Expr
 
 const words = (text: string) => tokenize(text).map(({ text: t }) => (t === '<=' ? '≤' : t === '>=' ? '≥' : t))
 

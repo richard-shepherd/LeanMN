@@ -11,13 +11,16 @@ import type { Names } from '../core/scope.ts'
 import type { Expr } from '../core/tree.ts'
 import { abbreviationSymbols } from './abbreviations.ts'
 import { ENDING_WORDS } from './slot.ts'
-import type { Typed } from './typedKeys.ts'
+import { fieldSymbol, type Typed } from './typedKeys.ts'
 import { ABBREVIATIONS } from './typing.ts'
 
 const TYPES = ['Prop', 'Type', 'Sort']
 /** Words that start something other than math. Those that end it are dealt with first (`endingWord`). */
 const WORDS = [...KEYWORDS].filter((word) => !TYPES.includes(word) && !ENDING_WORDS.includes(word))
 const AFTER_WORD = new RegExp(`(?<![\\p{L}\\p{N}_'.])(${WORDS.join('|')}) +$`, 'u')
+
+/** The word at the end of `before`, with the space after it, if it's one that starts something other than math. */
+export const lastWord = (before: string): string => AFTER_WORD.exec(before)?.[0] ?? ''
 
 /** Whether `key`, typed after `before`, makes something that a field can't hold. */
 export function isOnlyLean(before: string, key: string, isInBrackets: boolean, names: () => Names): boolean {
@@ -73,6 +76,8 @@ export function commandKey(before: string, name: string, key: string): 'field' |
     const possible = abbreviations.filter(([a]) => a.startsWith(next))
     if (possible.length > 0) return possible.some(([, symbol]) => latexFor(symbol, before) !== undefined) ? 'wait' : 'lean'
   }
+  // Mathlib's `ℕ∞` is a name.
+  if (fieldSymbol(name) === '∞' && before.endsWith('ℕ')) return 'lean'
   const symbol = abbreviationSymbols[name]
   if (symbol === undefined || isFieldName(name)) return 'field'
   const latex = latexFor(symbol, before)
@@ -82,9 +87,17 @@ export function commandKey(before: string, name: string, key: string): 'field' |
 /** Whether something without a Lean version is only unfinished, so should stay as it's drawn. */
 export const isUnfinished = (problem: string) => problem === 'empty box' || problem === 'unmatched bracket'
 
+/** What an expression means, as text, whatever brackets it has. */
+export const meaningOf = (e: Expr): string =>
+  JSON.stringify(e, (key, value: Expr) => {
+    if (key === 'start' || key === 'end') return undefined
+    while (value?.kind === 'paren') value = value.body
+    return value
+  })
+
 function parsed(text: string): string | null {
   try {
-    return JSON.stringify(parseExpr(text), (key, value: Expr) => (key === 'start' || key === 'end' ? undefined : value?.kind === 'paren' ? value.body : value))
+    return meaningOf(parseExpr(text))
   } catch (e) {
     if (e instanceof UnsupportedError) return null
     throw e

@@ -63,7 +63,7 @@ import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
 import { canContinue, endsWithWord, findSlot } from './slot.ts'
-import { asLean, commandKey, continuesName, isOnlyLean, isUnfinished } from './rawLean.ts'
+import { asLean, commandKey, continuesName, isOnlyLean, lastWord, isUnfinished } from './rawLean.ts'
 import { fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
   caretX, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
@@ -910,8 +910,11 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   const character = isCharacter ? key : ''
   if (name === null) {
     if (field.mode === 'math' && isCharacter && isOnlyLean(before!, key, isInBrackets(field), () => namesInField(view))) {
-      const lean = asLean(typed, leanAtCursor(view, field))
-      return editAsLean(view, { ...lean, before: lean.before + key })
+      // The field may have taken the word for a product, or for something with no Lean, so what's before it is converted without it.
+      const word = lastWord(before!)
+      for (let i = 0; i < word.trimEnd().length + (word ? 1 : 0); i++) field.executeCommand('deleteBackward')
+      const lean = asLean({ ...typed, before: before!.slice(0, before!.length - word.length) }, leanAtCursor(view, field))
+      return editAsLean(view, { ...lean, before: lean.before + word + key })
     }
     return false
   }
