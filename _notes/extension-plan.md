@@ -63,21 +63,16 @@ changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's
   files. We check for what we use at start (`leanCheck.ts`). Run `npm run test:lean` after it updates.
 - **VS Code's internal `reopenActiveEditorWith`**: `npm run test:vscode` covers it.
 
-## Left from the typing survey (session 54)
-What `npm run survey:typing` still lists as different, all rare: `(a + b` with `+ c)` on the next line gets a `)` too many (not if the first line
-ends in an operator); `<|`; `S\{0}` with no spaces; `(f .fst)`; `ℤ√d` in Mathlib's `(n : ℤ√d).im`. And `f n!^2` is still `f ((n !) ^ 2)`, unlike `f x^2`.
+## Validating on Mathlib (session 55)
+A tool for our own validation, not for advertising (user). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now.
+**Next, a session of its own:** Lean's parser as the judge of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
+Then larger samples, different each time.
 
-## Proposed: validating on all of Mathlib (session 55, his idea, not agreed yet)
-**Decided (user):** it is a tool for our own validation, not for advertising. Typing matters most: what is typed is either drawn as MN and saved as
-equivalent Lean (extra brackets are fine), or stays as raw Lean, unaltered. No 10-hour run for now. The aim is worded in
-`discussion-notes.md`, under Typing. **Not decided:** whether to start 1 and 2. Fields turning into raw Lean by themselves is a step of its own, before 4.
-**The survey mustn't get stuck** on valid Lean that our rules don't cover (user): it should switch to Lean, as he would with Ctrl+L, and finish the line.
-**Ctrl+L loses what was typed when math has no Lean version** (tried in session 55), as `editAsLean` falls back on `convertLatexToAsciiMath`: `fun x => x^2+1`
-becomes `f u n x=>x^2+1`, `x \smul y=g` becomes `x y=g`, and `x^2/` becomes `(x^2)/(())`. Fix this first, by keeping the keys typed or something like it: the
-fallback and the survey both need it.
-Mathlib has about 329,000 lines with math in proofs and statements. Typing 1,500 at random took 157 s, so all of them would take about 10 hours.
-1. Fix what those 1,500 found, typed as Lean (14 different, 6 brackets): `a :: l`, `(R := R)`, `→₀`, `.{u}`, `s(a, b)`, `V(H)`, `≤c`, `s.get? n`, `⋃₀`, `if h : … then`,
-   `⟨x, hx⟩` after `(hx : …)`, `(fun n => …)`. Look into the 59 refused though we draw all their math, such as `x % 2 = y % 2 ↔ …`: some may be the script's fault.
-2. Drawing, no browser: every line of Mathlib, not 40 a file, either converts back to the same Lean or is left as it is.
-3. Lean's parser as the judge of what's saved, not ours, as a mistake in our parser hides itself. Needs each file's own notation and `open`s.
-4. Typing: a larger sample, different each time, then all of it in a run that can be stopped and resumed.
+**For him to choose:**
+- Commands that are one symbol in a field and another in Lean: `\subset` (⊂, Lean's is ⊆), `\equiv` (≡, Lean's is ≃), `\varphi` (φ, Lean's is ϕ) and `\vartheta` (θ, ϑ).
+  `\cdot`, `\times`, `\div`, `\Rightarrow` and `\Leftrightarrow` differ too, but the field's are more use. By his rule Lean's would win, but the list shows the symbol.
+- `x.y` with both variables is `x * y`. In Lean it's a part of `x`, as in `P.a`.
+- `map g p` is `m * a * p g p` if `m`, `a` and `p` are all variables.
+
+**Known, and rare:** `V(H)`, `E(G)` and `H ≤c G`, which look like products; `(a + b` with `+ c)` on the next line gets a `)` too many; `letI : ` typed after a calc step; `f n!^2` is
+`f ((n !) ^ 2)`, unlike `f x^2`; `x * y` drawn as `xy` when `xy` is a name too; `MOD` and `ZMOD` in one line. In all, 11 of Mathlib's 189,216 drawn lines would change if edited.

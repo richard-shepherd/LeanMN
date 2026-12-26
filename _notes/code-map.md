@@ -17,6 +17,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 |---|---|
 | Notation (new symbol or operator) | "To add notation", below |
 | Where math is drawn or opens | `scanner.ts`, `slot.ts`; then `npm run survey:places` |
+| When a field becomes plain Lean | `rawLean.ts` |
 | Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts`. Then `npm run survey:typing` |
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`). The infoview's binding stays last, and a `linux` key needs a `win` one |
 | A setting | `vscode/src/look.ts` (and `lineNumbers.ts`), and `vscode/package.json` |

@@ -11,7 +11,7 @@ The quick choices first, then mock-ups of the bigger ones.
 - (d) `{x | p}` uses ∣, also divides (the first ∣ in a set is the separator).
 - (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they can't be told apart.
 - (f) Not done, as how they should look is a choice: `fun x => e` (13k in Mathlib; `x ↦ e`?), `•` (7k), `x⁻¹` (5k; `x^{-1}` is `x ^ (-1)` already), `↑n` (4k; Lean prints it in goals, so it shows in the infoview; Claude would show it, not hide it), `f '' s` and `f ⁻¹' s`, `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `Even n` and other statements that are only a name applied (left as text in the editor and the infoview), `if … then … else` inside math (the condition of an `if` in code is drawn), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
-- (g) Older, ~1% of drawn Mathlib lines convert back differently when edited: `f x ^ 2` comes back as `(f x) ^ 2` (drawn with brackets); names the scope takes for numbers get a `*` (`ringExpChar R`); `s / ⋃ i, t i` gets brackets. Unedited lines are never changed.
+- (g) Editing a drawn line may add brackets that change nothing: `f x ^ 2` comes back as `(f x) ^ 2` (drawn with brackets), and `s / ⋃ i, t i` gets some. Unedited lines are never changed.
 - (h) **A fault, rare:** brackets that we add when drawing, around something on two lines, are lost in part when one line is edited, as each line is
   typed by itself: `f x⏎ y ^ 2` becomes `(f z⏎ y ^ 2`, and `2 * -(a +⏎ b)` similarly. Lean reports it. Fix: leave such math as text, as is
   done for `n %⏎ 2 * k` (`product` in `toLatex.ts`), or draw it without the brackets.
@@ -57,3 +57,7 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - Whether he wants lemmas' types in the documentation panel in MN, as goals are.
 - Whether to add tactics where Lean suggests only names: on the line after `simp`, `exact h` and
   others that could carry on. Ctrl+Space on the blank line does list them.
+- **Claude in VS Code** works with our editor (open file, Lean's errors, its edits show at once), except seeing the
+  selection (and whether it's told when the open file changes is untested). Low priority.
+- **No key added to the tooltip of the infoview's Restart File button** (he asked; Claude advised against): the button is Lean's, and
+  extensions can't look up a key that's been remapped. The Command Palette shows it.

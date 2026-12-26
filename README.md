@@ -21,10 +21,10 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:`, `)` or `]` ends it and carries on in the text, and so do words such as `by` and `at`. In brackets, or after `∃ x`, a `:` is for a type, as in `(n : ℝ)`.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
-- Ctrl+L switches some math to plain Lean, until the cursor leaves it.
+- Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `x • y` or `if x = 1 then …`, does that by itself, and stays as you typed it.
 - Ctrl+M and Ctrl+L are VS Code key bindings (**LeanMN: Edit as Math** and **Edit as Lean**), so they can be changed in
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.
-- Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
+- Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. They work in a math field too, unlisted if they aren't among its own names. ↑ and ↓ choose one,
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.

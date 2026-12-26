@@ -281,7 +281,13 @@ class Line {
    * as in `∀ x > 2n`. Before one, names next to each other are separate names, not a product.
    * A type can have its own, as in `∀ f : ∀ i, α i, p f`.
    */
-  private readonly quantifiers: { depth: number; isBound: boolean }[] = []
+  private readonly quantifiers: { depth: number; isBound: boolean; /** The depth of a bracket whose `:` has come, as in `∀ (h : a = 2n)`. */ typed?: number }[] = []
+
+  /** Whether what's next is one of the names after a `∀` or `∃`, which only have spaces between them. */
+  private get isInNames() {
+    const { binders } = this
+    return binders !== undefined && !binders.isBound && !(binders.typed !== undefined && this.open.length >= binders.typed)
+  }
 
   /** The innermost `∀` or `∃` whose comma hasn't come yet. */
   private get binders() {
@@ -392,7 +398,10 @@ class Line {
       }
       this.prefix(`${symbol} `, 0)
       this.quantifiers.push({ depth: this.open.length, isBound: false })
-    } else if (token === ':' && (this.binders || this.open.length > 0)) this.operator(':')
+    } else if (token === ':' && (this.binders || this.open.length > 0)) {
+      if (this.binders && this.open.length > this.binders.depth) this.binders.typed ??= this.open.length
+      this.operator(':')
+    }
     // In brackets, as in `(a, b)`, `{a, b}` or `⟨a, b⟩`, unless they hold a `∀` whose comma this is.
     else if ((token === ',' || token === '{,}') && this.open.length > (this.binders?.depth ?? -1) && /^[)}⟩]$/.test(this.closers.at(-1) ?? '')) {
       this.text = `${this.text.trimEnd()}, `
@@ -439,9 +448,10 @@ class Line {
     }
     const isDeclared = (name: string) => (this.names.get(name) ?? 'proof') !== 'proof'
     const isVariable = ({ text }: NamePart) => text === 'π' || isDeclared(text)
-    // `mx` may be a name of its own, next to `m` and `x`, and so may a hypothesis `hx`.
+    // `mx` may be a name of its own, next to `m` and `x`. So may a hypothesis `hx`, where one could come: `f hx` or `⟨x, hx⟩`.
+    const isHypothesis = this.names.has(text) && (this.isBeforeArgument() || this.last === ',' || this.text.endsWith('⟨'))
     // A dot is for multiplication only between single letters: `I.face` is a name, whatever `f`, `a`, `c` and `e` are.
-    const isProduct = parts.length > 1 && !/\.\p{L}{2}|\p{L}{2}\./u.test(text) && parts.every(isVariable) && !this.names.has(text)
+    const isProduct = parts.length > 1 && !/\.\p{L}{2}|\p{L}{2}\./u.test(text) && parts.every(isVariable) && !isDeclared(text) && !isHypothesis
     if (!isProduct && isReserved(text)) throw new UnsupportedError(`'${text}' can't be in math`)
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
       const atom = { text: name, prec: PREC.atom }
@@ -554,7 +564,7 @@ class Line {
   }
 
   /** Whether an operand that comes now, other than a bracket, is a function's argument. */
-  private isBeforeArgument = () => this.last === 'operand' && this.callable !== 'no' && this.space && this.text !== '' && !(this.binders && !this.binders.isBound)
+  private isBeforeArgument = () => this.last === 'operand' && this.callable !== 'no' && this.space && this.text !== '' && !this.isInNames
 
   private lower(prec: number) {
     if (this.open.length === 0) this.prec = Math.min(this.prec, prec)
@@ -593,7 +603,7 @@ class Line {
     this.space = false
     // At the start of a line, an operand that follows another is left for the parser to judge.
     if (this.last === 'operand' && this.text) {
-      if (this.binders && !this.binders.isBound) this.text += ' '
+      if (this.isInNames) this.text += ' '
       else if (isArgument) {
         if (this.atom.isArgument) this.bracketEnding()
         this.text += ' '
@@ -741,6 +751,7 @@ class Line {
   private closeBracket(closer: string) {
     this.side = undefined
     const isArgument = this.open.pop()
+    if (this.binders?.typed !== undefined && this.open.length < this.binders.typed) delete this.binders.typed
     const outside = this.outside.pop()
     if (outside) {
       this.current = outside.current

@@ -124,7 +124,9 @@ export class Scope {
   private definition(i: number) {
     if (!this.isName(i)) return
     const hasArguments = OPENERS.has(this.tokens[i + 1]?.text ?? '')
-    const kind = hasArguments ? 'function' : this.typeAfter(i + 1)
+    const type = this.typeAfter(i + 1)
+    // `def commProb : ℚ` may have arguments from `variable (M)`, as in `commProb M`.
+    const kind = hasArguments ? 'function' : type === 'value' ? 'unknown' : type
     this.lasting.set(this.tokens[i]!.text, kind)
     this.names.set(this.tokens[i]!.text, kind)
   }
@@ -149,14 +151,15 @@ export class Scope {
 
 /**
  * The names that can be used in the expression at `start` to `end`. As well as the declared ones,
- * these are the names that it already contains, so that editing `a * b` can't turn it into `ab`.
+ * these are the names that it already contains, so that editing `a * b` can't turn it into `ab`. `isLean` is false if it
+ * may have been typed as math, where `n (k + 1)` is a product. In Lean, it shows that `n` is a function, whatever we took it for.
  */
-export function namesFor(text: string, start: number, end: number): Names {
+export function namesFor(text: string, start: number, end: number, isLean = true): Names {
   const tokens = tokenize(text)
   const scope = new Scope(tokens)
   let i = 0
   for (; i < tokens.length && tokens[i]!.start < start; i++) scope.visit(i)
-  return addNames(new Map(scope.names), tokens.slice(i).filter((t) => t.start < end))
+  return addNames(new Map(scope.names), tokens.slice(i).filter((t) => t.start < end), isLean)
 }
 
 /**
@@ -174,7 +177,9 @@ export function namesInComment(text: string, pos: number, lean: string): Names {
   return addNames(new Map(scope.names), tokenize(lean))
 }
 
-function addNames(names: Map<string, NameKind>, tokens: Token[]): Names {
+function addNames(names: Map<string, NameKind>, tokens: Token[], isLean = false): Names {
+  /** Functions that are also multiplied by something in brackets. */
+  const factors = new Set<string>()
   /** Whether this is among the names after `∀` or `∃`, as in `∃ x y z,`, where `x` isn't applied to `y`. */
   let isBinding = false
   for (let i = 0; i < tokens.length; i++) {
@@ -183,14 +188,20 @@ function addNames(names: Map<string, NameKind>, tokens: Token[]): Names {
     else if (kind === 'sym' && name !== '(' && name !== '!') isBinding = false
     if (kind !== 'ident' || KEYWORDS.has(name) || name === '_') continue
     const next = tokens[i + 1]
+    const previous = tokens[i - 1]
+    // The `p` of `coeff p a` is only an argument.
+    const isArgument = previous && !previous.firstOnLine === !tokens[i]!.firstOnLine && (previous.kind === 'num' || (previous.kind === 'ident' && !KEYWORDS.has(previous.text)) || (CLOSERS.has(previous.text) && previous.end < tokens[i]!.start))
     const isApplied =
-      !isBinding && next && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
+      !isBinding && !isArgument && next && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
     const known = names.get(name)
     // `3ab` typed as text is a product, so `ab` isn't a name.
     if (known === undefined && /^\p{L}{2,}$/u.test(name) && [...name].every((letter) => (names.get(letter) ?? 'proof') !== 'proof')) continue
-    if (isApplied && known !== 'value') names.set(name, 'function')
+    if (isApplied && (isLean || known !== 'value') && !factors.has(name)) names.set(name, 'function')
     // A product of functions, `f * (g + h)`, is drawn just like f applied to g + h.
-    else if (known === 'function' && next?.text === '*' && tokens[i + 2]?.text === '(') names.set(name, 'unknown')
+    else if (known === 'function' && next?.text === '*' && tokens[i + 2]?.text === '(') {
+      names.set(name, 'unknown')
+      factors.add(name)
+    }
     else if (known === undefined || known === 'proof') names.set(name, 'unknown')
   }
   return names

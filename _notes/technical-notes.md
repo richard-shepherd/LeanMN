@@ -80,8 +80,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   A `'` isn't the start of a character after `⁻¹`, `'`, `∑`, `∘` or `]`, as Lean has tokens such as `⁻¹'` and `]'`.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
-- **`npm run survey` on all of Mathlib** takes over 100 s. It accepts folders, so four parts at once, of similar size, take well under that. About
-  1% of lines convert back differently: mostly added brackets, and the names in `parked.md`, (g).
+- **`npm run survey` on all of Mathlib** takes about 100 s, in eight workers, and converts every drawn line back (session 55; before, 40 a file). Of 189,216, 1,351 get brackets that
+  change nothing and 135 differ, of which 11 by more than brackets.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
@@ -419,7 +419,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
-  the same Lean (results in `_notes/survey/run*.json`). After run 5 (session 30), 61.9% of Mathlib's statements are
+  the same Lean (results in `_notes/survey/run*.json`). After run 6 (session 55), 62.5% of Mathlib's statements are
   drawn, and all of the book's. A statement stays plain if it has any notation the parser lacks.
 
 ## Packaging and the look's settings (session 50)
@@ -435,13 +435,27 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   for those it goes by the name.
 - **Math in comments, when not drawn,** can still be opened with Ctrl+M: `editAsMath` looks for it in the text.
 
+## What's typed in a field, as text (session 55)
+- `typedKeys.ts` keeps the text for each state of the field (its LaTeX and the cursor), updated at the next key, once MathLive has dealt with the last. So **anything we insert ourselves
+  in a field has to be followed by `setTyped`**, or the text is lost there, as it was after every `|`. A key that ends the math mustn't be noted, or it's in the text twice.
+- MathLive: `['complete', 'reject']` drops a `\command` that's being typed. While there is one, the cursor counts as in that, not in the exponent around it. The first key after it doesn't count
+  as the first of two, as in `<=` (`noteFinished`). It writes `%` as `\%`, and a `₁` put in a subscript as `\_{1}`.
+- **Names** (`scope.ts`): a `def` with only a type may have arguments from `variable (…)`, so isn't a number. In Lean that's there already, `d a` shows that `d` is a function.
+- In `JSON.stringify`, a replacer's own result isn't passed to it again, so taking off double brackets needs a loop.
+
 ## Typing survey (session 54)
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
   notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
   depended on speed.
-- It types a space after each `\command`, so it can't find what goes wrong with other keys there, as `(n : \R)` did (`finishCommand`).
+- As Lean, it types Lean's own abbreviations, and the next key finishes them if it can. As MN, it types MathLive's names. It never gives up on a line, as the field becomes Lean.
 - **MathLive, found by it:** a new `\sqrt` is selected whole, unlike a fraction's first box. `x'` has its prime as an exponent, which the next `^` replaces, and so does
   `^` after any exponent that a digit has left. `)` typed in a box closes two pairs. A pair not closed yet has `rightDelim` `?`, but `field.value` closes it.
   The key that opens a field isn't in the buffer for shortcuts of two keys, such as `<=`.
 - The atom before the cursor may be a pair that was just closed. To know whether the cursor is in brackets, start from its parent.
 - Vitest hides what a passing test prints: for a throwaway test that logs its results, add `--silent=false`.
+
+## What an extension like ours can and can't take from VS Code
+- **Inheriting VS Code's editor features:** only Lean's data can be inherited, through VS Code's
+  `vscode.execute*Provider` commands (as hovers are; other extensions' providers come too), or from Lean itself through
+  the Lean extension's client (suggestions). VS Code's editor UI can't, as its commands act on the active text editor and
+  ours is a webview, so each feature needs its own UI, usually a CodeMirror package. A hidden text editor or Monaco were rejected.

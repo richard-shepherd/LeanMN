@@ -18,9 +18,10 @@ test('binders', () => {
   })
 })
 
+// `two` could have arguments from a `variable (…)`.
 test('names are forgotten at the next statement, except from variable and def', () => {
   const text = 'variable {n : ℕ}\ndef sq (x : ℝ) := x * x\ndef two : ℕ := 2\nexample (y : ℤ) : || := foo'
-  expect(names(text)).toEqual({ n: 'value', sq: 'function', two: 'value', y: 'value' })
+  expect(names(text)).toEqual({ n: 'value', sq: 'function', two: 'unknown', y: 'value' })
 })
 
 test('names introduced inside a proof', () => {
@@ -41,6 +42,9 @@ test('the expression gives names too, so that editing it keeps its meaning', () 
     p: 'unknown', q: 'unknown', u: 'function', x: 'unknown', v: 'function', y: 'unknown',
   })
   expect(names('example (f g : ℝ → ℝ) : |f * (g + g)| := x')).toEqual({ f: 'unknown', g: 'function' })
+  // Only an argument, and a function that it shows we were wrong about.
+  expect(names('example : |c p a = p * (a + 1)| := x')).toEqual({ c: 'function', p: 'unknown', a: 'unknown' })
+  expect(names('example (d a : ℕ) : |0 < d a| := x')).toEqual({ d: 'function', a: 'value' })
 })
 
 test('a term with its type is not a binder, but binders after ∀ and fun are', () => {

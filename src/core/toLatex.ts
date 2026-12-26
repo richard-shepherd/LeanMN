@@ -265,7 +265,7 @@ const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\le
 function needsDot(left: Expr, right: Expr): boolean {
   let last = left
   // What's drawn last. The layout ends a fraction or an exponent.
-  while (last.kind === 'neg' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'neg' ? last.arg : last.right
+  while (last.kind === 'neg' || last.kind === 'card' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'binary' ? last.right : last.arg
   let first = right
   while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'compl') first = first.kind === 'binary' ? first.left : first.arg
   return (

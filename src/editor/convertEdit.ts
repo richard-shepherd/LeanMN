@@ -27,7 +27,7 @@ const words = (text: string) => tokenize(text).map((t) => t.text).join(' ')
 export function namesForPiece(text: string, piece: Piece, end: number): Names {
   return piece.place === 'comment'
     ? namesInComment(text, piece.from, withoutBackticks(text.slice(piece.from, piece.to)))
-    : namesFor(text, piece.expression, end)
+    : namesFor(text, piece.expression, end, !piece.isConversion)
 }
 
 /**

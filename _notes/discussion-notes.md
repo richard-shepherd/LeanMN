@@ -8,13 +8,15 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 54 (2026-12-25).** He couldn't type `rw [show a = b by ring]`: fixed, he tried it, and it works. Then, at his suggestion, a
-  survey that types real Lean into the page (`npm run survey:typing`), fixes for what it found (√, `x'^2`, `(n : ℝ)` and more), and three
-  changes he chose: a power after `f x`, what a space leaves, and `foo(x)` (under Typing).
+- **Last session: 55 (2026-12-26).** He wants typing validated on Mathlib, for our own use. He agreed the aim (under Typing) and left Claude to it. Done: a field becomes
+  raw Lean by itself, Ctrl+L keeps what was typed, the typing survey finishes every line, and `npm run survey` checks every drawn line of Mathlib. Typed as Lean, all 180
+  of the book's lines sampled and 259 of the last 260 of Mathlib's are saved right. What's left is in `extension-plan.md`.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How typing math feels since session 54, above all that a space leaves the fraction as well as the exponent.
+  - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
+  - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
+  - **His choices**, listed in `extension-plan.md`: commands that mean one symbol in a field and another in Lean (`\subset`), `x.y`, and `map` when `m`, `a` and `p` are variables.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
@@ -28,7 +30,6 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
   - Whether the infoview always ends on the goal at the cursor.
-- **Under discussion (session 55): validating on all of Mathlib**, his idea: the proposal and first results are at the end of `extension-plan.md`.
 - **Next: his notes from the book** (*The Mechanics of Proof*), so start by asking for them. Nothing else is planned. Only if he misses them: Find
   All References, Peek Definition and multiple cursors (`extension-plan.md`).
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
@@ -44,7 +45,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,115 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,145 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -69,12 +70,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   cursor. **Goals and hypotheses are drawn in MN by default**, by the editor's rules for what's drawn; messages stay Lean's text.
   In MN, Lean's hovers and clicks are lost, which the user is fine with, **as long as the switch gives back the original
   infoview** for anyone who wants them. What a tactic changed is highlighted as the whole expression, not the part.
-- **Inheriting VS Code's editor features:** only Lean's data can be inherited, through VS Code's
-  `vscode.execute*Provider` commands (as hovers are; other extensions' providers come too), or from Lean itself through
-  the Lean extension's client (suggestions). VS Code's editor UI can't, as its commands act on the active text editor and
-  ours is a webview, so each feature needs its own UI, usually a CodeMirror package. A hidden text editor or Monaco were rejected.
-- **Claude in VS Code** works with our editor (open file, Lean's errors, its edits show at once), except seeing the
-  selection (and whether it's told when the open file changes is untested). Low priority.
 
 ### Drawing (Lean → MN)
 - `^` is a raised exponent, `/` a stacked fraction, `*` juxtaposition (`4n`, `3ab`, `x(x² − 8x + 2)`).
@@ -107,7 +102,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   stays as the Lean that was typed, character for character. If it can't be saved yet, the page says so. Nothing is ever changed silently. Extra brackets
   are fine, and so is spacing (`a=b` → `a = b`) in math that's drawn. A mistake is saved as the same mistake, for Lean to report.
 - **Where the same keys mean different things in Lean and MN, Lean's reading wins** (user, session 55), except for declared variables side by side (`tt`).
-- **A math field should turn into raw Lean by itself** when what's typed isn't supported, keeping it (user, session 55). Not built: for now it's Ctrl+L.
+- **A math field turns into raw Lean by itself** when what's typed isn't supported, keeping it (user, session 55; `rawLean.ts`). What was typed only as MN allows, such as `3ab`, is
+  converted. If what was typed isn't known, as after editing inside an exponent, Ctrl+L leaves the math, which says it isn't saved. Not in comments.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
   `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital,
   `\` or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next
@@ -161,8 +157,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   colours), as he prefers VS Code's: down and to the right of the cursor, small rows, typed letters in bold colour, no
   arrow or animation. In our font, which he likes better. The symbol list has each symbol, at the math's size, where VS
   Code has an icon; autocompletion has VS Code's icons.
-- **No key added to the tooltip of the infoview's Restart File button** (he asked; Claude advised against): the button is Lean's, and
-  extensions can't look up a key that's been remapped. The Command Palette shows it.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
