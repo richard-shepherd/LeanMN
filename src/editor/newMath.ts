@@ -12,7 +12,8 @@ import { findSlot } from './slot.ts'
 export function findNewMath(text: string, from: number, to: number): Piece | null {
   const comment = commentAt(text, from)
   if (from === to && !comment) {
-    const expression = findSlot(text, from, 'x') ?? findSlot(text, from, '_')
+    // After `suffices`, a letter could start a name, but the user has said that it's math. A bracket can't be anything else.
+    const expression = findSlot(text, from, 'x') ?? findSlot(text, from, '_') ?? findSlot(text, from, '(')
     if (expression !== null) return { from, to, latex: '', expression }
     // Math that isn't drawn because it isn't valid Lean, such as `3x`.
     const range = findMathRanges(text).find((r) => r.start <= from && from <= r.end)

@@ -269,20 +269,43 @@ test('roots, and symbols of two keys', { timeout: 60_000 }, () =>
     ['have g : a < x -> a/x < b := by simp', 'have g : a < x → a / x < b := by simp'],
   ]))
 
+test('inverses, functions and ⊈', { timeout: 60_000 }, () =>
+  linesAre([
+    ['have g : a^-1 x = 1 := by simp', 'have g : a⁻¹ * x = 1 := by simp'],
+    ['have g : a^(-1) x = 1 := by simp', 'have g : a ^ (-1) * x = 1 := by simp'],
+    ['have g : a^-12 = 1 := by simp', 'have g : a ^ (-12) = 1 := by simp'],
+    ['have g : f x^-1 = 1 := by simp', 'have g : (f x)⁻¹ = 1 := by simp'],
+    // What's divided starts after the arrow.
+    ['have g : f = x \\mapsto x/2 := by simp', 'have g : f = fun x ↦ x / 2 := by simp'],
+    ['have g : f = (x \\mapsto x^2 +1) := by simp', 'have g : f = (fun x ↦ x ^ 2 + 1) := by simp'],
+    ['have g : s \\nsubseteq a := by simp', 'have g : s ⊈ a := by simp'],
+    // The function's `x` is only its own, so `x` is a number again in the next line.
+    ['show f = (fun x => x)\nsuffices x(a+1) = b from h', 'show f = (fun x => x)\n  suffices x * (a + 1) = b from h'],
+  ]))
+
 test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_000 }, () =>
   linesAre([
     ['have g : a = fun x => x^2+1', 'have g : a = fun x => x^2+1'],
+    // It could be drawn at each space, but what follows is still more of the function.
+    ['have g : f = fun x => x ^ 2 - a * x := by simp', 'have g : f = fun x => x ^ 2 - a * x := by simp'],
+    ['have g : f = fun x : \\R => x + 1 := by simp', 'have g : f = fun x : ℝ => x + 1 := by simp'],
+    // The bracket closes the one in the text.
+    ['obtain \\<y, rfl : x = a + b\\> := h', 'obtain ⟨y, rfl : x = a + b⟩ := h'],
     ['have g : a# * b = 1\n', 'have g : a# * b = 1'],
     ["have g : f '' s = 1\n", "have g : f '' s = 1"],
     // What was typed as math is converted first.
     ['have g : 3ab \\smul x = 1 := by simp', 'have g : 3 * a * b • x = 1 := by simp'],
-    ['have g : a\\-1=b := by simp', 'have g : a⁻¹=b := by simp'],
+    // Lean's is f of x⁻¹, but a power in a field would be of all of `f x`. And `^` would go in the exponent.
+    ['have g : f x\\-1 = 1', 'have g : f x⁻¹ = 1'],
+    ['have g : x\\-1^2 = 1', 'have g : x⁻¹^2 = 1'],
     ['have g : a=b::x := by simp', 'have g : a=b::x := by simp'],
     ['have g : f (R := x) = 1 := by simp', 'have g : f (R := x) = 1 := by simp'],
     ['have g : a = f <| b := by simp', 'have g : a = f <| b := by simp'],
     ['have g : a = if x = 1 then 2 else 3', 'have g : a = if x = 1 then 2 else 3'],
     // Lean's own abbreviations, where it can be drawn.
     ['have g : a = 1 \\r b = 2\n', 'have g : a = 1 → b = 2'],
+    ['have g : a\\-1=b := by simp', 'have g : a⁻¹ = b := by simp'],
+    ['have g : (a+1)\\-1 x = 1 := by simp', 'have g : (a + 1)⁻¹ * x = 1 := by simp'],
     ['have g : a\\_1 = \\<a, b\\>\n\n', 'have g : a₁ = ⟨a, b⟩'],
     ['have g : f \\a \\b = 1\n', 'have g : f α β = 1'],
     ['have g : f ((n : \\R) \\smul x) = 1', 'have g : f ((n : ℝ) • x) = 1'],

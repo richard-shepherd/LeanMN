@@ -34,7 +34,18 @@ describe('converts math to Lean', () => {
     ['\\frac{a}{b}^2', '(a / b) ^ 2'],
     ['x^{k+1}', 'x ^ (k + 1)'],
     ['x^{2k}', 'x ^ (2 * k)'],
-    ['x^{-1}', 'x ^ (-1)'],
+    ['x^{-1}', 'x⁻¹'],
+    ['x^{-2}', 'x ^ (-2)'],
+    ['x^{-12}', 'x ^ (-12)'],
+    ['2x^{-1}y', '2 * x⁻¹ * y'],
+    ['\\frac{a}{b}^{-1}', '(a / b)⁻¹'],
+    ['\\left(a+b\\right)^{-1}', '(a + b)⁻¹'],
+    ['\\sqrt{x}^{-1}', '(√x)⁻¹'],
+    ['-x^{-1}', '-x⁻¹'],
+    // Drawn, and typed, a power is of all of `f x`. Lean's `f x⁻¹` is f of x⁻¹.
+    ['f\\,x^{-1}', '(f x)⁻¹'],
+    ['f\\left(x+1\\right)^{-1}', '(f (x + 1))⁻¹'],
+    ['f\\,\\left(x^{-1}\\right)', 'f (x⁻¹)'],
     ['\\sqrt{f(x)}', '√(f (x))'],
     ['\\sqrt{x}!', '(√x)!'],
     ['n\\bmod\\frac{m}{k}', 'n % (m / k)'],
@@ -48,7 +59,8 @@ describe('converts math to Lean', () => {
     ['\\frac{(x+1)}{2}', '((x + 1)) / 2'],
     ['\\frac{(ab)}{2}', '(a * b) / 2'],
     ['\\frac{(x+1)(y+1)}{2}', '(x + 1) * (y + 1) / 2'],
-    ['x^{(-1)}', 'x ^ ((-1))'],
+    ['x^{(-1)}', 'x ^ (-1)'],
+    ['x^{(-2)}', 'x ^ ((-2))'],
     ['x^{y^{z}}', 'x ^ y ^ z'],
     ['-x^2', '-x ^ 2'],
     ['--x', '- -x'],
@@ -72,6 +84,7 @@ describe('converts math to Lean', () => {
     ['x^{\\prime2}', "x' ^ 2"],
     ['\\varepsilon\\delta', 'ε * δ'],
     ['\\_\\le a\\ne b', '_ ≤ a ≠ b'],
+    ['\\_^{-1}=\\_^2', '_⁻¹ = _ ^ 2'],
     ['a=0\\land b=0\\lor-c=1', 'a = 0 ∧ b = 0 ∨ -c = 1'],
     ['a\\;b', 'a * b'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
@@ -143,6 +156,20 @@ describe('logic, quantifiers and sets', () => {
     ['\\forall ab,\\; p', '∀ a b, p'],
     ['\\forall x > 2n,\\; x\\ne n', '∀ x > 2 * n, x ≠ n'],
     ['\\exists! x,\\; f\\,x=0', '∃! x, f x = 0'],
+    ['\\forall i : \\mathrm{Fin}\\,\\left(2n\\right),\\; p', '∀ i : Fin (2 * n), p'],
+    ['\\forall x : \\mathrm{ZMod}\\,\\left(ab\\right),\\; p', '∀ x : ZMod (a * b), p'],
+    ['a\\nsubseteq b', 'a ⊈ b'],
+    ['x\\mapsto x^2', 'fun x ↦ x ^ 2'],
+    ['x\\,y\\mapsto xy', 'fun x y ↦ x * y'],
+    ['x : ℝ\\mapsto 2x', 'fun x : ℝ ↦ 2 * x'],
+    ['\\left(x : ℝ\\right)\\,n\\mapsto x^n', 'fun (x : ℝ) n ↦ x ^ n'],
+    ['i : \\mathrm{Fin}\\,\\left(2n\\right)\\mapsto a', 'fun i : Fin (2 * n) ↦ a'],
+    ['x\\mapsto y\\mapsto x', 'fun x ↦ fun y ↦ x'],
+    ['p : \\forall j : ι,\\; β\\,j\\mapsto f\\,p', 'fun p : ∀ j : ι, β j ↦ f p'],
+    ['f=\\left(x_{1}\\mapsto 1\\right)', 'f = (fun x₁ ↦ 1)'],
+    ['\\mathrm{Injective}\\,\\left(x\\mapsto x+1\\right)', 'Injective (fun x ↦ x + 1)'],
+    ['\\_\\mapsto 0', 'fun _ ↦ 0'],
+    ['\\left(\\left(x\\mapsto x\\right), 2\\right)=a', '((fun x ↦ x), 2) = a'],
     ['\\forall\\left(x : ℝ\\right)\\,\\left(n : ℕ\\right),\\; x^n\\ge 0', '∀ (x : ℝ) (n : ℕ), x ^ n ≥ 0'],
     ['\\forall f : ℕ\\to ℕ,\\; f\\,0=0', '∀ f : ℕ → ℕ, f 0 = 0'],
     ['\\forall ε>0,\\;\\exists δ>0,\\; δ<ε', '∀ ε > 0, ∃ δ > 0, δ < ε'],
@@ -178,12 +205,18 @@ describe('logic, quantifiers and sets', () => {
     ['\\sum_{\\left(i : ι\\right)\\,\\left(j : κ\\right)}f\\,i\\,j', '∑ (i : ι) (j : κ), f i j'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
-  test.each(['a, b', 'a\\neg b', '\\sum_{i=0}^{n}i', '\\sum i'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
+  test.each(['a, b', 'a\\neg b', '\\mapsto x', '2x\\mapsto x', 'x^2\\mapsto x', '\\sum_{i=0}^{n}i', '\\sum i'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
 
   test('keeps MOD and PMOD', () => {
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [MOD n]')).toBe('a ≡ b [MOD n]')
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [PMOD n]')).toBe('a ≡ b [PMOD n]')
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a = c')).toBe('a ≡ b [ZMOD n]')
+  })
+
+  test('keeps the spelling of a function, and new ones get ↦', () => {
+    expect(matchSpelling('fun x ↦ x + 1', 'fun x => x')).toBe('fun x => x + 1')
+    expect(matchSpelling('fun x ↦ x + 1', 'fun x ↦ x')).toBe('fun x ↦ x + 1')
+    expect(matchSpelling('fun x ↦ x', 'f')).toBe('fun x ↦ x')
   })
 
   test('keeps the spelling of -> and <->', () => {

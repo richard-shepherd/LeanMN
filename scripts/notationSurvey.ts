@@ -30,9 +30,9 @@ const dirs = args.length ? args : [DEFAULT]
 
 /** Something that can be true or false: any of these symbols, `→` aside, which is in types too. */
 const STATEMENT = /[=≠<>≤≥∧∨¬↔∈∉⊆⊂∣∀∃]/
-const WORKERS = 8
+const WORKERS = 12
 
-/** Whether two texts are the same, but for brackets that change nothing. False if we can't tell, as for a line of a longer expression. */
+/** Whether two texts are the same, but for brackets that change nothing. They have to be whole expressions. */
 function meansTheSame(a: string, b: string): boolean {
   try {
     return meaningOf(parseExpr(a)) === meaningOf(parseExpr(b))
@@ -103,7 +103,8 @@ function survey(files: string[]): Counts {
       // `2 * -1` is drawn with brackets, so it gets them in Lean too.
       result = result.replace(/\* \((-\d+)\)/g, (all, n) => (source.includes(`* ${n}`) ? `* ${n}` : all))
       if (words(result) === words(source)) continue
-      if (meansTheSame(result, source)) bracketed++
+      const whole = (line: string) => text.slice(expression, from) + line + text.slice(to, end)
+      if (piece.place !== 'comment' && meansTheSame(whole(result), whole(text.slice(from, to)))) bracketed++
       else failures.push(`${short(source)}\n      → ${short(result)}\n      LaTeX: ${short(latex)}`)
     }
   }

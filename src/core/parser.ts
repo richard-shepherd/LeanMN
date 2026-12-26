@@ -11,6 +11,7 @@ import {
   BINARY,
   BINDER_PREDICATES,
   LOGIC,
+  MARKS,
   MOD_KINDS as MOD_KIND_LIST,
   PREC,
   RELATION_OPS,
@@ -19,6 +20,7 @@ import {
   type Binder,
   type Expr,
   type LogicOp,
+  type Mark,
   type ModKind,
   type QuantifierOp,
   type RelationOp,
@@ -68,17 +70,19 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     throw new UnsupportedError(t ? `unexpected '${t.text}'` : 'unexpected end of expression')
   }
 
-  /** An atom, with any `ᶜ` written straight after it, or a `!` for a factorial. */
+  const isMark = () => tokens[pos]?.kind === 'sym' && (MARKS as readonly string[]).includes(tokens[pos]!.text)
+
+  /** An atom, with any `ᶜ` or `⁻¹` written straight after it, or a `!` for a factorial. */
   function atom(isArgument = false): Expr | null {
     let e = plainAtom(isArgument)
     for (;;) {
       if (!e) return e
-      if (isSym('ᶜ') && tokens[pos]!.start === e.end) e = { kind: 'compl', arg: e, start: e.start, end: tokens[pos++]!.end }
+      if (isMark() && tokens[pos]!.start === e.end) e = { kind: 'mark', op: tokens[pos]!.text as Mark, arg: e, start: e.start, end: tokens[pos++]!.end }
       // Not `![a, b]`, a vector.
       else if (isSym('!') && tokens[pos + 1]?.text !== '[') {
         const mark = tokens[pos++]!
         // Lean takes a `!` after a space as the start of an argument here: `n ! - 1` is `n` applied to `!(-1)`.
-        if (mark.start > e.end && (isSym('-') || (isSym('ᶜ') && tokens[pos]!.start === mark.end))) fail()
+        if (mark.start > e.end && (isSym('-') || (isMark() && tokens[pos]!.start === mark.end))) fail()
         e = { kind: 'factorial', arg: e, start: e.start, end: mark.end }
       }
       else return e
@@ -104,6 +108,7 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       pos++
       return text === '_' ? { kind: 'hole', start, end } : { kind: 'name', text, start, end }
     }
+    if (text === 'fun') return lambda()
     if (t.kind !== 'sym') return null
     if (SYMBOL_NAMES.has(text)) {
       pos++
@@ -149,6 +154,27 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       return { kind: 'bigOp', op: text, binders, body, start, end: body.end }
     }
     return null
+  }
+
+  /** `fun x y ↦ e`, `fun x : T ↦ e` or `fun (x : T) y ↦ e`. Patterns, as in `fun (x, y) ↦ e`, aren't supported. */
+  function lambda(): Expr {
+    const { start } = tokens[pos++]!
+    const binders: Binder[] = []
+    while (!isSym('↦') && !isSym('=>')) {
+      if (isSym('(')) {
+        const open = tokens[pos++]!.start
+        const names = typedNames(open)
+        if (!names.type || !isSym(')')) fail()
+        binders.push({ ...names, bracketed: true, end: tokens[pos++]!.end })
+      } else {
+        binders.push(typedNames(tokens[pos]?.start ?? 0))
+        if (binders.at(-1)!.type) break
+      }
+    }
+    if (binders.length === 0 || (!isSym('↦') && !isSym('=>'))) fail()
+    const arrow = tokens[pos++]!.text as '↦' | '=>'
+    const body = logic(0)
+    return { kind: 'fun', binders, arrow, body, start, end: body.end }
   }
 
   /** `(a)`, `(a, b)` or `(a : T)`. */
@@ -340,6 +366,18 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
   }
 
   function binderGroup(start: number): Binder {
+    const binder = typedNames(start)
+    if (!binder.type && binder.names.length === 1 && tokens[pos]?.kind === 'sym' && BINDER_PREDICATES.has(tokens[pos]!.text)) {
+      const op = tokens[pos++]!.text
+      const bound = arithmetic(0)
+      binder.predicate = { op, bound }
+      binder.end = bound.end
+    }
+    return binder
+  }
+
+  /** `a b` or `a b : α`. */
+  function typedNames(start: number): Binder {
     const names: Expr[] = []
     for (let name = boundName(); name; name = boundName()) names.push(name)
     if (names.length === 0) fail()
@@ -348,11 +386,6 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       pos++
       binder.type = logic(0)
       binder.end = binder.type.end
-    } else if (names.length === 1 && tokens[pos]?.kind === 'sym' && BINDER_PREDICATES.has(tokens[pos]!.text)) {
-      const op = tokens[pos++]!.text
-      const bound = arithmetic(0)
-      binder.predicate = { op, bound }
-      binder.end = bound.end
     }
     return binder
   }

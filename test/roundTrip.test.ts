@@ -123,6 +123,7 @@ const NEXT = [
   ['\\left(n+1\\right)!-1', '(n + 1)! - 1'],
   ['f\\,n!', 'f n !'],
   ['\\emptyset^{\\complement}', '∅ᶜ'],
+  ['n!^{-1}', '(n !)⁻¹'],
   ['\\left\\Vert\\left\\Vert v\\right\\Vert-1\\right\\Vert', '‖‖v‖ - 1‖'],
 ] as const
 test.each(NEXT)('%s is saved as %s, and drawn without brackets that were not typed', (latex, lean) => {
@@ -151,6 +152,25 @@ test.each([
 test('a power of a complement is always drawn with brackets, as it would have two exponents', () => {
   expect(convert('s^{\\complement}^{2}')).toBe('(sᶜ) ^ 2')
   expect(toLatex(parseExpr('sᶜ ^ 2'))).toBe('\\left(s^{\\complement}\\right)^{2}')
+})
+
+test('an inverse never looks like a power of −1, nor like the inverse of the whole of `f x`', () => {
+  const draw = (lean: string) => toLatex(parseExpr(lean)).replace(/\\,| /g, '')
+  expect(draw('x⁻¹')).toBe('x^{-1}')
+  expect(draw('x ^ (-1)')).toBe('x^{\\left(-1\\right)}')
+  expect(draw('f x⁻¹')).toBe('f\\left(x^{-1}\\right)')
+  expect(draw('(f x)⁻¹')).toBe('\\left(fx\\right)^{-1}')
+  for (const lean of ['x⁻¹', 'x ^ (-1)', 'x ^ ((-1))', '(f x)⁻¹', '(x⁻¹) ^ 2', '(x⁻¹)⁻¹', 'x * x⁻¹', '2⁻¹ * x']) expect(convert(toLatex(parseExpr(lean)))).toBe(lean)
+})
+
+test('a function that Lean needs no brackets for gets them, as `f = x ↦ x` would be read as (f = x) ↦ x', () => {
+  expect(toLatex(parseExpr('f = fun x ↦ x'))).toBe('f = \\left(x \\mapsto x\\right)')
+  // They aren't in the Lean, so can't be split between lines that are typed separately.
+  for (const source of ['f = fun x ↦\n  x', 'f = (fun x\n  ↦ x)']) expect(toLatexLines(parseExpr(source), source)).toBeNull()
+  // A product with one mustn't look like f applied to it.
+  for (const lean of ['f * (fun x ↦ x)', 'f * fun x ↦ x']) expect(toLatex(parseExpr(lean))).toBe('f \\cdot \\left(x \\mapsto x\\right)')
+  const source = 'f = (fun x ↦\n  x)'
+  expect(toLatexLines(parseExpr(source), source)).toHaveLength(2)
 })
 
 test('brackets that depend on another line are drawn, as each line is typed by itself', () => {

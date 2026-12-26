@@ -9,7 +9,7 @@
  * fraction or an exponent, and brackets that depend on another line are drawn.
  */
 import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type RelationOp } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type Mark, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -23,6 +23,7 @@ const RELATION_LATEX: Record<RelationOp, string> = {
   '∈': '\\in',
   '∉': '\\notin',
   '⊆': '\\subseteq',
+  '⊈': '\\nsubseteq',
   '⊂': '\\subset',
   '∣': '\\mid',
   '≡': '\\equiv',
@@ -43,6 +44,8 @@ const BINARY_LATEX: Record<string, string> = { '%': '\\bmod', '⊔': '\\sqcup', 
 const SYMBOL_LATEX: Record<string, string> = { '∞': '\\infty', '⊤': '\\top', '⊥': '\\bot', '∅': '\\emptyset' }
 
 const BIG_OP_LATEX = { '∑': '\\sum', '∏': '\\prod', '⋃': '\\bigcup', '⋂': '\\bigcap' }
+
+const MARK_LATEX: Record<Mark, string> = { 'ᶜ': '\\complement', '⁻¹': '-1' }
 
 const QUANTIFIER_LATEX = { '∀': '\\forall', '∃': '\\exists', '∃!': '\\exists!' }
 
@@ -128,16 +131,16 @@ class Renderer {
         this.hideEnd(e.arg)
         return `${this.bracketed(e.arg, PREC.atom)}!`
       case 'card':
-        return `\\#${this.bracketed(e.arg, PREC.atom)}`
+        return `\\#${this.argument(e.arg)}`
       case 'anonymous':
         return `\\left\\langle ${e.items.map(toLatex).join(', ')}\\right\\rangle`
-      case 'compl': {
-        // `aᶜᶜ` has one superscript.
+      case 'mark': {
         let arg = e.arg
-        let marks = '\\complement'
-        for (; arg.kind === 'compl'; arg = arg.arg) marks += '\\complement'
+        let marks = MARK_LATEX[e.op]
+        // `aᶜᶜ` has one superscript.
+        for (; e.op === 'ᶜ' && arg.kind === 'mark' && arg.op === 'ᶜ'; arg = arg.arg) marks += MARK_LATEX['ᶜ']
         this.hideEnd(arg)
-        return `${this.bracketed(arg, PREC.atom)}^{${marks}}`
+        return `${arg.kind === 'mark' ? brackets(this.latex(arg)) : this.bracketed(arg, PREC.atom)}^{${marks}}`
       }
       case 'logic': {
         const prec = LOGIC[e.op]
@@ -149,13 +152,18 @@ class Renderer {
         const last = e.binders.at(-1)!
         return `${QUANTIFIER_LATEX[e.op]} ${binders},\\; ${this.breaks(last.end, e.body.start)}${this.latex(e.body)}`
       }
+      case 'fun': {
+        // Any break before the arrow is lost, which toLatexLines notices.
+        const arrow = this.source.indexOf(e.arrow, e.binders.at(-1)!.end)
+        return `${e.binders.map(binderLatex).join('\\,')} \\mapsto ${this.breaks(arrow, e.body.start)}${this.latex(e.body)}`
+      }
       case 'app':
         return [e.fn, ...e.args]
           .map((part, i, parts) => {
             const breaks = i > 0 ? this.breaks(parts[i - 1]!.end, part.start) : ''
             const next = parts[i + 1]
             if (i > 0 && next && !this.breaks(part.end, next.start)) this.hideEnd(part)
-            return breaks + this.bracketed(part, PREC.atom)
+            return breaks + (i > 0 ? this.argument(part) : this.bracketed(part, PREC.atom))
           })
           .join('\\,')
       case 'binary': {
@@ -165,9 +173,9 @@ class Renderer {
           case '/':
             return `\\frac{${this.unwrapped(e.left, 'top')}}{${this.unwrapped(e.right, 'bottom')}}`
           case '^': {
-            // Without brackets, (f x)² would be drawn like f applied to x², (f ∘ g)² like f ∘ g², and (sᶜ)² with two exponents.
-            const base = e.left.kind === 'app' || e.left.kind === 'binary' || e.left.kind === 'compl' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
-            return `${base}^{${this.unwrapped(e.right, 'exponent')}}`
+            // Without brackets, (f x)² would be drawn like f applied to x², (f ∘ g)² like f ∘ g², and (sᶜ)² and (x⁻¹)² with two exponents.
+            const base = e.left.kind === 'app' || e.left.kind === 'binary' || e.left.kind === 'mark' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
+            return `${base}^{${isMinusOne(e.right) ? brackets('-1') : this.unwrapped(e.right, 'exponent')}}`
           }
           case '*':
             return this.product(e)
@@ -220,7 +228,15 @@ class Renderer {
    * `next` is as in toLean's `bracketed`.
    */
   private bracketed(e: Expr, minPrec: number, next: number | 'last' = PREC.atom): string {
-    return needsBrackets(e, minPrec, next) ? brackets(this.latex(e)) : this.latex(e)
+    const latex = this.latex(e)
+    if (!needsBrackets(e, minPrec, next)) return latex
+    // The brackets of `f = fun x ↦ x` aren't in the Lean, so they have to be on one line, as in `product`.
+    return brackets(e.kind === 'fun' ? latex.replaceAll('\n', ' ') : latex)
+  }
+
+  /** For what a function or `#` is applied to. `f x⁻¹` is f of x⁻¹, but it would be read as 1/f(x), and `#s⁻¹` the same. */
+  private argument(e: Expr): string {
+    return e.kind === 'mark' && e.op === '⁻¹' ? brackets(this.latex(e)) : this.bracketed(e, PREC.atom)
   }
 
   /** Hides one pair of brackets at the end of `e`, if they're there because of what comes next. */
@@ -267,9 +283,10 @@ function needsDot(left: Expr, right: Expr): boolean {
   // What's drawn last. The layout ends a fraction or an exponent.
   while (last.kind === 'neg' || last.kind === 'card' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'binary' ? last.right : last.arg
   let first = right
-  while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'compl') first = first.kind === 'binary' ? first.left : first.arg
+  while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'mark') first = first.kind === 'binary' ? first.left : first.arg
   return (
     first.kind === 'num' || // 4·3, not 43
+    isFunction(right) || // f · (x ↦ x), not f(x ↦ x)
     last.kind === 'app' || // f x · y, not f x y
     first.kind === 'app' ||
     last.kind === 'factorial' || // n! · m, not n! m
@@ -280,12 +297,14 @@ function needsDot(left: Expr, right: Expr): boolean {
   )
 }
 
-/** Whether both are powers of one variable, as in t * t or n * n ^ 3. */
+/** Whether both are powers of one variable, as in t * t, n * n ^ 3 or x * x⁻¹. */
 function isSameVariable(a: Expr, b: Expr): boolean {
-  const base = (e: Expr) => (e.kind === 'binary' && e.op === '^' ? e.left : e)
+  const base = (e: Expr) => (e.kind === 'binary' && e.op === '^' ? e.left : e.kind === 'mark' && e.op === '⁻¹' ? e.arg : e)
   const [x, y] = [base(a), base(b)]
   return x.kind === 'name' && y.kind === 'name' && x.text === y.text
 }
+
+const isFunction = (e: Expr): boolean => e.kind === 'fun' || (e.kind === 'paren' && isFunction(e.body))
 
 const isWord = (e: Expr) => e.kind === 'name' && !isSingleLetter(e.text)
 

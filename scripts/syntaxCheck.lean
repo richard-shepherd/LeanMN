@@ -5,6 +5,9 @@ parser reads the two the same, brackets aside. Only parses: names and types don'
 
 open Lean Nat Finset
 
+/-- As in *The Mechanics of Proof* and *How To Prove It with Lean*. Mathlib doesn't have it. -/
+local notation:50 a:50 " ⊈ " b:50 => ¬(a ⊆ b)
+
 partial def withoutParens : Syntax → Syntax
   | .node info kind args =>
     if kind == ``Lean.Parser.Term.paren then withoutParens args[1]!

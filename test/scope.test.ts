@@ -55,3 +55,15 @@ test('a term with its type is not a binder, but binders after ∀ and fun are', 
     k: 'value',
   })
 })
+
+test('a name that a `fun` or `∃` uses for its own is given back after it', () => {
+  const kindOfX = (text: string) => names(`example (x : ℝ) (f : ℝ → ℝ) : f = f := by\n  ${text} := x`).x
+  // Still in it.
+  expect(kindOfX('show f = (fun x ↦ |x|)')).toBe('unknown')
+  expect(kindOfX('refine foo fun x ↦ by\n    show |f x|')).toBe('unknown')
+  // Its bracket has closed, or a line isn't indented further.
+  expect(kindOfX('show f = (fun x ↦ x)\n  show |f x|')).toBe('value')
+  expect(kindOfX('show (∃ x, f x = 0) ∧ |f x|')).toBe('value')
+  expect(kindOfX('show f = fun x ↦ x\n  show |f x|')).toBe('value')
+  expect(kindOfX('show (fun x ↦ fun x ↦ x) = f\n  show |f x|')).toBe('value')
+})

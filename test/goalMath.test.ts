@@ -4,6 +4,8 @@ import { goalMath } from '../src/core/goalMath.ts'
 test.each([
   ['n ^ 2 + 4 = 4 * n', 'n^{2}+4=4n'],
   ['¬n = 2', null],
+  ['(fun x => x) = f', '\\left(x\\mapstox\\right)=f'],
+  ['x⁻¹ = 2', 'x^{-1}=2'],
   ['∃ k, n = 2 * k', null],
   ['a ≡ b [ZMOD 5]', null],
   ['x = 1 ∨ x = 2 → x ^ 2 - 3 * x + 2 = 0', null],
@@ -13,7 +15,7 @@ test.each([
   if (latex) expect(lines![0]!.latex.replace(/\s/g, '')).toBe(latex)
 })
 
-test.each(['ℝ', 'ℕ → ℕ', 'Even n', 'False', '', '↑n = 2', 'a✝ = b', '?m.12 = 3', '(fun x => x) = f', 'x⁻¹ = 2'])(
+test.each(['ℝ', 'ℕ → ℕ', 'Even n', 'False', '', '↑n = 2', 'a✝ = b', '?m.12 = 3', '(fun (x, y) => x) = f', "f ⁻¹' s = t"])(
   '%s stays as Lean has it',
   (lean) => expect(goalMath(lean)).toBeNull(),
 )

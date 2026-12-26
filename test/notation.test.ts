@@ -8,14 +8,14 @@ import { tokenize } from '../src/core/lexer.ts'
 import { parseExpr } from '../src/core/parser.ts'
 import { toLatex } from '../src/core/toLatex.ts'
 import { toLean } from '../src/core/toLean.ts'
-import { BIG_OPS, BINARY, BINDER_PREDICATES, LOGIC, MOD_KINDS, QUANTIFIER_OPS, RELATION_OPS, type Expr } from '../src/core/tree.ts'
+import { BIG_OPS, BINARY, BINDER_PREDICATES, LOGIC, MARKS, MOD_KINDS, QUANTIFIER_OPS, RELATION_OPS, type Expr } from '../src/core/tree.ts'
 import { NAMES } from './randomMath.ts'
 
 /** An example of each kind of expression, with a type error if one is missing. */
 const KINDS: Record<Exclude<Expr['kind'], 'gap'>, string> = {
   num: '2.5', name: 'x', hole: '_', paren: '(x)', neg: '-x', binary: 'x + y', relation: 'x = y', logic: 'p ∧ q', app: 'f x', not: '¬p',
   abs: '|x|', sqrt: '√x', tuple: '(x, y)', typed: '(x : ℝ)', field: '(f x).symm', set: '{x, y}', setOf: '{x | p}', bigOp: '∑ i ∈ s, x',
-  compl: 'sᶜ', factorial: 'n !', card: '#s', anonymous: '⟨x, y⟩', quantifier: '∀ x, p',
+  mark: 'sᶜ', fun: 'fun x ↦ y', factorial: 'n !', card: '#s', anonymous: '⟨x, y⟩', quantifier: '∀ x, p',
 }
 
 const cases: [op: string, lean: string, kind: Expr['kind']][] = [
@@ -24,6 +24,7 @@ const cases: [op: string, lean: string, kind: Expr['kind']][] = [
   ...Object.keys(LOGIC).map((op) => [op, `p ${op} q`, 'logic'] as [string, string, Expr['kind']]),
   ...RELATION_OPS.filter((op) => op !== '≡').map((op) => [op, `a ${op} b`, 'relation'] as [string, string, Expr['kind']]),
   ...MOD_KINDS.map((kind) => [`≡ ${kind}`, `a ≡ b [${kind} n]`, 'relation'] as [string, string, Expr['kind']]),
+  ...MARKS.map((op) => [op, `x${op}`, 'mark'] as [string, string, Expr['kind']]),
   ...BIG_OPS.map((op) => [op, `${op} i, x`, 'bigOp'] as [string, string, Expr['kind']]),
   ...QUANTIFIER_OPS.map((op) => [op, `${op} x, p`, 'quantifier'] as [string, string, Expr['kind']]),
   ...[...BINDER_PREDICATES].map((op) => [`∀ x ${op}`, `∀ x ${op} y, p`, 'quantifier'] as [string, string, Expr['kind']]),

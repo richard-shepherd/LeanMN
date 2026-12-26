@@ -10,6 +10,7 @@ test.each([
   ['a<|', ' ', false], ['a = f <|', ' ', true], ['a <|', 'b', false],
   ['a = if ', 'x', true], ['a = if', 'x', false], ['a = gif ', 'x', false],
   ['x(a', ',', true], ['f(a', ',', false],
+  ['x⁻¹', '^', true], ['x', '^', false],
   ['lift.', '{', true], ['a = ', '{', false],
 ])('isOnlyLean: %s then %s', (before, key, expected) => expect(isOnlyLean(before, key, true, () => names)).toBe(expected))
 
@@ -17,7 +18,7 @@ test.each([
   // The field's own.
   ['x ', 'l', 'e', 'field'], ['x ', 'alpha', ' ', 'field'],
   // Lean's, for what a field can hold, and can't.
-  ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'smu', 'l', 'lean'], ['x', '-', '1', 'lean'], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
+  ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'smu', 'l', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}' }], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
   ['x : ℕ', 'infty', ')', 'lean'],
   ['s ', '', ' ', { latex: '\\setminus' }],
   // Nobody's.

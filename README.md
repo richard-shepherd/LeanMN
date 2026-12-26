@@ -10,6 +10,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function, and so does `foo(x)`. `f x^2` is (f x)², as in Lean.
+- `x^-1` is the inverse, `x⁻¹` in Lean. Lean's `x ^ (-1)` is drawn with its brackets, to tell them apart. A function, `fun x ↦ x ^ 2` in Lean, is drawn as x ↦ x²:
+  type `x \mapsto x^2`.
 - Space leaves an exponent, fraction or root (`\sqrt`), and any that it's in, as in Lean: `a/b^n +1` has only `b^n` below. Tab or → leaves just one. `<=`, `->`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
@@ -143,3 +145,15 @@ go through VS Code's own handling as they would for a person.
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`), its tests (`test/`), and building and packing it
 - `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys, of the math in Lean files and of typing it (`npm run survey:typing`)
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan
+
+## Acknowledgements
+The tests include some Lean by other people, copied unchanged into `test/samples/`, where each file says exactly what it's from. Our thanks to the authors of:
+
+- [Mathematics in Lean](https://github.com/leanprover-community/mathematics_in_lean), by Jeremy Avigad and Patrick Massot
+- [Glimpse of Lean](https://github.com/PatrickMassot/GlimpseOfLean), by Patrick Massot
+- [How To Prove It with Lean](https://github.com/djvelleman/HTPILeanPackage), by Daniel J. Velleman
+- [Formalising Mathematics](https://github.com/ImperialCollegeLondon/formalising-mathematics-2024), by Kevin Buzzard and others
+- [A Lean companion to *Analysis I*](https://github.com/teorth/analysis), by Terence Tao and contributors
+- [Compfiles](https://github.com/dwrensha/compfiles), by David Renshaw and contributors
+
+All of these are under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).

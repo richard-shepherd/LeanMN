@@ -4,7 +4,7 @@
  * They only have to be grammatical: what the names are, and whether the types fit, makes no difference.
  */
 import type { Names } from '../src/core/scope.ts'
-import { BIG_OPS, BINARY, LOGIC, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
+import { BIG_OPS, BINARY, LOGIC, MARKS, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
 
 /** `Omit` on each member of a union. */
 type Node<E = Expr> = E extends Expr ? Omit<E, 'start' | 'end'> : never
@@ -50,7 +50,8 @@ export const CONSTRUCTS: Construct[] = [
   number('‖ ‖', 1, (body) => at({ kind: 'abs', delimiter: '‖', body: body! })),
   number('!', 1, (arg) => at({ kind: 'factorial', arg: arg! })),
   number('#', 1, (arg) => at({ kind: 'card', arg: arg! })),
-  number('ᶜ', 1, (arg) => at({ kind: 'compl', arg: arg! })),
+  ...MARKS.map((op) => number(op, 1, (arg) => at({ kind: 'mark', op, arg: arg! }))),
+  number('fun', 1, (body) => at({ kind: 'fun', binders: [binder('x')], arrow: '↦', body: body! })),
   number('f x', 1, (arg) => at({ kind: 'app', fn: name('f'), args: [arg!] })),
   number('f x y', 2, (...args) => at({ kind: 'app', fn: name('f'), args })),
   ...BIG_OPS.map((op) => number(op, 1, (body) => at({ kind: 'bigOp', op, binders: [binder('i', { predicate: { op: '∈', bound: name('s') } })], body: body! }))),
@@ -135,8 +136,8 @@ function print(e: Expr, part: (e: Expr) => string): string {
       return `${part(e.arg)} !`
     case 'card':
       return `#${part(e.arg)}`
-    case 'compl':
-      return `${part(e.arg)}ᶜ`
+    case 'mark':
+      return `${part(e.arg)}${e.op}`
     case 'app':
       return [e.fn, ...e.args].map(part).join(' ')
     case 'binary':
@@ -159,5 +160,7 @@ function print(e: Expr, part: (e: Expr) => string): string {
     case 'bigOp':
     case 'quantifier':
       return `${e.op} ${binders(e.binders)}, ${part(e.body)}`
+    case 'fun':
+      return `fun ${binders(e.binders)} ${e.arrow} ${part(e.body)}`
   }
 }

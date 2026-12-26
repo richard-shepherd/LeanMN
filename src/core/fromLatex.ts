@@ -37,6 +37,7 @@ export function matchSpelling(lean: string, source: string): string {
   if (source.includes('>=') && !source.includes('≥')) lean = lean.replaceAll('≥', '>=')
   if (source.includes('<->') && !source.includes('↔')) lean = lean.replaceAll('↔', '<->')
   if (/(?<!<)->/.test(source) && !source.includes('→')) lean = lean.replaceAll('→', '->')
+  if (source.includes('=>') && !source.includes('↦')) lean = lean.replaceAll('↦', '=>')
   for (const kind of ['MOD', 'PMOD']) if (source.includes(`[${kind} `) && !source.includes('[ZMOD ')) lean = lean.replaceAll('[ZMOD ', `[${kind} `)
   return lean
 }
@@ -136,6 +137,8 @@ const RELATIONS: Record<string, string> = {
   '∉': '∉',
   '\\subseteq': '⊆',
   '⊆': '⊆',
+  '\\nsubseteq': '⊈',
+  '⊈': '⊈',
   '\\subset': '⊂',
   '⊂': '⊂',
   '\\mid': '∣',
@@ -143,6 +146,9 @@ const RELATIONS: Record<string, string> = {
   '\\equiv': '≡',
   '≡': '≡',
 }
+
+/** Between a function's variables and its value. */
+const MAPS_TO = new Set(['\\mapsto', '↦'])
 
 const BIG_OPS: Record<string, BigOp> = {
   '\\sum': '∑', '∑': '∑', '\\prod': '∏', '∏': '∏', '\\bigcup': '⋃', '⋃': '⋃', '\\bigcap': '⋂', '⋂': '⋂',
@@ -184,7 +190,7 @@ export const SYMBOLS: ReadonlyMap<string, string> = new Map([
     .filter(([command]) => /^\\[a-zA-Z]+$/.test(command))
     .map(([command, lean]) => [command.slice(1), lean] as const),
   ...Object.entries(LETTERS),
-  ['frac', 'a / b'], ['sqrt', '√'], ['pmod', '[ZMOD n]'],
+  ['mapsto', '↦'], ['frac', 'a / b'], ['sqrt', '√'], ['pmod', '[ZMOD n]'],
   ['langle', '⟨'], ['rangle', '⟩'], ['lbrace', '{'], ['rbrace', '}'],
 ])
 
@@ -194,7 +200,7 @@ export const FIELD_COMMANDS: readonly string[] = [
 ]
 
 /** Every symbol between two operands, as LaTeX. */
-export const OPERATOR_LATEX: ReadonlySet<string> = new Set([...Object.keys(OPERATORS), ...Object.keys(RELATIONS)])
+export const OPERATOR_LATEX: ReadonlySet<string> = new Set([...Object.keys(OPERATORS), ...Object.keys(RELATIONS), ...MAPS_TO])
 
 /** Whether a name that isn't declared is taken for a function, which needs no space before a bracket: those of two letters or more, such as `sin`. */
 const isLikelyFunction = (name: string) => /\p{L}{2}/u.test(name)
@@ -239,6 +245,9 @@ const isComplement = (power: string[]) => {
   return parts.length > 0 && parts.every((t) => t === '\\complement' || t === '∁')
 }
 
+/** `x^{-1}`, which is `x⁻¹`. `x ^ (-1)` is drawn with its brackets. */
+const isInverse = (power: string[]) => /^[-−]1$/.test(power.map((t) => t.trim()).join(''))
+
 const complementText = (power: string[]) => 'ᶜ'.repeat(power.filter((t) => t.trim() !== '').length)
 
 const bracketed = ({ text, prec }: Lean, minPrec: number) => (prec < minPrec ? `(${text})` : text)
@@ -277,11 +286,11 @@ class Line {
   private side: 'open' | 'close' | undefined
   private isBalanced = true
   /**
-   * For each `∀` or `∃`, until its comma: the bracket depth there, and whether a bound has started,
+   * For each `∀` or `∃`, until its comma, or function, until its `↦`: the bracket depth there, and whether a bound has started,
    * as in `∀ x > 2n`. Before one, names next to each other are separate names, not a product.
    * A type can have its own, as in `∀ f : ∀ i, α i, p f`.
    */
-  private readonly quantifiers: { depth: number; isBound: boolean; /** The depth of a bracket whose `:` has come, as in `∀ (h : a = 2n)`. */ typed?: number }[] = []
+  private readonly quantifiers: { depth: number; isBound: boolean; isFunction?: boolean; /** The bracket depth where a `:` has come, as in `∀ (h : a = 2n)` or `∀ i : Fin(2n)`. What follows is a type. */ typed?: number }[] = []
 
   /** Whether what's next is one of the names after a `∀` or `∃`, which only have spaces between them. */
   private get isInNames() {
@@ -314,6 +323,10 @@ class Line {
   }
 
   private item(token: string) {
+    if (this.startsFunction()) {
+      this.prefix('fun ', 0)
+      this.quantifiers.push({ depth: this.open.length, isBound: false, isFunction: true })
+    }
     if (token === '\\,') this.space = true
     else if (/^\s/.test(token) || SPACES.has(token)) return
     else if (token === '{') {
@@ -388,6 +401,14 @@ class Line {
       if (RELATIONS[token] === '≥' && this.nonnegative()) return
       if (this.binders?.depth === this.open.length) this.binders.isBound = true
       this.operator(RELATIONS[token]!)
+    } else if (MAPS_TO.has(token)) {
+      if (!this.isAtFunction()) throw new UnsupportedError(`no variable before '↦'`)
+      this.text = `${this.text.trimEnd()} ↦ `
+      this.quantifiers.pop()
+      this.product = null
+      this.last = '↦'
+      this.space = false
+      this.callable = 'no'
     } else if (NOT.has(token)) this.prefix('¬', PREC.not)
     else if (token in QUANTIFIERS) {
       let symbol = QUANTIFIERS[token]!
@@ -399,7 +420,7 @@ class Line {
       this.prefix(`${symbol} `, 0)
       this.quantifiers.push({ depth: this.open.length, isBound: false })
     } else if (token === ':' && (this.binders || this.open.length > 0)) {
-      if (this.binders && this.open.length > this.binders.depth) this.binders.typed ??= this.open.length
+      if (this.binders && this.open.length >= this.binders.depth) this.binders.typed ??= this.open.length
       this.operator(':')
     }
     // In brackets, as in `(a, b)`, `{a, b}` or `⟨a, b⟩`, unless they hold a `∀` whose comma this is.
@@ -423,10 +444,76 @@ class Line {
         text += this.tokens[this.pos++]
       }
       this.operandWithPower({ text, prec: PREC.atom })
-    } else if (token === '\\_') this.operand({ text: '_', prec: PREC.atom })
+    } else if (token === '\\_') this.operandWithPower({ text: '_', prec: PREC.atom })
     // Not a decimal point, so it's a dot for multiplication, as in `2.(x + 1)`.
     else if (token === '.' && this.last === 'operand') this.operator('*')
     else this.name(token)
+  }
+
+  /** Whether this is among a function's variables, outside any brackets of theirs. */
+  private isAtFunction = () => this.binders?.isFunction === true && this.binders.depth === this.open.length
+
+  /**
+   * Whether the token just read is the first of the variables before a `↦`, as in `x\\,y \\mapsto x`, `x : T \\mapsto x` or
+   * `(x : T) \\mapsto x`. Nothing before them shows that they're coming, as the word `fun` isn't drawn.
+   */
+  private startsFunction(): boolean {
+    const { tokens } = this
+    if ((this.last === 'operand' && this.text) || this.last === 'fun' || this.isInNames || this.isAtFunction() || !tokens.some((t) => MAPS_TO.has(t))) return false
+    let at = this.pos - 1
+    const isSpace = (token: string) => token.trim() === '' || token === '\\,' || SPACES.has(token)
+    if (isSpace(tokens[at]!)) return false
+    /** Goes past `{…}` or a single token. */
+    const skipArgument = () => {
+      let depth = 0
+      do {
+        if (tokens[at] === '{') depth++
+        else if (tokens[at] === '}') depth--
+        at++
+      } while (depth > 0 && at < tokens.length)
+    }
+    let hasName = false
+    while (at < tokens.length) {
+      const token = tokens[at]!
+      if (MAPS_TO.has(token)) return hasName
+      if (isSpace(token) || token === '\\left' || token === '\\right') at++
+      else if (token === ':') {
+        // The type is whatever there is up to the `↦`. A comma can only be a `∀`'s.
+        let commas = 0
+        for (let depth = 0; hasName && at < tokens.length; at++) {
+          const part = tokens[at]!
+          if (depth === 0 && part in QUANTIFIERS) commas++
+          if (part === '(') depth++
+          else if (part === ')' && --depth < 0) return false
+          else if (depth === 0 && MAPS_TO.has(part)) return true
+          else if (depth === 0 && part === ',' && --commas < 0) return false
+        }
+        return false
+      } else if (token === '(') {
+        let hasType = false
+        for (let depth = 0; at < tokens.length; at++) {
+          if (tokens[at] === '(') depth++
+          else if (tokens[at] === ')' && --depth === 0) break
+          else if (tokens[at] === ':' && depth === 1) hasType = true
+          else if (MAPS_TO.has(tokens[at]!) && !hasType) return false
+        }
+        if (!hasType) return false
+        hasName = true
+        at++
+      } else if (NAME_COMMANDS.has(token)) {
+        hasName = true
+        at++
+        skipArgument()
+      } else if (isNameStart(token) || token === '\\_') {
+        hasName = true
+        at++
+      } else if (hasName && (/^\d$/.test(token) || token === "'")) at++
+      else if (hasName && (token === '_' || (token === '^' && /\\(double)?prime/.test(tokens.slice(at + 1, at + 3).join(''))))) {
+        at++
+        skipArgument()
+      } else return false
+    }
+    return false
   }
 
   /**
@@ -554,6 +641,11 @@ class Line {
   /** After a function's argument, a power is of the whole application, as in Lean: `f x ^ 2` is `(f x) ^ 2`, and is then drawn so. */
   private operandWithPower(base: Lean, power = this.power()) {
     if (!power) this.operand(base)
+    // `#s^{-1}` is `(#s)⁻¹`, as `#s ^ 2` is `(#s) ^ 2`.
+    else if (this.last === '#' && isInverse(power)) {
+      this.operand(base)
+      this.addPower(power)
+    }
     else if (!this.isBeforeArgument()) this.operand(this.raise(base, power))
     else {
       let argument = base
@@ -794,6 +886,14 @@ class Line {
   }
 
   private addPower(power: string[]) {
+    if (isInverse(power)) {
+      // Lean's `⁻¹` is only of what's just before it, but a power is drawn as of the whole of `f x`.
+      if (this.current.prec < PREC.atom) this.addBrackets(this.current)
+      else this.bracketEnding()
+      this.text += '⁻¹'
+      this.callable = 'no'
+      return
+    }
     const { text, ending } = this.group('exponent', power)
     this.text += ` ^ ${text}`
     if (ending) this.endsWith(ending.kind, this.text.length - ending.length)
@@ -815,7 +915,8 @@ class Line {
         this.addPower(power)
         return
       }
-      this.text = `${this.text.slice(0, start)}(${this.text.slice(start)} ^ ${this.group('exponent', power).text})`
+      if (isInverse(power)) this.text += '⁻¹'
+      else this.text = `${this.text.slice(0, start)}(${this.text.slice(start)} ^ ${this.group('exponent', power).text})`
     }
   }
 
@@ -863,6 +964,7 @@ class Line {
   }
 
   private raise(base: Lean, power: string[]): Lean {
+    if (isInverse(power)) return { text: `${bracketed(base, PREC.atom)}⁻¹`, prec: PREC.atom }
     if (!isComplement(power)) {
       const exponent = this.group('exponent', power)
       return { ...exponent, text: `${bracketed(base, PREC.pow + 1)} ^ ${exponent.text}`, prec: PREC.pow }

@@ -124,7 +124,21 @@ function asMath({ before, text }: Line): Part[] {
     const boxes: boolean[] = []
     let last: Token | undefined
     let isInBox = false
+    /** Whether the next arrow is one of a `fun` that was left out, as in math it isn't written. */
+    let isMapping = false
     math.forEach((t, i) => {
+      // As math, `f fun x ↦ x` would need brackets, and so would `fun x : ℝ ↦ x`, as a `:` ends the math. Without them, it's typed as Lean.
+      const hasType = math.slice(i, math.findIndex((u, j) => j > i && (u.text === '=>' || u.text === '↦'))).findIndex((u) => u.text === ':') === 2
+      if (t.text === 'fun' && (!last || (last.kind === 'sym' && last.text !== ')')) && (last?.text === '(' || !hasType)) {
+        isMapping = true
+        return
+      }
+      if (isMapping && (t.text === '=>' || t.text === '↦')) {
+        typed += '↦'
+        isMapping = false
+        last = t
+        return
+      }
       const next = math[i + 1]
       const isJuxtaposed = last && (isLetter(last) || last.kind === 'num' || last.text === ')') && (isLetter(next) || next?.text === '(')
       if (t.text === '*' && isJuxtaposed) return
@@ -234,7 +248,9 @@ function normal(text: string): string {
 }
 
 function compare(original: string, saved: string, isRefused: boolean): Outcome {
-  if (normal(original) === normal(saved)) return 'same'
+  // In math, a function is typed with `↦`.
+  const withArrows = (text: string) => normal(text.replaceAll('=>', '↦'))
+  if (withArrows(original) === withArrows(saved)) return 'same'
   if (isRefused) return 'refused'
   const withoutBrackets = (text: string) => words(text).filter((t) => t !== '(' && t !== ')').join(' ')
   const isParsed = (text: string) => findMathRanges(text, 'all').at(-1)?.expr !== null

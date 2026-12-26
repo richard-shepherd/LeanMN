@@ -3,7 +3,7 @@
  * are variables, and `f(x)` is `f (x)` if `f` is a function, but `f * (x)` if it's a number.
  *
  * It only sees declarations in this file, in the usual forms, and knows only the usual number types. It doesn't know
- * where a `·` block or a `fun` ends, so names last until the next statement. A name it doesn't know is
+ * where a `·` block ends, so names last until the next statement, but for one that a `fun`, `∀` or `∃` hides. A name it doesn't know is
  * `unknown`, or missing. Lean isn't asked, as the answer is needed at each key.
  */
 import { tokenize, type Token } from './lexer.ts'
@@ -35,6 +35,11 @@ export class Scope {
   names = new Map<string, NameKind>()
   private readonly lasting = new Map<string, NameKind>()
   private isLasting = false
+  /** How many brackets are open, and the column of the last line's first token. */
+  private depth = 0
+  private indent = 0
+  /** What names were before a `fun`, `∀` or `∃` used them for its own, and where that started. */
+  private hidden: { name: string; kind: NameKind; depth: number; indent: number }[] = []
   private readonly tokens: Token[]
 
   constructor(tokens: Token[]) {
@@ -43,20 +48,31 @@ export class Scope {
 
   visit(i: number) {
     const { kind, text, col, firstOnLine } = this.tokens[i]!
+    if (firstOnLine) {
+      this.indent = col
+      this.unhide((h) => h.depth === this.depth && col <= h.indent)
+    }
     if (kind === 'sym') {
+      if (OPENERS.has(text)) this.depth++
+      else if (CLOSERS.has(text)) {
+        this.depth--
+        this.unhide((h) => h.depth > this.depth)
+      }
       if ((text === '(' || text === '{' || text === '⦃') && this.isBinderPlace(i)) this.group(i + 1, 'must have a type')
-      else if (text === '∀' || text === '∃' || text === 'λ') this.group(i + 1)
+      else if (text === '∀' || text === '∃' || text === 'λ') this.bound(i + 1)
       return
     }
     if (kind !== 'ident') return
     if (firstOnLine && col === 0) this.isLasting = text === 'variable'
     if (STATEMENTS.has(text)) {
       this.isLasting = false
+      this.hidden = []
+      this.depth = 0
       this.names = new Map(this.lasting)
       if (text === 'def' || text === 'abbrev') this.definition(i + 1)
     } else if (text === 'have') this.declareName(i + 1, 'proof')
     else if (text === 'let' || text === 'set') this.declareName(i + 1, this.typeAfter(i + 2))
-    else if (text === 'fun') this.group(i + 1)
+    else if (text === 'fun') this.bound(i + 1)
     else if (INTRODUCERS.has(text)) this.pattern(i + 1)
   }
 
@@ -93,6 +109,24 @@ export class Scope {
     if (!this.isName(i)) return
     this.names.set(this.tokens[i]!.text, kind)
     if (this.isLasting) this.lasting.set(this.tokens[i]!.text, kind)
+  }
+
+  /** The names after a `fun`, `∀` or `∃`, which are only its own. Those in brackets, as in `fun (x : ℝ) ↦`, aren't dealt with here. */
+  private bound(from: number) {
+    for (let i = from; this.isName(i); i++) {
+      const name = this.tokens[i]!.text
+      const kind = this.names.get(name)
+      if (kind !== undefined) this.hidden.push({ name, kind, depth: this.depth, indent: this.indent })
+    }
+    this.group(from)
+  }
+
+  /** The latest first, so that a name hidden twice gets its first meaning back. */
+  private unhide(isOver: (hidden: { depth: number; indent: number }) => boolean) {
+    while (this.hidden.length > 0 && isOver(this.hidden.at(-1)!)) {
+      const { name, kind } = this.hidden.pop()!
+      this.names.set(name, kind)
+    }
   }
 
   /** Names that share a type, such as `a b : ℝ`. */
@@ -149,13 +183,17 @@ export class Scope {
   }
 }
 
+/** The tokens of the last text asked about, as each line of math in a file asks about all of it. */
+let last: { text: string; tokens: Token[] } | undefined
+const tokensOf = (text: string): Token[] => (last?.text === text ? last : (last = { text, tokens: tokenize(text) })).tokens
+
 /**
  * The names that can be used in the expression at `start` to `end`. As well as the declared ones,
  * these are the names that it already contains, so that editing `a * b` can't turn it into `ab`. `isLean` is false if it
  * may have been typed as math, where `n (k + 1)` is a product. In Lean, it shows that `n` is a function, whatever we took it for.
  */
 export function namesFor(text: string, start: number, end: number, isLean = true): Names {
-  const tokens = tokenize(text)
+  const tokens = tokensOf(text)
   const scope = new Scope(tokens)
   let i = 0
   for (; i < tokens.length && tokens[i]!.start < start; i++) scope.visit(i)
@@ -180,11 +218,11 @@ export function namesInComment(text: string, pos: number, lean: string): Names {
 function addNames(names: Map<string, NameKind>, tokens: Token[], isLean = false): Names {
   /** Functions that are also multiplied by something in brackets. */
   const factors = new Set<string>()
-  /** Whether this is among the names after `∀` or `∃`, as in `∃ x y z,`, where `x` isn't applied to `y`. */
+  /** Whether this is among the names after `∀`, `∃` or `fun`, as in `∃ x y z,`, where `x` isn't applied to `y`. */
   let isBinding = false
   for (let i = 0; i < tokens.length; i++) {
     const { kind, text: name } = tokens[i]!
-    if (name === '∀' || name === '∃') isBinding = true
+    if (name === '∀' || name === '∃' || name === 'fun') isBinding = true
     else if (kind === 'sym' && name !== '(' && name !== '!') isBinding = false
     if (kind !== 'ident' || KEYWORDS.has(name) || name === '_') continue
     const next = tokens[i + 1]

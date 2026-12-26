@@ -6,7 +6,7 @@
 /** `∘` is composition, `∩`, `∪` and `\\` are for sets, and `⊔` and `⊓` are a lattice's. */
 export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '^' | '∘' | '∩' | '∪' | '\\' | '⊔' | '⊓'
 /** Relations keep the spelling used in the source, so `<=` is not rewritten as `≤`. */
-export const RELATION_OPS = ['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊂', '∣', '≡'] as const
+export const RELATION_OPS = ['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊈', '⊂', '∣', '≡'] as const
 export type RelationOp = (typeof RELATION_OPS)[number]
 
 /** `a ≡ b [ZMOD n]`: for integers, natural numbers, or anything with a `+` (PMOD). */
@@ -15,6 +15,10 @@ export type ModKind = (typeof MOD_KINDS)[number]
 
 export const BIG_OPS = ['∑', '∏', '⋃', '⋂'] as const
 export type BigOp = (typeof BIG_OPS)[number]
+
+/** Written straight after what they're of: a complement, and an inverse. */
+export const MARKS = ['ᶜ', '⁻¹'] as const
+export type Mark = (typeof MARKS)[number]
 
 /** As with relations, `->` and `<->` keep their ASCII spelling. */
 export type LogicOp = '∧' | '∨' | '→' | '->' | '↔' | '<->'
@@ -73,8 +77,8 @@ export type Expr = Span &
     | { kind: 'setOf'; binder: Binder; body: Expr }
     /** `∑ i ∈ s, f i`. The body runs on as far as `*`, but not `+`. */
     | { kind: 'bigOp'; op: BigOp; binders: Binder[]; body: Expr }
-    /** `sᶜ`. */
-    | { kind: 'compl'; arg: Expr }
+    /** `sᶜ` or `x⁻¹`. */
+    | { kind: 'mark'; op: Mark; arg: Expr }
     /** `n !` or `(n + 1)!`. */
     | { kind: 'factorial'; arg: Expr }
     /** `#s`, the number of elements. */
@@ -83,6 +87,8 @@ export type Expr = Span &
     | { kind: 'anonymous'; items: Expr[] }
     /** `∀ x > 0, body`. The body runs on as far as it can, to the end or a closing bracket. */
     | { kind: 'quantifier'; op: QuantifierOp; binders: Binder[]; body: Expr }
+    /** `fun x ↦ body`, with the arrow as it's spelled. The body runs on as for a quantifier. */
+    | { kind: 'fun'; binders: Binder[]; arrow: '↦' | '=>'; body: Expr }
   )
 
 /**
@@ -144,7 +150,7 @@ export function precOf(e: Expr): number {
     case 'set':
     case 'setOf':
       return PREC.atom
-    case 'compl':
+    case 'mark':
     case 'factorial':
     case 'anonymous':
       return PREC.atom
@@ -167,6 +173,8 @@ export function precOf(e: Expr): number {
       return PREC.not
     // It can come last almost anywhere, as `lastPrec` says.
     case 'quantifier':
+    // Lean lets it come last with no brackets, as in `f = fun x ↦ x`, but we always give it them, as it's drawn without the word `fun`.
+    case 'fun':
       return 0
   }
 }
@@ -181,6 +189,7 @@ export function openLevel(e: Expr): number {
   const bare = (arg: Expr, minPrec: number) => (lastPrec(arg) >= minPrec ? openLevel(arg) : Infinity)
   switch (e.kind) {
     case 'quantifier':
+    case 'fun':
       return 0
     case 'not':
       return Math.min(PREC.not, bare(e.arg, PREC.not))
@@ -219,6 +228,9 @@ const BOXES = {
 }
 export type Box = keyof typeof BOXES
 
+/** `-1`, whose brackets are always drawn in an exponent, as `x ^ (-1)` would look the same as `x⁻¹` without them. */
+export const isMinusOne = (e: Expr): boolean => e.kind === 'neg' && e.arg.kind === 'num' && e.arg.text === '1'
+
 /**
  * Whether Lean needs brackets around what's in a box, apart from any it has. If so, one pair is hidden when it's drawn and
  * added when it's typed, so `(x + 1) / 2` is drawn without brackets, and (x+1) over 2 is saved as `((x + 1)) / 2`.
@@ -228,6 +240,7 @@ export function boxNeedsBrackets(e: Expr, box: Box): boolean {
   const { min, next } = BOXES[box]
   if (e.kind !== 'paren') return needsBrackets(e, min, next)
   while (e.kind === 'paren') e = e.body
+  if (box === 'exponent' && isMinusOne(e)) return false
   // Brackets needed only because of how far the last part runs on, as in `(-∑ i, f i) / 2`, are always drawn.
   return precOf(e) < min
 }
@@ -249,12 +262,19 @@ function lastPart(e: Expr): Expr | undefined {
       return e.modulus ? undefined : e.right
     case 'bigOp':
     case 'quantifier':
+    case 'fun':
       return e.body
     case 'app':
       return e.args.at(-1)
     default:
       return undefined
   }
+}
+
+/** Whether an expression ends with a `fun` that has no brackets, as in `f = fun x ↦ x`, so takes in whatever is written next. */
+export function endsInFunction(e: Expr): boolean {
+  for (let part: Expr | undefined = e; part; part = lastPart(part)) if (part.kind === 'fun') return true
+  return false
 }
 
 /**
@@ -267,7 +287,7 @@ export function isSpacedFactorial(e: Expr): boolean {
   // `(n !)!`, as the first one has brackets.
   if (arg.kind === 'factorial') return !isSpacedFactorial(arg)
   if (arg.kind === 'name') return /[\p{L}\p{N}_'!?]$/u.test(arg.text)
-  return arg.kind === 'num' || arg.kind === 'hole' || arg.kind === 'field' || arg.kind === 'compl'
+  return arg.kind === 'num' || arg.kind === 'hole' || arg.kind === 'field' || arg.kind === 'mark'
 }
 
 /**
@@ -288,7 +308,7 @@ export function barsNeedBrackets(body: Expr): boolean {
   for (let e = withoutParens(body); ; ) {
     if (e.kind === 'abs') return e.delimiter === '|'
     if (e.kind === 'binary' || e.kind === 'relation' || e.kind === 'logic') e = e.left
-    else if (e.kind === 'factorial' || e.kind === 'compl') e = e.arg
+    else if (e.kind === 'factorial' || e.kind === 'mark') e = e.arg
     else return false
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { findNewMath } from '../src/editor/newMath.ts'
 import { endsWithWord, findSlot } from '../src/editor/slot.ts'
 
 /** What typing a key at the `|` does: opens new math, continues an expression, or is just text. */
@@ -99,4 +100,14 @@ describe('words that end the math', () => {
     ['have h : a = b|', 'by'], // needs `:=`
     ['exact if a = b|', 'at'],
   ])('not %j, %s', (text, typed) => expect(ends(`example : a = b := by\n  ${text}`, typed)).toBe(false))
+})
+
+test('Ctrl+M opens a statement where a letter could also start a name', () => {
+  for (const line of ['suffices ', 'by_cases ', 'show ']) {
+    const text = `example (a b : ℝ) : a = b := by\n  ${line}`
+    expect(findNewMath(text, text.length, text.length), line).toEqual({ from: text.length, to: text.length, latex: '', expression: text.length })
+  }
+  // Not where there's no statement.
+  const text = 'example (a b : ℝ) : a = b := by\n  simp '
+  expect(findNewMath(text, text.length, text.length)?.place).toBe('code')
 })

@@ -26,6 +26,8 @@ export const lastWord = (before: string): string => AFTER_WORD.exec(before)?.[0]
 export function isOnlyLean(before: string, key: string, isInBrackets: boolean, names: () => Names): boolean {
   if (/[?@$";&~[]/.test(key)) return true
   if (key === ':') return before.endsWith(':')
+  // `x⁻¹ ^ 2` is (x⁻¹)², but the field would add to the exponent.
+  if (key === '^') return /⁻¹\s*$/.test(before)
   if (key === '/') return before.endsWith('/')
   if (key === '{') return before.endsWith('.')
   // `(R := ℝ)`. Otherwise `:=` ends the math, and any bracket that was never closed.
@@ -46,11 +48,14 @@ for (const [name, symbol] of SYMBOLS) if (!['frac', 'pmod', 'sqrt'].includes(nam
 LATEX.set('→', '\\implies')
 LATEX.set('‖', '\\Vert')
 LATEX.set('ᶜ', '^{\\complement}')
+LATEX.set('⁻¹', '^{-1}')
 
 /** The LaTeX for the symbol of one of Lean's abbreviations after `before`, or undefined if a field can't hold it there. */
 function latexFor(symbol: string, before: string): string | undefined {
   const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(symbol)
   if (digit >= 0 && symbol.length === 1) return /[\p{L}_']$/u.test(before) ? `_{${digit}}` : undefined
+  // In a field, a power after `f x` is of all of it, but Lean's `f x⁻¹` is f of x⁻¹.
+  if (symbol === '⁻¹' && /(?<=[\p{L}\p{N}_')\]}⟩])\s+[^\s]*[\p{L}\p{N}_')\]}⟩]$|[\p{L}\p{N}_'#]\([^()]*\)$|#[^\s]*$/u.test(before)) return undefined
   return LATEX.get(symbol)
 }
 
@@ -79,6 +84,8 @@ export function commandKey(before: string, name: string, key: string): 'field' |
   // Mathlib's `ℕ∞` is a name.
   if (fieldSymbol(name) === '∞' && before.endsWith('ℕ')) return 'lean'
   const symbol = abbreviationSymbols[name]
+  // As in `isOnlyLean`.
+  if (symbol === '⁻¹' && key === '^') return 'lean'
   if (symbol === undefined || isFieldName(name)) return 'field'
   const latex = latexFor(symbol, before)
   return latex === undefined ? 'lean' : { latex }
@@ -87,10 +94,10 @@ export function commandKey(before: string, name: string, key: string): 'field' |
 /** Whether something without a Lean version is only unfinished, so should stay as it's drawn. */
 export const isUnfinished = (problem: string) => problem === 'empty box' || problem === 'unmatched bracket'
 
-/** What an expression means, as text, whatever brackets it has. */
+/** What an expression means, as text, whatever brackets it has, and however its `↦` are spelled. */
 export const meaningOf = (e: Expr): string =>
   JSON.stringify(e, (key, value: Expr) => {
-    if (key === 'start' || key === 'end') return undefined
+    if (key === 'start' || key === 'end' || key === 'arrow') return undefined
     while (value?.kind === 'paren') value = value.body
     return value
   })

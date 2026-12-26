@@ -1,4 +1,4 @@
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, endNeedingBrackets, needsBrackets, type Binder, type Expr } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, endNeedingBrackets, needsBrackets, type Binder, type Expr, type Mark } from './tree.ts'
 
 /** Prints a tree as Lean in Mathlib style, adding brackets only where Lean needs them. */
 export const toLean = (e: Expr): string => new Printer(false).print(e)
@@ -67,8 +67,8 @@ class Printer {
         const text = infix(this.bracketed(e.left, PREC.relation, PREC.relation), e.op, this.bracketed(e.right, PREC.relation + 1, 'last'))
         return e.modulus ? `${text} [${e.modulus.kind} ${this.print(e.modulus.n)}]` : text
       }
-      case 'compl':
-        return `${this.bracketed(this.before('ᶜ', e.arg), PREC.atom)}ᶜ`
+      case 'mark':
+        return `${this.bracketed(this.before(e.op, e.arg), PREC.atom)}${e.op}`
       case 'factorial': {
         // `n!` would be a name.
         const arg = this.bracketed(this.before('!', e.arg), PREC.atom)
@@ -86,11 +86,13 @@ class Printer {
         return [e.fn, ...e.args.map((arg, i) => (i < e.args.length - 1 ? this.before('argument', arg) : arg))].map((part) => this.bracketed(part, PREC.atom)).join(' ')
       case 'quantifier':
         return `${e.op} ${e.binders.map((b) => this.binder(b)).join(' ')}, ${this.print(e.body)}`
+      case 'fun':
+        return `fun ${e.binders.map((b) => this.binder(b)).join(' ')} ${e.arrow} ${this.print(e.body)}`
     }
   }
 
   /** Puts brackets around the end of `e` if it needs them before `next`. */
-  private before(next: '-' | '^' | '!' | 'ᶜ' | '|' | '‖' | 'argument', e: Expr): Expr {
+  private before(next: '-' | '^' | '!' | Mark | '|' | '‖' | 'argument', e: Expr): Expr {
     if (this.isAsRead) return e
     const end = endNeedingBrackets(e, next === '|' ? '|' : 'token')
     // Something that already ends with a bracket, or will, is all right.
@@ -109,6 +111,7 @@ class Printer {
           return { ...part, right: replace(part.right) }
         case 'bigOp':
         case 'quantifier':
+        case 'fun':
           return { ...part, body: replace(part.body) }
         case 'app':
           return { ...part, args: [...part.args.slice(0, -1), replace(part.args.at(-1)!)] }
@@ -131,6 +134,7 @@ class Printer {
    * follows a part that runs on, such as `∀ x, p x`, only if it can't take in what follows.
    */
   private bracketed(e: Expr, minPrec: number, next: number | 'last' = PREC.atom): string {
+    if (this.isAsRead && e.kind === 'fun') return this.print(e)
     return needsBrackets(e, minPrec, next) ? `(${this.print(e)})` : this.print(e)
   }
 }

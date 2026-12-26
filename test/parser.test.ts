@@ -35,8 +35,8 @@ function shape(e: Expr): string {
       return `(${e.items.map(shape).join(', ')})`
     case 'typed':
       return `(${shape(e.body)} : ${shape(e.type)})`
-    case 'compl':
-      return `${shape(e.arg)}ᶜ`
+    case 'mark':
+      return `${shape(e.arg)}${e.op}`
     case 'factorial':
       return `${shape(e.arg)}!`
     case 'card':
@@ -53,6 +53,8 @@ function shape(e: Expr): string {
       return `[${e.op}${e.binders.map(binderShape).join('')}, ${shape(e.body)}]`
     case 'quantifier':
       return `[${e.op}${e.binders.map(binderShape).join('')}, ${shape(e.body)}]`
+    case 'fun':
+      return `[${e.binders.map(binderShape).join('')} ${e.arrow} ${shape(e.body)}]`
     default:
       return `[${shape(e.left)} ${e.op} ${shape(e.right)}]`
   }
@@ -61,6 +63,11 @@ function shape(e: Expr): string {
 describe('grouping follows Lean', () => {
   test.each([
     ['a - b - c', '[[a - b] - c]'],
+    ['f x⁻¹ * y⁻¹ ^ 2', '[[f x⁻¹] * [y⁻¹ ^ 2]]'],
+    ['√x⁻¹ = -x⁻¹', '[[√x⁻¹] = [-x⁻¹]]'],
+    ['f = fun x y ↦ x + y = z', '[f = [{x y} ↦ [[x + y] = z]]]'],
+    ['g fun (x : ℝ) n => x', '[g [{x : ℝ}{n} => x]]'],
+    ['A ⊈ B ∧ p', '[[A ⊈ B] ∧ p]'],
     ['a * b / c * d', '[[[a * b] / c] * d]'],
     ['a + b * c ^ d', '[a + [b * [c ^ d]]]'],
     ['a ^ b ^ c', '[a ^ [b ^ c]]'],

@@ -55,7 +55,8 @@ import {
 import { MathfieldElement } from 'mathlive'
 import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
-import { findMathRanges } from '../core/scanner.ts'
+import { findMathRanges, tryParse } from '../core/scanner.ts'
+import { endsInFunction } from '../core/tree.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMath } from '../ui/math.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
@@ -248,6 +249,15 @@ const withDecorations = ({ pieces, unfinished, editing, typing }: Omit<MathState
   ),
 })
 
+/**
+ * Whether this math ends with a `fun` that has no brackets in the Lean. It's drawn with them, so typing after what's drawn
+ * would be outside them, though in Lean it's more of the function.
+ */
+function isOpenFunction(lean: string): boolean {
+  const e = lean.includes('fun') ? tryParse(tokenize(lean)) : ''
+  return typeof e !== 'string' && endsInFunction(e)
+}
+
 /** The expression that's being typed as text after `tr`, given all the math in the new text. */
 function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathState['typing'] {
   const { head } = tr.newSelection.main
@@ -263,6 +273,7 @@ function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathStat
     const piece = pieces.find((p) => old.from <= p.expression && p.expression <= old.to)
     if (piece) {
       const to = endOfExpression(pieces, piece)
+      if (to < head && /^[ \t]+$/.test(tr.newDoc.sliceString(to, head)) && isOpenFunction(tr.newDoc.sliceString(piece.expression, to))) return { from: piece.expression, to: head }
       return isTouching(piece.expression, to) ? { from: piece.expression, to } : null
     }
     return tr.newDoc.lineAt(old.from).to >= head ? old : null
@@ -895,7 +906,7 @@ function leanAtCursor(view: EditorView, field: MathfieldElement): Typed | null {
 }
 
 /** Relations and connectives, which can't be in an exponent, denominator or root. */
-const LEAVES_BOX = /^[=≠<>≤≥∈∉⊆⊂∣≡∧∨→↔]$/
+const LEAVES_BOX = /^[=≠<>≤≥∈∉⊆⊈⊂∣≡∧∨→↔↦]$/
 
 /** Turns the field into plain Lean if a key makes it something that isn't drawn (`rawLean.ts`). Returns true if it dealt with the key. */
 function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
@@ -942,6 +953,16 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
     const lean = asLean({ ...typed, before: before! }, leanAtCursor(view, field))
     editAsLean(view, { ...lean, before: `${lean.before}\\${name}` })
     // The text finishes the abbreviation, or goes on with it.
+    if (character) typeInText(view, character)
+    return true
+  }
+  const { piece } = editing
+  const count = (text: string, part: string) => text.split(part).length
+  const earlier = view.state.sliceDoc(piece.expression, piece.from)
+  if (abbreviationSymbols[name!] === '⟩' && !isInBrackets(field) && count(earlier, '⟨') <= count(earlier, '⟩')) {
+    // It closes a bracket in the text around the math, as in `obtain ⟨k, rfl : n = 2 * k⟩`.
+    stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
+    typeText(view, '⟩')
     if (character) typeInText(view, character)
     return true
   }
@@ -1069,6 +1090,7 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
     const last = tokenize(view.state.sliceDoc(nearest.expression, nearest.to)).at(-1)?.text ?? ''
     const isComment = key === '-' && !canContinue(last, 'x')
     if (canContinue(last, key) && !isComment) {
+      if (continuesFunction(view, nearest)) return false
       view.dispatch({ changes: { from: nearest.to, to: head }, annotations: isolateHistory.of('before') })
       left = view.state.field(mathState).pieces.findLast((p) => p.to === nearest.to)
     }
@@ -1076,6 +1098,7 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
   // After math and a space, `b` may be drawn as more of it, but the `y` of `by` still belongs to the text.
   const word = /\s(\p{L}+)$/u.exec(view.state.sliceDoc(0, head))?.[1]
   if (left && word && endsWithWord(view.state.sliceDoc(0, head - word.length) + view.state.sliceDoc(head), head - word.length, word + key)) return false
+  if (canBeMath && left && continuesFunction(view, left)) return false
   if (canBeMath && (left || right)) startEditing(view, (left ?? right)!, left ? 'end' : 'start')
   else {
     const text = view.state.doc.toString()
@@ -1093,6 +1116,13 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
     noteKey(field, key)
     typeInto(field, key, () => namesInField(view))
   }
+  return true
+}
+
+/** If more of a `fun` is about to be typed after `piece` (see `isOpenFunction`), has it typed as plain Lean, and returns true. */
+function continuesFunction(view: EditorView, { expression, to }: Piece): boolean {
+  if (!isOpenFunction(view.state.sliceDoc(expression, to))) return false
+  view.dispatch({ effects: setTyping.of({ from: expression, to: view.state.selection.main.head }) })
   return true
 }
 
