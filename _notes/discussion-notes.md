@@ -26,7 +26,7 @@ rather than adding to it. This is the only file read every session, so keep it s
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
 - **Next: step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
   book (*The Mechanics of Proof*), which otherwise decide what's built.
-- **`test:lean` and `test:vscode` haven't been run since session 56's changes**, which goals in the infoview are drawn with too. Ask him first.
+- **`test:lean` fails about half the time**, in "Lean's quick fixes…", and did before session 56 (`technical-notes.md`, "A hover box that isn't placed"). Suggested to him: find the cause next, as he may lose a hover too.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.

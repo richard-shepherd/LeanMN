@@ -423,6 +423,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   the same Lean (results in `_notes/survey/run*.json`). After run 7 (session 56), 65.8% of Mathlib's statements are
   drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
 
+### A hover box that isn't placed (session 56, cause not found)
+- **`npm run test:lean` fails at times** in "Lean's quick fixes, and its uses of a name, and Restart File": `[apply]` is "outside of the viewport". 2 runs of 3 on session 56's code, and 4 of 7 on the code before it.
+- The box is there, with Lean's message and its hover info, and has room, but its style is still `top: -10000px; left: 0px`, where CodeMirror first puts a tooltip, for the 30 s that the test waits.
+  So its `writeMeasure` was never run for it, or found no position (`coordsAtPos`). The text had just been replaced, and Lean's hover info comes after the message, into the same box. Not known whether he'd ever see it.
+
 ### Functions and inverses (session 56)
 - **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean.
 - **`fun` runs on to the end**, so it's drawn in brackets inside anything larger. Typed as Lean, it could be drawn at each space, and what's typed next would go outside those brackets:
