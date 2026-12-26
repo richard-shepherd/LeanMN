@@ -103,6 +103,11 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   needed for structure, so its precedence has to match Lean's; anything it doesn't understand stays as text.
 
 ### Typing (MN → Lean)
+- **The aim** (user, session 55): the saved Lean **means what was typed**. If we can draw it so that it shows what the Lean says, it's drawn as MN. If not, it
+  stays as the Lean that was typed, character for character. If it can't be saved yet, the page says so. Nothing is ever changed silently. Extra brackets
+  are fine, and so is spacing (`a=b` → `a = b`) in math that's drawn. A mistake is saved as the same mistake, for Lean to report.
+- **Where the same keys mean different things in Lean and MN, Lean's reading wins** (user, session 55), except for declared variables side by side (`tt`).
+- **A math field should turn into raw Lean by itself** when what's typed isn't supported, keeping it (user, session 55). Not built: for now it's Ctrl+L.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
   `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital,
   `\` or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next
