@@ -31,6 +31,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether the infoview always ends on the goal at the cursor.
 - **Next: step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
   book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Session 56:** he asked whether Mathlib is typical of how Lean is used, and what else we could test on. Suggested: teaching repositories and Compfiles first (`extension-plan.md`). Awaiting his OK.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.

@@ -423,6 +423,17 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   the same Lean (results in `_notes/survey/run*.json`). After run 6 (session 55), 62.5% of Mathlib's statements are
   drawn, and all of the book's. A statement stays plain if it has any notation the parser lacks.
 
+### Is Mathlib typical? Other Lean to test on (session 56)
+- **Statements drawn, by folder** (`npm run survey -- <folder>`): the fixtures 100%, `Archive/Imo` 83.7%, `Archive` 80.9%, `MathlibTest` 79.5%, `NumberTheory` 72.0%,
+  `Counterexamples` 70.7%, all of Mathlib 62.5%, `Analysis` 61.8%, Batteries (programming) 56.5%, `CategoryTheory` 38.8%. So Mathlib's figure is pulled down by its abstract parts.
+  In `Archive`, what's left stops on `fun`, `x.y`, `•`, `[`, `↑`, `(· ∣ ·)`, `∫`, `⌊x⌋`, and not on the arrows of category theory.
+- **Lean elsewhere** (GitHub, 2026-12-26; KB of `.lean` files): teaching: `leanprover-community/mathematics_in_lean` (310), `PatrickMassot/GlimpseOfLean` (252),
+  `djvelleman/HTPILeanPackage` (276), `ImperialCollegeLondon/formalising-mathematics-2024` (565), `hrmacbeth/math2001` (191, no licence), `teorth/analysis` (2,107). Competitions:
+  `dwrensha/compfiles` (7,695). Projects: `teorth/pfr`, `fpvandoorn/carleson`, `ImperialCollegeLondon/FLT`, `leanprover-community/physlib`, `leanprover/cslib`. Apache-2.0 but for the one.
+- **In the wild:** Hugging Face's `MathCorpus/lean-source` has whole files from public repositories with open licences (6.09 million files, 20.1 GB). It doesn't say which were written by AI.
+  `internlm/Lean-Github` (2024) is by theorem, from 100+ repositories.
+- **Zulip:** its `llms.txt` wants the administrators' permission for a bulk download. The public archive gives no licence, and was last updated on 2026-02-28.
+
 ## Packaging and the look's settings (session 50)
 - **`vscode/package.ts`** copies only what's needed to a temporary folder and packs that. The version's last number is the count of commits, as
   VS Code may refuse to reinstall the version that's running. `npm audit`'s two warnings (session 50) are from `@vscode/vsce`'s `minimatch`, which isn't packed.

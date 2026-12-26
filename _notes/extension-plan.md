@@ -31,6 +31,8 @@ VS Code
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 3 are done.
 - **Lean's parser as the judge** of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
 - Then larger typing samples, different each time.
+- **Other Lean than Mathlib** (his idea, session 56; suggested, not agreed): survey teaching repositories and Compfiles, kept outside this repository, for a coverage figure for each kind,
+  and take step 4's samples from them too. Then a sample from the wild, a few files from each project. Sources: `technical-notes.md`, "Is Mathlib typical?".
 
 **For him to choose,** with Claude's suggestions:
 - Commands that are one symbol in a field and another in Lean: `\subset` (⊂, Lean's is ⊆), `\equiv` (≡, Lean's is ≃), `\varphi` (φ, Lean's is ϕ) and `\vartheta` (θ, Lean's is ϑ).
