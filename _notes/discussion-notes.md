@@ -8,16 +8,14 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 56 (2026-12-26).** He asked what else than Mathlib we could test on: six teaching repositories and Compfiles are in `D:\code\Lean\Corpora`, and surveyed (`technical-notes.md`,
-  "Is Mathlib typical?"). Then `fun`, `x⁻¹` and `⊈`, the commonest things not drawn, were built, with the look left to Claude, and samples from six of the repositories added to the tests, credited in the README.
+- **Last session: 57 (2026-12-26).** Hover boxes, and Rename's, weren't shown when their text started out of sight sideways, as with a long line in a narrow tab. That's fixed, and three choices about typing are built
+  (below, under Typing).
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
-  - Whether he's ever rested the mouse on a message and had no box appear (asked at the end of session 56).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
-  - **His choices**, listed in `extension-plan.md` with Claude's suggestions: commands that mean one symbol in a field and another in Lean (`\subset`), `x.y`, and `map` when `m`, `a` and `p` are variables.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
@@ -25,9 +23,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next, as suggested to him** (not agreed yet): first a small fault, a hover box that sometimes isn't shown, which makes `test:lean` fail about half the time (`technical-notes.md`, "A hover box that isn't
-  placed"; all else passes). Then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
-  book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next:** a few runs of `test:lean`, to confirm that the hover box fix is what it needed (ask first). Then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own,
+  not agreed yet: summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -41,7 +38,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,214 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,233 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -97,7 +94,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **The aim** (user, session 55): the saved Lean **means what was typed**. If we can draw it so that it shows what the Lean says, it's drawn as MN. If not, it
   stays as the Lean that was typed, character for character. If it can't be saved yet, the page says so. Nothing is ever changed silently. Extra brackets
   are fine, and so is spacing (`a=b` → `a = b`) in math that's drawn. A mistake is saved as the same mistake, for Lean to report.
-- **Where the same keys mean different things in Lean and MN, Lean's reading wins** (user, session 55), except for declared variables side by side (`tt`).
+- **Where the same keys mean different things in Lean and MN, Lean's reading wins** (user, session 55), except for declared variables side by side (`tt`). So (Claude's suggestions, agreed in session 57, though he's
+  hardly used these yet): `\subset` is ⊆, `\ssubset` ⊂, `\varphi` ϕ and `\vartheta` ϑ, but `\equiv` stays ≡. `\cdot`, `\times`, `\div`, `\Rightarrow` and `\Leftrightarrow` stay the field's. `x.y` is a part of `x`. `map g p`, with three
+  plain letters or more, then a space and an argument, is a function's name, whatever `m`, `a` and `p` are; `3abc d` is still a product.
 - **A math field turns into raw Lean by itself** when what's typed isn't supported, keeping it (user, session 55; `rawLean.ts`). What was typed only as MN allows, such as `3ab`, is
   converted. If what was typed isn't known, as after editing inside an exponent, Ctrl+L leaves the math, which says it isn't saved. Not in comments.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after

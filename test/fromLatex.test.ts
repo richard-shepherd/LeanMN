@@ -111,7 +111,9 @@ describe('tells names from products', () => {
     ['0.5x', '0.5 * x'],
     ['2.\\left(x+1\\right)', '2 * (x + 1)'],
     ['2.x', '2 * x'],
-    ['x.y', 'x * y'],
+    ['x.y', 'x.y'],
+    ['2x.y', '2 * x.y'],
+    ['x.\\left(y+1\\right)', 'x * (y + 1)'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 })
 
@@ -129,6 +131,16 @@ describe('tells functions from products', () => {
     ['s\\,2', 's 2'],
     ['4\\,a\\,^2', '4 * a ^ 2'],
     ['\\frac{f\\left(x\\right)}{2}', 'f (x) / 2'],
+    // Three letters or more with an argument are a function's name, whatever each letter is.
+    ['aba\\,x\\,y', 'aba x y'],
+    ['2\\,aba\\,\\left(x+1\\right)', '2 * aba (x + 1)'],
+    ['aba\\,2', 'aba 2'],
+    // But not without one, or with a number against it, or for two letters.
+    ['aba', 'a * b * a'],
+    ['aba\\,+\\,x', 'a * b * a + x'],
+    ['aba\\left(x+1\\right)', 'a * b * a * (x + 1)'],
+    ['3aba\\,x', '3 * a * b * a * x'],
+    ['ab\\,x', 'a * b * x'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
   test.each<[string, boolean]>([

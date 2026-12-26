@@ -23,6 +23,20 @@ export const ABBREVIATIONS: Record<string, string> = {
 }
 const ABBREVIATION = new RegExp(`\\\\(${Object.keys(ABBREVIATIONS).join('|')})(?![a-zA-Z])`, 'g')
 
+/**
+ * Commands that are another symbol in Lean than in LaTeX, where Lean's reading wins, and what they put in the field. They can't be
+ * abbreviations, as a field also uses `\subset` for a ⊂ that's already there. So whatever finishes a command goes through `completeCommand`.
+ * `\equiv` isn't one of them: it's ≡, though Lean's is ≃, which isn't drawn.
+ */
+export const LEAN_COMMANDS: Record<string, string> = { subset: '\\subseteq', ssubset: '\\subset', varphi: '\\mathit{ϕ}', vartheta: '\\mathit{ϑ}' }
+
+/** Finishes the `\command` being typed, as its name is so far. */
+export function completeCommand(field: MathfieldElement) {
+  const latex = LEAN_COMMANDS[commandBeforeCursor(field) ?? '']
+  field.executeCommand(['complete', latex ? 'reject' : 'accept-all'])
+  if (latex) field.insert(latex)
+}
+
 /** Sets up a field's typing. It has to be on the page already. */
 export function setUpTyping(field: MathfieldElement) {
   field.inlineShortcuts = SHORTCUTS
@@ -175,8 +189,13 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   // If there are symbols listed for it, `symbolList.ts` has already dealt with the key.
   const isPlainTab = event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
   if (field.mode === 'latex' && isPlainTab) {
-    field.executeCommand(['complete', 'accept-all'])
+    completeCommand(field)
     return true
+  }
+  // Characters are usually dealt with by now (`becomesLean`), but not in a comment, or if what's been typed isn't known.
+  if (/^([^a-zA-Z]|ArrowRight|Escape)$/.test(event.key) && commandBeforeCursor(field)! in LEAN_COMMANDS) {
+    completeCommand(field)
+    if (event.key.length > 1) return true
   }
   // Otherwise, while a \command is being typed, MathLive deals with everything.
   if (field.mode !== 'math' || event.ctrlKey && !event.altKey || event.metaKey || event.isComposing) return false
@@ -411,7 +430,7 @@ export function endsMath(field: MathfieldElement, key: string, earlier: string, 
 export function finishCommand(field: MathfieldElement, key: string) {
   if (/^[)}\]:,]$/.test(key) && commandBeforeCursor(field)) {
     noteKey(field, 'Enter')
-    field.executeCommand(['complete', 'accept-all'])
+    completeCommand(field)
   }
 }
 

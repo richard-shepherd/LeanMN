@@ -12,7 +12,7 @@ import type { Expr } from '../core/tree.ts'
 import { abbreviationSymbols } from './abbreviations.ts'
 import { ENDING_WORDS } from './slot.ts'
 import { fieldSymbol, type Typed } from './typedKeys.ts'
-import { ABBREVIATIONS } from './typing.ts'
+import { ABBREVIATIONS, LEAN_COMMANDS } from './typing.ts'
 
 const TYPES = ['Prop', 'Type', 'Sort']
 /** Words that start something other than math. Those that end it are dealt with first (`endingWord`). */
@@ -45,6 +45,8 @@ export function isOnlyLean(before: string, key: string, isInBrackets: boolean, n
 /** What puts each symbol in a field, for those of Lean's abbreviations that MathLive doesn't have. */
 const LATEX = new Map<string, string>()
 for (const [name, symbol] of SYMBOLS) if (!['frac', 'pmod', 'sqrt'].includes(name) && !LATEX.has(symbol)) LATEX.set(symbol, `\\${name}`)
+LATEX.set('ϕ', LEAN_COMMANDS.varphi!)
+LATEX.set('ϑ', LEAN_COMMANDS.vartheta!)
 LATEX.set('→', '\\implies')
 LATEX.set('‖', '\\Vert')
 LATEX.set('ᶜ', '^{\\complement}')
@@ -59,7 +61,7 @@ function latexFor(symbol: string, before: string): string | undefined {
   return LATEX.get(symbol)
 }
 
-const fieldNames = [...SYMBOLS.keys(), ...Object.keys(ABBREVIATIONS), ...FIELD_COMMANDS]
+const fieldNames = [...SYMBOLS.keys(), ...Object.keys(ABBREVIATIONS), ...Object.keys(LEAN_COMMANDS), ...FIELD_COMMANDS]
 const isFieldName = (name: string) => fieldNames.includes(name)
 /** Whether `key` can be more of the field's own command `\name`. */
 export const continuesName = (name: string, key: string) => fieldNames.some((n) => n.startsWith(name + key))

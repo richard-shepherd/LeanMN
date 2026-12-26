@@ -18,6 +18,7 @@ import abbreviations from '@leanprover/unicode-input/dist/abbreviations.json' wi
 import { chromium, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 import { SYMBOLS } from '../src/core/fromLatex.ts'
+import { fieldSymbol } from '../src/editor/typedKeys.ts'
 import { tokenize, type Token } from '../src/core/lexer.ts'
 import { findMathRanges } from '../src/core/scanner.ts'
 import { namesFor } from '../src/core/scope.ts'
@@ -164,7 +165,10 @@ for (const [name, symbol] of Object.entries(abbreviations as Record<string, stri
 const names = Object.keys(abbreviations)
 /** The same for a math field. */
 const inField = new Map<string, string>([['→', 'implies']])
-for (const [name, symbol] of SYMBOLS) if (!inField.has(symbol)) inField.set(symbol, name)
+for (const name of [...SYMBOLS.keys(), 'ssubset']) {
+  const symbol = fieldSymbol(name)!
+  if (!inField.has(symbol)) inField.set(symbol, name)
+}
 /** Typed the same in Lean and in a field, but for `!=`. */
 const ON_KEYBOARD: Record<string, string> = { '≤': '<=', '≥': '>=', '≠': '!=' }
 

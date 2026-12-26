@@ -68,7 +68,7 @@ import { canContinue, endsWithWord, findSlot } from './slot.ts'
 import { asLean, commandKey, continuesName, isOnlyLean, lastWord, isUnfinished } from './rawLean.ts'
 import { fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
-  caretX, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
+  LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
 } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
@@ -940,11 +940,11 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
       // While the command is there, the cursor counts as in that, not in a box.
       field.executeCommand(['complete', 'reject'])
       leaveUpperBoxes(field)
-      field.insert(`\\${name}`)
+      field.insert(LEAN_COMMANDS[name!] ?? `\\${name}`)
       setTyped(field, { ...typed, before: before! + symbol })
     } else {
       noteKey(field, 'Enter')
-      field.executeCommand(['complete', 'accept-all'])
+      completeCommand(field)
     }
     noteFinished(field)
     return false

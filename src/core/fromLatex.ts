@@ -521,6 +521,7 @@ class Line {
    * `ab`. Otherwise they're one name, as in Lean.
    */
   private name(first: string) {
+    const isSpaced = this.space
     const parts = [this.namePart(first)]
     let text = parts[0]!.text
     while (!parts.at(-1)!.power) {
@@ -537,8 +538,10 @@ class Line {
     const isVariable = ({ text }: NamePart) => text === 'π' || isDeclared(text)
     // `mx` may be a name of its own, next to `m` and `x`. So may a hypothesis `hx`, where one could come: `f hx` or `⟨x, hx⟩`.
     const isHypothesis = this.names.has(text) && (this.isBeforeArgument() || this.last === ',' || this.text.endsWith('⟨'))
-    // A dot is for multiplication only between single letters: `I.face` is a name, whatever `f`, `a`, `c` and `e` are.
-    const isProduct = parts.length > 1 && !/\.\p{L}{2}|\p{L}{2}\./u.test(text) && parts.every(isVariable) && !isDeclared(text) && !isHypothesis
+    // `x.y` is a part of `x`, as in Lean, whatever `y` is. And `map g p` is a function's name with its arguments, whatever `m`, `a` and
+    // `p` are, but not in `3abc d`, where a name couldn't be.
+    const isCalled = /^[a-zA-Z]{3,}$/.test(text) && this.isArgumentNext() && (this.last !== 'operand' || isSpaced)
+    const isProduct = parts.length > 1 && !text.includes('.') && parts.every(isVariable) && !isDeclared(text) && !isHypothesis && !isCalled
     if (!isProduct && isReserved(text)) throw new UnsupportedError(`'${text}' can't be in math`)
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
       const atom = { text: name, prec: PREC.atom }
@@ -548,6 +551,14 @@ class Line {
         this.operand(atom, kind === 'function' ? 'yes' : kind === 'value' ? 'no' : 'with a space')
       }
     }
+  }
+
+  /** Whether a space comes next, and then something that can be an argument. */
+  private isArgumentNext(): boolean {
+    const [space, next = '', bracket = ''] = this.tokens.slice(this.pos).filter((token) => token.trim() !== '')
+    if (space !== '\\,') return false
+    const start = next === '\\left' ? bracket : next
+    return isNameStart(start) || /^(\d|\(|\\(lparen|langle|lbrace|\{|_|sqrt))$/.test(start) || start in SYMBOL_NAMES
   }
 
   /** A letter or an upright name, with the digits, subscript and primes that belong to it. */

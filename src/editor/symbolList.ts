@@ -6,8 +6,8 @@
 import type { MathfieldElement } from 'mathlive'
 import { SYMBOLS } from '../core/fromLatex.ts'
 import { renderMath } from '../ui/math.ts'
-import { noteChoice } from './typedKeys.ts'
-import { ABBREVIATIONS, caretX, commandBeforeCursor } from './typing.ts'
+import { fieldSymbol, noteChoice } from './typedKeys.ts'
+import { ABBREVIATIONS, LEAN_COMMANDS, caretX, commandBeforeCursor, completeCommand } from './typing.ts'
 
 export interface ListedSymbol {
   /** What's typed for it, without the backslash. */
@@ -25,6 +25,7 @@ const NOT_IN_MATHLIVE = ['naturals', 'integers', 'rationals', 'complexes']
 const lean = new Map(SYMBOLS)
 for (const name of NOT_IN_MATHLIVE) lean.delete(name)
 for (const [name, latex] of Object.entries(ABBREVIATIONS)) lean.set(name, lean.get(latex.slice(1))!)
+for (const name of Object.keys(LEAN_COMMANDS)) lean.set(name, fieldSymbol(name)!)
 /** Shortest first, as the most used have short names. */
 const names = [...lean.keys()].sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
 
@@ -37,7 +38,7 @@ export function symbolsFor(typed: string): ListedSymbol[] {
   const seen = new Set<string>()
   return names
     .filter((name) => name.startsWith(typed) && !seen.has(lean.get(name)!) && seen.add(lean.get(name)!))
-    .map((name) => ({ name, latex: EXAMPLES[name] ?? ABBREVIATIONS[name] ?? `\\${name}` }))
+    .map((name) => ({ name, latex: EXAMPLES[name] ?? ABBREVIATIONS[name] ?? LEAN_COMMANDS[name] ?? `\\${name}` }))
 }
 
 interface OpenList {
@@ -81,7 +82,7 @@ function accept(field: MathfieldElement, { name }: ListedSymbol) {
   noteChoice(field, name)
   closeList(field)
   if (rest) field.executeCommand(['typedText', rest])
-  field.executeCommand(['complete', 'accept-all'])
+  completeCommand(field)
 }
 
 function updateList(field: MathfieldElement) {

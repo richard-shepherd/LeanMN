@@ -21,6 +21,8 @@ test.each([
   ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'smu', 'l', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}' }], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
   ['x : ℕ', 'infty', ')', 'lean'],
   ['s ', '', ' ', { latex: '\\setminus' }],
+  // Its own, though they're Lean's symbols, not LaTeX's.
+  ['s ', 'subset', ' ', 'field'], ['s ', 'ssubset', ' ', 'field'],
   // Nobody's.
   ['x ', 'qqq', ' ', 'field'],
 ])('commandKey: %s, \\%s then %s', (before, name, key, expected) => expect(commandKey(before, name, key)).toEqual(expected))

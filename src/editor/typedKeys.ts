@@ -9,7 +9,7 @@
 import type { MathfieldElement } from 'mathlive'
 import { SYMBOLS } from '../core/fromLatex.ts'
 import { abbreviationSymbols } from './abbreviations.ts'
-import { ABBREVIATIONS } from './typing.ts'
+import { ABBREVIATIONS, LEAN_COMMANDS } from './typing.ts'
 
 /** The text on each side of the cursor. */
 export interface Typed {
@@ -36,7 +36,8 @@ const COMMAND = /\\[^\s\\]*$/
 const LAYOUTS = new Set(['frac', 'pmod'])
 
 /** The Lean for a `\command` in a field. */
-export const fieldSymbol = (name: string): string | undefined => SYMBOLS.get(ABBREVIATIONS[name]?.slice(1) ?? name)
+export const fieldSymbol = (name: string): string | undefined =>
+  name in LEAN_COMMANDS ? abbreviationSymbols[name] : SYMBOLS.get(ABBREVIATIONS[name]?.slice(1) ?? name)
 
 const stateOf = (field: MathfieldElement) => `${field.position} ${field.selectionIsCollapsed} ${field.value}`
 

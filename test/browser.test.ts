@@ -207,6 +207,46 @@ test('words such as `by`, and `]`, end the math', { timeout: 60_000 }, () =>
     ['change s=1/2 at + 1 at h', 'change s = 1 / 2 * a * t + 1 at h'],
   ]))
 
+test("commands that are another symbol in Lean give Lean's, and names are read as Lean does", { timeout: 60_000 }, () =>
+  linesAre([
+    ['have g : s \\subset a := by simp', 'have g : s ⊆ a := by simp'],
+    ['have g : s \\subse\t a := by simp', 'have g : s ⊆ a := by simp'],
+    ['have g : s \\ssubset a := by simp', 'have g : s ⊂ a := by simp'],
+    // It leaves the exponent, as any relation does.
+    ['have g : s^2 \\subset a := by simp', 'have g : s ^ 2 ⊆ a := by simp'],
+    ['have g : \\phi + \\varphi = (\\vartheta) := by simp', 'have g : φ + ϕ = (ϑ) := by simp'],
+    ['have g : a \\equiv b := by simp', 'have g : a ≡ b := by simp'],
+    ['have g : x.y = 1 := by simp', 'have g : x.y = 1 := by simp'],
+    ['have g : bat f x = 1 := by simp', 'have g : bat f x = 1 := by simp'],
+    ['have g : bat = 1 := by simp', 'have g : b * a * t = 1 := by simp'],
+  ]))
+
+test("⊂, φ and θ in the file stay as they are when the math is edited", { timeout: 30_000 }, async () => {
+  for (const math of ['s ⊂ φ + θ', '`s ⊂ φ + θ`']) {
+    const around = (m: string) => (m.startsWith('`') ? `-- ${m}\n` : `example : ${m} := by simp\n`)
+    if (page && !page.isClosed()) await page.context().close()
+    await open(around(math))
+    await openMath(0)
+    await press('End')
+    await type('+\\varphi +\\phi ')
+    await press('Enter')
+    await fileIs(around(math.replace('θ', 'θ + ϕ + φ')))
+  }
+})
+
+test("→ and Esc finish a command as Lean's symbol too", { timeout: 20_000 }, async () => {
+  for (const key of ['ArrowRight', 'Escape']) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open('example {s x : ℝ} : s = x := by\n  simp\n')
+    await openMath(0)
+    await press('End')
+    await type('+\\varphi')
+    await press(key)
+    await press('Enter')
+    await fileIs('example {s x : ℝ} : s = x + ϕ := by\n  simp\n')
+  }
+})
+
 // All found by `npm run survey:typing`.
 test('brackets typed in math', { timeout: 60_000 }, () =>
   linesAre([
