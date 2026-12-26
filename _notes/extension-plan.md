@@ -72,6 +72,9 @@ ends in an operator); `<|`; `S\{0}` with no spaces; `(f .fst)`; `ℤ√d` in Mat
 equivalent Lean (extra brackets are fine), or stays as raw Lean, unaltered. No 10-hour run for now. The aim is worded in
 `discussion-notes.md`, under Typing. **Not decided:** whether to start 1 and 2. Fields turning into raw Lean by themselves is a step of its own, before 4.
 **The survey mustn't get stuck** on valid Lean that our rules don't cover (user): it should switch to Lean, as he would with Ctrl+L, and finish the line.
+**Ctrl+L loses what was typed when math has no Lean version** (tried in session 55), as `editAsLean` falls back on `convertLatexToAsciiMath`: `fun x => x^2+1`
+becomes `f u n x=>x^2+1`, `x \smul y=g` becomes `x y=g`, and `x^2/` becomes `(x^2)/(())`. Fix this first, by keeping the keys typed or something like it: the
+fallback and the survey both need it.
 Mathlib has about 329,000 lines with math in proofs and statements. Typing 1,500 at random took 157 s, so all of them would take about 10 hours.
 1. Fix what those 1,500 found, typed as Lean (14 different, 6 brackets): `a :: l`, `(R := R)`, `→₀`, `.{u}`, `s(a, b)`, `V(H)`, `≤c`, `s.get? n`, `⋃₀`, `if h : … then`,
    `⟨x, hx⟩` after `(hx : …)`, `(fun n => …)`. Look into the 59 refused though we draw all their math, such as `x % 2 = y % 2 ↔ …`: some may be the script's fault.
