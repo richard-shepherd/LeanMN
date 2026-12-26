@@ -269,19 +269,62 @@ test('roots, and symbols of two keys', { timeout: 60_000 }, () =>
     ['have g : a < x -> a/x < b := by simp', 'have g : a < x → a / x < b := by simp'],
   ]))
 
-test('math with no Lean version says so, and is not saved as something else', { timeout: 30_000 }, async () => {
-  const proof = 'example {a b : ℝ} : a = b := by\n  '
-  for (const typed of ['have g : a = fun x => x', 'have g : a# * b = 1', "have g : f '' s = 1"]) {
-    await open(proof)
-    await page.locator('.cm-content').focus()
-    await press('Control+End')
-    // What's typed next to it doesn't remove it.
-    await type(`${typed}\n]`)
-    await vi.waitFor(async () => expect(await page.locator('.math.unsaved').count()).toBe(1), 3000)
-    expect(await file()).not.toMatch(/= >|\* #|f''/)
-    await page.context().close()
-  }
+test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_000 }, () =>
+  linesAre([
+    ['have g : a = fun x => x^2+1', 'have g : a = fun x => x^2+1'],
+    ['have g : a# * b = 1\n', 'have g : a# * b = 1'],
+    ["have g : f '' s = 1\n", "have g : f '' s = 1"],
+    // What was typed as math is converted first.
+    ['have g : 3ab \\smul x = 1 := by simp', 'have g : 3 * a * b • x = 1 := by simp'],
+    ['have g : a\\-1=b := by simp', 'have g : a⁻¹=b := by simp'],
+    ['have g : a=b::x := by simp', 'have g : a=b::x := by simp'],
+    ['have g : f (R := x) = 1 := by simp', 'have g : f (R := x) = 1 := by simp'],
+    ['have g : a = f <| b := by simp', 'have g : a = f <| b := by simp'],
+    ['have g : a = if x = 1 then 2 else 3', 'have g : a = if x = 1 then 2 else 3'],
+    // Lean's own abbreviations, where it can be drawn.
+    ['have g : a = 1 \\r b = 2\n', 'have g : a = 1 → b = 2'],
+    ['have g : a\\_1 = \\<a, b\\>\n\n', 'have g : a₁ = ⟨a, b⟩'],
+    ['have g : f \\a \\b = 1\n', 'have g : f α β = 1'],
+    ['have g : f ((n : \\R) \\smul x) = 1', 'have g : f ((n : ℝ) • x) = 1'],
+    ['have g : h\\pib = 1\n', 'have g : hπb = 1'],
+    ['have g : x^n\\in s := by simp', 'have g : x ^ n ∈ s := by simp'],
+    ['have g : h_pos\\_1 = a := by simp', 'have g : h_pos₁ = a := by simp'],
+    ['by_cases ab : a = b\n', 'by_cases ab : a = b'],
+    ['have g : ab%(n+1)=2 := by simp', 'have g : a * b % (n + 1) = 2 := by simp'],
+    ['have g : a<|b| := by simp', 'have g : a < |b| := by simp'],
+    ['have g : |a^2|>0 := by simp', 'have g : |a ^ 2| > 0 := by simp'],
+  ]))
+
+test('Ctrl+L gives what was typed, or leaves the math as it is', { timeout: 40_000 }, async () => {
+  const proof = 'example {a b x : ℝ} : a = b := by\n  '
   await open(proof)
+  await page.locator('.cm-content').focus()
+  await press('Control+End')
+  await type('have g : a = x^2/')
+  await press('Control+l')
+  await fileIs(`${proof}have g : a = x^2/\n`)
+  // With a Backspace.
+  await page.context().close()
+  await open(proof)
+  await page.locator('.cm-content').focus()
+  await press('Control+End')
+  await type('have g : a = x^2+1')
+  await press('Backspace')
+  await type('/')
+  await press('Control+l')
+  await fileIs(`${proof}have g : a = x^2+/\n`)
+  // It isn't known what this would be as text.
+  await page.context().close()
+  await open(START)
+  await openMath(1)
+  await press('Home')
+  await type('1/')
+  await press('ArrowRight')
+  await press('ArrowRight')
+  await type('^')
+  await press('Control+l')
+  expect(await page.locator('math-field').count()).toBe(1)
+  await page.locator('.unsaved-note').waitFor({ timeout: 3000 })
 })
 
 test('a block comment is closed as it is typed', { timeout: 30_000 }, async () => {
@@ -1268,7 +1311,7 @@ test('the symbols listed for a \\command have a Lean version, are the size of th
   await type('o')
   expect(await names()).toEqual(['\\lor'])
   expect(await left()).toBeCloseTo(opened, 0)
-  await type('z')
+  await type('x')
   expect(await list.count()).toBe(0)
   await press('Backspace')
   await press('Backspace')
@@ -1295,7 +1338,7 @@ test('a symbol in the list can be clicked, a space only finishes what is typed, 
   await page.locator('.symbol-name', { hasText: '\\and' }).click()
   await type('x\\g ')
   const latex = () => page.locator('math-field').evaluate((e) => (e as HTMLInputElement).value)
-  expect(await latex()).toMatch(/\\g$/)
+  expect(await latex()).toMatch(/\\g(\\,)?$/)
   await type('\\ln ')
   expect(await latex()).toMatch(/\\ln$/)
   await type('2\\')

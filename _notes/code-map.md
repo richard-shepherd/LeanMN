@@ -40,7 +40,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
-- `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
+- `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `typedKeys` (what's been typed in a field, as text), `rawLean` (when a field becomes plain Lean), `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
   `highlighting`, `mathNames` (their font), `dimming`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`

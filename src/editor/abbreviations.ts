@@ -3,6 +3,10 @@ import { AbbreviationProvider } from '@leanprover/unicode-input'
 
 const provider = new AbbreviationProvider({ abbreviationCharacter: '\\', customTranslations: {}, eagerReplacementEnabled: true })
 const symbols = provider.getSymbolsByAbbreviation()
+/** Each abbreviation's symbol, by its name without the backslash. */
+export const abbreviationSymbols: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(symbols).map(([name, symbol]) => [name, symbol.replace('$CURSOR', '')]),
+)
 const isWord = (name: string) => /^[a-zA-Z]+$/.test(name)
 /** Shortest first, as the most used have short names, and words before the likes of `\l=` for ⇐. */
 const all = Object.keys(symbols).sort((a, b) => a.length - b.length || +isWord(b) - +isWord(a) || (a < b ? -1 : 1))

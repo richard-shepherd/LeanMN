@@ -1,0 +1,109 @@
+/**
+ * When a math field should give way to plain Lean: once what's being typed can only be Lean that isn't drawn. The aim is that
+ * everything typed is either drawn, or kept just as it was typed.
+ *
+ * It goes by the keys alone, so it can't tell what's written the same in both. `V(H)`, Mathlib's vertices of a graph, is a product here,
+ * as `x(y)` has to be.
+ */
+import { SYMBOLS, FIELD_COMMANDS } from '../core/fromLatex.ts'
+import { KEYWORDS, UnsupportedError, parseExpr } from '../core/parser.ts'
+import type { Names } from '../core/scope.ts'
+import type { Expr } from '../core/tree.ts'
+import { abbreviationSymbols } from './abbreviations.ts'
+import { ENDING_WORDS } from './slot.ts'
+import type { Typed } from './typedKeys.ts'
+import { ABBREVIATIONS } from './typing.ts'
+
+const TYPES = ['Prop', 'Type', 'Sort']
+/** Words that start something other than math. Those that end it are dealt with first (`endingWord`). */
+const WORDS = [...KEYWORDS].filter((word) => !TYPES.includes(word) && !ENDING_WORDS.includes(word))
+const AFTER_WORD = new RegExp(`(?<![\\p{L}\\p{N}_'.])(${WORDS.join('|')}) +$`, 'u')
+
+/** Whether `key`, typed after `before`, makes something that a field can't hold. */
+export function isOnlyLean(before: string, key: string, isInBrackets: boolean, names: () => Names): boolean {
+  if (/[?@$";&~[]/.test(key)) return true
+  if (key === ':') return before.endsWith(':')
+  if (key === '/') return before.endsWith('/')
+  if (key === '{') return before.endsWith('.')
+  // `(R := ℝ)`. Otherwise `:=` ends the math, and any bracket that was never closed.
+  if (key === '=') return isInBrackets && /\(\s*[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*:$/u.test(before)
+  // `s(a, b)`, for an unordered pair. A number times a pair is nothing.
+  if (key === ',') {
+    const name = /(?<![\p{L}\p{N}_'.])([\p{L}_][\p{L}\p{N}_'₀-₉]*)\([^()]*$/u.exec(before)?.[1]
+    return name !== undefined && names().get(name) === 'value'
+  }
+  // With no spaces, `a <|b|` and `|a|> b` are more likely about absolute values.
+  if (key === ' ') return / <\|$/.test(before) || (/ \|>$/.test(before) && before.split('|').length % 2 === 0)
+  return /[\p{L}\p{N}_(⟨|\\-]/u.test(key) && AFTER_WORD.test(before)
+}
+
+/** What puts each symbol in a field, for those of Lean's abbreviations that MathLive doesn't have. */
+const LATEX = new Map<string, string>()
+for (const [name, symbol] of SYMBOLS) if (!['frac', 'pmod', 'sqrt'].includes(name) && !LATEX.has(symbol)) LATEX.set(symbol, `\\${name}`)
+LATEX.set('→', '\\implies')
+LATEX.set('‖', '\\Vert')
+LATEX.set('ᶜ', '^{\\complement}')
+
+/** The LaTeX for the symbol of one of Lean's abbreviations after `before`, or undefined if a field can't hold it there. */
+function latexFor(symbol: string, before: string): string | undefined {
+  const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(symbol)
+  if (digit >= 0 && symbol.length === 1) return /[\p{L}_']$/u.test(before) ? `_{${digit}}` : undefined
+  return LATEX.get(symbol)
+}
+
+const fieldNames = [...SYMBOLS.keys(), ...Object.keys(ABBREVIATIONS), ...FIELD_COMMANDS]
+const isFieldName = (name: string) => fieldNames.includes(name)
+/** Whether `key` can be more of the field's own command `\name`. */
+export const continuesName = (name: string, key: string) => fieldNames.some((n) => n.startsWith(name + key))
+const abbreviations = Object.entries(abbreviationSymbols)
+
+/**
+ * What to do about a key typed after `\name`, which comes after `before`:
+ * - field: leave it to the field, as it's one of its own commands, or nobody's
+ * - wait: it may still become a symbol that a field can hold
+ * - lean: carry on as plain Lean
+ * - or the LaTeX for the symbol that the key finishes, to go in before the key
+ */
+export function commandKey(before: string, name: string, key: string): 'field' | 'wait' | 'lean' | { latex: string } {
+  // Lean's set difference is a backslash by itself.
+  if (name === '' && key === ' ') return { latex: '\\setminus' }
+  if (key.length === 1 && key !== ' ') {
+    const next = name + key
+    if (/^[a-zA-Z]+$/.test(next) && fieldNames.some((n) => n.startsWith(next))) return 'field'
+    const possible = abbreviations.filter(([a]) => a.startsWith(next))
+    if (possible.length > 0) return possible.some(([, symbol]) => latexFor(symbol, before) !== undefined) ? 'wait' : 'lean'
+  }
+  const symbol = abbreviationSymbols[name]
+  if (symbol === undefined || isFieldName(name)) return 'field'
+  const latex = latexFor(symbol, before)
+  return latex === undefined ? 'lean' : { latex }
+}
+
+/** Whether something without a Lean version is only unfinished, so should stay as it's drawn. */
+export const isUnfinished = (problem: string) => problem === 'empty box' || problem === 'unmatched bracket'
+
+function parsed(text: string): string | null {
+  try {
+    return JSON.stringify(parseExpr(text), (key, value: Expr) => (key === 'start' || key === 'end' ? undefined : value?.kind === 'paren' ? value.body : value))
+  } catch (e) {
+    if (e instanceof UnsupportedError) return null
+    throw e
+  }
+}
+
+const SPELLINGS: Record<string, string> = { '<=': '≤', '>=': '≥', '!=': '≠', '->': '→', '<->': '↔' }
+/** The characters, whatever the spacing and spelling, and without an operator that isn't finished. Math that was typed as only MN allows has more in its Lean, such as a `*`. */
+const characters = (text: string) => text.replace(/<->|->|[<>!]=/g, (s) => SPELLINGS[s]!).replace(/\s+/g, '').replace(/[.:*/]+$/, '')
+
+/** The text for what's been typed: as it was, unless it was typed as math, such as `3ab`. Then it's the Lean of that. */
+export function asLean({ before, after }: Typed, lean: Typed | null): Typed {
+  // In a field, `!=` is ≠. In Lean, it's only for things such as `Bool`.
+  const typed = { before: before.replaceAll('!=', '≠'), after }
+  if (!lean) return typed
+  const text = typed.before + typed.after
+  const converted = lean.before + lean.after
+  if (characters(text) === characters(converted)) return typed
+  const meaning = parsed(text)
+  if (meaning !== null && meaning === parsed(converted)) return typed
+  return { before: lean.before.trimEnd() + /\s*$/.exec(typed.before)![0], after: lean.after }
+}

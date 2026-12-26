@@ -128,8 +128,8 @@ function asMath({ before, text }: Line): Part[] {
       const next = math[i + 1]
       const isJuxtaposed = last && (isLetter(last) || last.kind === 'num' || last.text === ')') && (isLetter(next) || next?.text === '(')
       if (t.text === '*' && isJuxtaposed) return
-      const isArgument = math[i - 1] === last && last && t.start > last.end && (isOperand(last) || last.text === ')') && (isOperand(t) || '(√⟨{|‖#'.includes(t.text))
-      if (isArgument || (isInBox && t.text !== ')' && !/^[\^,]$/.test(t.text))) typed += ' '
+      const isArgument = math[i - 1] === last && last && t.start > last.end && (isOperand(last) || last.text === ')') && (isOperand(t) || '(√⟨{|‖#∅⊤⊥∞↑'.includes(t.text))
+      if (t.text === '\\' || last?.text === '\\' || isArgument || (isInBox && t.text !== ')' && !/^[\^,]$/.test(t.text))) typed += ' '
       typed += t.text
       const startsBox = ['^', '/', '√'].includes(last?.text ?? '') || (isInBox && isArgument)
       if (t.text === '(') boxes.push(startsBox)
@@ -147,6 +147,7 @@ const inText = new Map<string, string>()
 for (const [name, symbol] of Object.entries(abbreviations as Record<string, string>)) {
   if (name.length < (inText.get(symbol)?.length ?? Infinity)) inText.set(symbol, name)
 }
+const names = Object.keys(abbreviations)
 /** The same for a math field. */
 const inField = new Map<string, string>([['→', 'implies']])
 for (const [name, symbol] of SYMBOLS) if (!inField.has(symbol)) inField.set(symbol, name)
@@ -156,7 +157,7 @@ const ON_KEYBOARD: Record<string, string> = { '≤': '<=', '≥': '>=', '≠': '
 const isFieldOpen = (page: Page) => page.evaluate(() => document.querySelector('math-field') !== null)
 
 /** Types some text. Returns false if it has a symbol that can't be typed where it is. */
-async function type(page: Page, text: string): Promise<boolean> {
+async function type(page: Page, text: string, style: Style): Promise<boolean> {
   const press = async (key: string) => {
     await page.keyboard.press(key === ' ' ? 'Space' : key)
     if (delay) await page.waitForTimeout(delay)
@@ -165,6 +166,18 @@ async function type(page: Page, text: string): Promise<boolean> {
   for (const [i, c] of characters.entries()) {
     if (/[\x20-\x7e]/.test(c)) {
       await press(c)
+      continue
+    }
+    if (style === 'as Lean') {
+      const name = inText.get(c)
+      if (!name) return false
+      await press('\\')
+      for (const letter of name) await press(letter)
+      const next = characters[i + 1]
+      if (next === ' ' || (next && (/[^\x20-\x7e]/.test(next) || !names.some((n) => n.startsWith(name + next))))) continue
+      await press(' ')
+      // In the text, the space is there too.
+      if (!(await isFieldOpen(page))) await press('Backspace')
       continue
     }
     // `ℝ≥0` is a name.
@@ -176,18 +189,21 @@ async function type(page: Page, text: string): Promise<boolean> {
     }
     const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)
     if (digit >= 0 && (await isFieldOpen(page))) {
-      await press('_')
+      if (!/[₀-₉]/.test(characters[i - 1] ?? '')) await press('_')
       await press(String(digit))
       continue
     }
     // The backslash may open a field, where the names are MathLive's.
     await press('\\')
     const isInField = await isFieldOpen(page)
-    const name = (isInField ? inField : inText).get(c)
+    const name = (isInField ? inField : inText).get(c) ?? inText.get(c)
     if (!name) return false
     for (const letter of name) await press(letter)
     // This finishes it, and in the text it's a space too.
-    if (isInField) await press(' ')
+    const next = characters[i + 1]
+    if (isInField) {
+      if (next === undefined || /[a-zA-Z]/.test(next) || names.some((n) => n.startsWith(name + next))) await press(' ')
+    }
     else if (characters[i + 1] !== ' ') {
       await press(' ')
       await press('Backspace')
@@ -246,7 +262,7 @@ async function check(page: Page, line: Line, style: Style): Promise<Result | nul
     if (!isTypeable) break
     // Where the page doesn't open a field by itself, someone would with Ctrl+M.
     if (part.isMath && !(await isFieldOpen(page))) await page.keyboard.press('Control+m')
-    isTypeable = await type(page, part.text)
+    isTypeable = await type(page, part.text, style)
   }
   if (await isFieldOpen(page)) await page.keyboard.press('Enter')
   const document = await savedText(page)

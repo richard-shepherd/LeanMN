@@ -6,6 +6,7 @@
 import type { MathfieldElement } from 'mathlive'
 import { SYMBOLS } from '../core/fromLatex.ts'
 import { renderMath } from '../ui/math.ts'
+import { noteChoice } from './typedKeys.ts'
 import { ABBREVIATIONS, caretX, commandBeforeCursor } from './typing.ts'
 
 export interface ListedSymbol {
@@ -77,6 +78,7 @@ export function handleSymbolKey(field: MathfieldElement, event: KeyboardEvent): 
 
 function accept(field: MathfieldElement, { name }: ListedSymbol) {
   const rest = name.slice(lists.get(field)!.typed.length)
+  noteChoice(field, name)
   closeList(field)
   if (rest) field.executeCommand(['typedText', rest])
   field.executeCommand(['complete', 'accept-all'])

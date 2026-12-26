@@ -23,6 +23,11 @@ function finishAbbreviation(view: EditorView, next = ''): boolean {
   return true
 }
 
+/** Types a character in the text, as if its key had been pressed there. */
+export function typeInText(view: EditorView, text: string) {
+  if (!finishAbbreviation(view, text)) view.dispatch(view.state.replaceSelection(text), { userEvent: 'input.type', scrollIntoView: true })
+}
+
 const inComment = (key: string) => (view: EditorView): boolean => {
   const { main } = view.state.selection
   const edit = main.empty ? editComment(view.state.doc.toString(), main.head, key) : null

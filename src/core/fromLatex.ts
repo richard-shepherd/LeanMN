@@ -71,6 +71,7 @@ const OPERATORS: Record<string, string> = {
   '\\setminus': '\\',
   '\\bmod': '%',
   '%': '%',
+  '\\%': '%',
   '\\sqcup': '⊔',
   '⊔': '⊔',
   '\\sqcap': '⊓',
@@ -186,6 +187,11 @@ export const SYMBOLS: ReadonlyMap<string, string> = new Map([
   ['frac', 'a / b'], ['sqrt', '√'], ['pmod', '[ZMOD n]'],
   ['langle', '⟨'], ['rangle', '⟩'], ['lbrace', '{'], ['rbrace', '}'],
 ])
+
+/** Other commands that can be typed, which aren't in the list. */
+export const FIELD_COMMANDS: readonly string[] = [
+  ...Object.keys(OTHER_LETTERS), 'complement', 'dfrac', 'tfrac', 'lparen', 'rparen', 'mathrm', 'operatorname', 'mathit', 'mathbb', 'left', 'right', 'quad',
+]
 
 /** Every symbol between two operands, as LaTeX. */
 export const OPERATOR_LATEX: ReadonlySet<string> = new Set([...Object.keys(OPERATORS), ...Object.keys(RELATIONS)])
@@ -433,8 +439,9 @@ class Line {
     }
     const isDeclared = (name: string) => (this.names.get(name) ?? 'proof') !== 'proof'
     const isVariable = ({ text }: NamePart) => text === 'π' || isDeclared(text)
-    // `mx` may be a name of its own, next to `m` and `x`.
-    const isProduct = parts.length > 1 && parts.every(isVariable) && !isDeclared(text)
+    // `mx` may be a name of its own, next to `m` and `x`, and so may a hypothesis `hx`.
+    // A dot is for multiplication only between single letters: `I.face` is a name, whatever `f`, `a`, `c` and `e` are.
+    const isProduct = parts.length > 1 && !/\.\p{L}{2}|\p{L}{2}\./u.test(text) && parts.every(isVariable) && !this.names.has(text)
     if (!isProduct && isReserved(text)) throw new UnsupportedError(`'${text}' can't be in math`)
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
       const atom = { text: name, prec: PREC.atom }
@@ -470,7 +477,8 @@ class Line {
     this.skipSpaces()
     if (this.peek() === '_') {
       this.pos++
-      const subscript = this.argument().filter((t) => !/^[{}\s]/.test(t)).join('').replaceAll('\\_', '_')
+      // The ₁ of `h_pos₁` becomes `\\_{1}` in MathLive. A typed `_1` has no braces after the `\\_`.
+      const subscript = this.argument().join('').replace(/\\_\{(\d)\}/g, (_, d) => String.fromCharCode(0x2080 + Number(d))).replace(/[{}\s]/g, '').replaceAll('\\_', '_')
       if (!subscript) throw new UnsupportedError('empty box')
       if ((text === 'ℝ' || text === 'ℚ') && (subscript === '\\ge0' || subscript === '≥0')) text += '≥0'
       else if (/^\d+$/.test(subscript)) text += subscript.replace(/\d/g, (d) => String.fromCharCode(0x2080 + Number(d)))

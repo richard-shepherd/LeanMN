@@ -52,7 +52,7 @@ import {
   type Tooltip,
   type ViewUpdate,
 } from '@codemirror/view'
-import { MathfieldElement, convertLatexToAsciiMath } from 'mathlive'
+import { MathfieldElement } from 'mathlive'
 import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
 import { findMathRanges } from '../core/scanner.ts'
@@ -61,12 +61,18 @@ import { renderMath } from '../ui/math.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
-import { findPieces, sourceLines, type Piece } from './pieces.ts'
+import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
 import { canContinue, endsWithWord, findSlot } from './slot.ts'
-import { caretX, endingWord, endsMath, finishCommand, handleTyping, isAfterColon, readLatex, setUpTyping, typeInto } from './typing.ts'
+import { asLean, commandKey, continuesName, isOnlyLean, isUnfinished } from './rawLean.ts'
+import { fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
+import {
+  caretX, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
+} from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
 import { lineCommandOf, runLineCommand } from './lineCommands.ts'
+import { abbreviationSymbols } from './abbreviations.ts'
+import { typeInText } from './textEditing.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
@@ -345,6 +351,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   // MathLive may write the same math differently, so changes are judged against its own version.
   // Text that's being turned into math has to be kept even if it isn't changed any more.
   originals.set(field, piece.isConversion ? null : readLatex(field))
+  followKeys(field, () => leanAtCursor(view, field))
   showPreview(view)
 }
 
@@ -409,8 +416,11 @@ function keepChanges(view: EditorView): ChangeSet {
 
   const end = endOfExpression(pieces, piece)
   const { lean, text, problem, isFinished: isEditFinished } = convertEdit(view.state.doc.toString(), piece, end, latex)
+  // What isn't drawn stays as it was typed.
+  const typed = problem !== null && !isUnfinished(problem) && piece.place !== 'comment' ? typedText(field) : null
+  const raw = typed && asLean(typed, null)
   // Without a Lean version, the text gets what was last saved from the field.
-  const insert = lean ?? editing.lean
+  const insert = raw ? (raw.before + raw.after).trim() : (lean ?? editing.lean)
   const changes =
     insert === undefined || insert === view.state.sliceDoc(piece.from, piece.to)
       ? none
@@ -436,7 +446,7 @@ function keepChanges(view: EditorView): ChangeSet {
     unfinished.filter((p) => p.expression !== piece.expression),
     changes,
   )
-  const nowUnfinished = isFound ? others : [...others, ...allLines]
+  const nowUnfinished = isFound || raw ? others : [...others, ...allLines]
   // Without this check, undo would have steps that do nothing.
   const isSame = changes.empty && nowUnfinished.length === 0 && unfinished.length === 0
   view.dispatch({
@@ -491,7 +501,13 @@ function createField(view: EditorView, latex: string): MathfieldElement {
         ;(isUndo ? undo : redo)(view)
         return
       }
-      if (handleSymbolKey(field, event) || endField(view, field, event) || handleTyping(field, event, () => namesInField(view))) {
+      // The key is noted only if the field gets it. One that ends the math isn't part of it.
+      const isTaken = () => {
+        if (handleSymbolKey(field, event) || becomesLean(view, field, event) || endField(view, field, event)) return true
+        noteKey(field, event.altKey !== event.ctrlKey || event.metaKey ? 'command' : event.key)
+        return handleTyping(field, event, () => namesInField(view))
+      }
+      if (isTaken()) {
         event.preventDefault()
         event.stopPropagation()
         return
@@ -783,13 +799,35 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     }
   }
   if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place)) return false
+  if (key === ':' && !piece.place && typedText(field)) {
+    // After something that isn't finished, as in `∑' n : ℕ`, it can't be the start of `:=`.
+    const { problem, isFinished } = convertEdit(view.state.doc.toString(), piece, endOfExpression(pieces, piece), latex)
+    if (problem !== null || !isFinished) {
+      const lean = asLean(typedText(field)!, leanAtCursor(view, field))
+      const isWord = /(?<![\p{L}\p{N}_.])(by_cases!?|suffices|wlog|if)\s+$/u.test(view.state.sliceDoc(view.state.doc.lineAt(piece.from).from, piece.from))
+      if ((!isWord && !isPlainName(lean.before)) || /^\s*(have|let)I?\s*$/.test(lean.before)) return editAsLean(view, { ...lean, before: `${lean.before}:` })
+    }
+  }
+  const typed = key === ':' && !piece.place ? typedText(field) : null
+  if (typed && isPlainName(typed.before) && /(?<![\p{L}\p{N}_.])(by_cases!?|suffices|wlog|if)\s+$/u.test(view.state.sliceDoc(view.state.doc.lineAt(piece.from).from, piece.from))) {
+    // A name for it, even if its letters are all variables, as in `by_cases nk : n = k`.
+    editAsLean(view, { before: typed.before.trim(), after: '' })
+    view.dispatch({ effects: setTyping.of(null) })
+    typeText(view, ' : ')
+    alreadyTyped = { pos: view.state.selection.main.head, rest: ' ' }
+    return true
+  }
+  const raw = typed && asLean(typed, leanAtCursor(view, field))
   stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
   // After `by_cases`, what looked like math was the name for it.
   const isName = key === ':' && /(?<![\p{L}\p{N}_.])(by_cases!?|suffices|wlog|if)\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*$/u.test(lineBefore(view))
   if (isName) {
     typeText(view, ' : ')
     alreadyTyped = { pos: view.state.selection.main.head, rest: ' ' }
-  } else if (key === ':' && !piece.place) typeAssign(view)
+  } else if (key === ':' && !piece.place) {
+    typeAssign(view)
+    if (raw && alreadyTyped) alreadyTyped.math = { from: piece.from, expression: piece.expression, text: raw.before + raw.after }
+  }
   // Leaving the field has already put in the closing backtick.
   else if (key === '`' && piece.place === 'comment') return true
   else if (view.state.sliceDoc(view.state.selection.main.head).startsWith(key)) {
@@ -797,6 +835,8 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
   } else typeText(view, key)
   return true
 }
+
+const isPlainName = (text: string) => /^\s*[\p{L}_][\p{L}\p{N}_'.₀-₉]*\s*$/u.test(text)
 
 const lineBefore = (view: EditorView): string => {
   const { head } = view.state.selection.main
@@ -807,7 +847,7 @@ const typeText = (view: EditorView, text: string) =>
   view.dispatch(view.state.replaceSelection(text), { userEvent: 'input.type', scrollIntoView: true })
 
 /** What's still to be typed of a `:= ` or ` : ` that was put in when its `:` was typed. */
-let alreadyTyped: { pos: number; rest: string } | null = null
+let alreadyTyped: { pos: number; rest: string; /** The math before it, as it was typed. */ math?: { from: number; expression: number; text: string } } | null = null
 
 /** After math, `:` is always the start of `:=`. Moves past the one that's there, or puts one in. */
 function typeAssign(view: EditorView) {
@@ -818,8 +858,104 @@ function typeAssign(view: EditorView) {
   alreadyTyped = { pos: view.state.selection.main.head, rest: '= ' }
 }
 
-/** Turns the math at the cursor into plain Lean, to be typed as text. It's drawn again once the cursor leaves it. */
-function editAsLean(view: EditorView): boolean {
+/**
+ * The Lean on each side of the cursor in the open field, or null if it isn't clear which is which, as in an exponent, or if there's
+ * no Lean for what's in it.
+ */
+function leanAtCursor(view: EditorView, field: MathfieldElement): Typed | null {
+  const { editing, pieces } = view.state.field(mathState)
+  if (editing?.field !== field || field.mode !== 'math') return null
+  const { piece } = editing
+  const doc = view.state.doc.toString()
+  const end = endOfExpression(pieces, piece)
+  const latex = readLatex(field)
+  if (latex.trim() === '') return { before: '', after: '' }
+  const isUntouched = latex === originals.get(field) && piece.problem === undefined
+  const own = isUntouched ? doc.slice(piece.from, piece.to) : convertEdit(doc, piece, end, latex).lean
+  if (own === null) return null
+  const lean = piece.place === 'comment' ? withoutBackticks(own) : own
+  const open = openAtEnd(field)
+  if (open !== null) {
+    // The brackets that are still open may have been closed in the Lean.
+    const count = (brackets: RegExp) => lean.match(brackets)?.length ?? 0
+    const added = Math.max(0, open - (count(/[({⟨]/g) - count(/[)}⟩]/g)))
+    return { before: lean.replace(new RegExp(`(\\s*[)}⟩]){0,${added}}$`), ''), after: '' }
+  }
+  if (field.position === 0) return { before: '', after: lean }
+  if (isNested(field)) return null
+  const { lean: left } = convertEdit(doc, piece, end, expandAbbreviations(field.getValue(0, field.position, 'latex')))
+  if (left === null) return null
+  const tokens = tokenize(lean)
+  const before = tokenize(piece.place === 'comment' ? withoutBackticks(left) : left)
+  if (before.length >= tokens.length || before.some((t, i) => t.text !== tokens[i]!.text)) return null
+  // Between factors, there's a `*` that isn't on either side.
+  if (tokens[before.length]!.text === '*' && !/^\s*(\*|\\cdot|\\times)/.test(field.getValue(field.position, field.lastOffset, 'latex'))) return null
+  const at = before.at(-1)?.end ?? 0
+  return { before: lean.slice(0, at), after: lean.slice(at) }
+}
+
+/** Relations and connectives, which can't be in an exponent, denominator or root. */
+const LEAVES_BOX = /^[=≠<>≤≥∈∉⊆⊂∣≡∧∨→↔]$/
+
+/** Turns the field into plain Lean if a key makes it something that isn't drawn (`rawLean.ts`). Returns true if it dealt with the key. */
+function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
+  const { key } = event
+  const isCharacter = [...key].length === 1
+  if ((!isCharacter && key !== 'Enter' && key !== 'Tab') || event.altKey !== event.ctrlKey || event.metaKey || event.isComposing) return false
+  const { editing } = view.state.field(mathState)
+  if (editing?.field !== field || editing.piece.place === 'comment' || !field.selectionIsCollapsed) return false
+  const typed = typedText(field)
+  if (!typed) return false
+  const [, before, name] = (field.mode === 'latex' && /^([^]*)\\([^\s\\]*)$/.exec(typed.before)) || [null, typed.before, null]
+  const character = isCharacter ? key : ''
+  if (name === null) {
+    if (field.mode === 'math' && isCharacter && isOnlyLean(before!, key, isInBrackets(field), () => namesInField(view))) {
+      const lean = asLean(typed, leanAtCursor(view, field))
+      return editAsLean(view, { ...lean, before: lean.before + key })
+    }
+    return false
+  }
+  const what = commandKey(before!, name!, key)
+  if (what === 'wait') return false
+  if (what === 'field') {
+    // Any key that can't be more of the name finishes it. In Lean, a space after a letter also separates it from what's next, as in `f \a \b`.
+    const symbol = fieldSymbol(name!) ?? abbreviationSymbols[name!]
+    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) : continuesName(name!, key))) return false
+    if (LEAVES_BOX.test(symbol)) {
+      // While the command is there, the cursor counts as in that, not in a box.
+      field.executeCommand(['complete', 'reject'])
+      leaveUpperBoxes(field)
+      field.insert(`\\${name}`)
+      setTyped(field, { ...typed, before: before! + symbol })
+    } else {
+      noteKey(field, 'Enter')
+      field.executeCommand(['complete', 'accept-all'])
+    }
+    noteFinished(field)
+    return false
+  }
+  field.executeCommand(['complete', 'reject'])
+  if (what === 'lean') {
+    const lean = asLean({ ...typed, before: before! }, leanAtCursor(view, field))
+    editAsLean(view, { ...lean, before: `${lean.before}\\${name}` })
+    // The text finishes the abbreviation, or goes on with it.
+    if (character) typeInText(view, character)
+    return true
+  }
+  if (LEAVES_BOX.test(abbreviationSymbols[name!] ?? '')) leaveUpperBoxes(field)
+  // The ₁ of `h_pos₁`, where `h_pos` is drawn with a subscript.
+  field.insert(what.latex.startsWith('_') && isInSubscript(field) ? abbreviationSymbols[name!]! : what.latex)
+  noteFinished(field)
+  setTyped(field, { ...typed, before: before! + (abbreviationSymbols[name!] ?? '\\') })
+  // Any other key goes on after the symbol.
+  return !isCharacter
+}
+
+/**
+ * Turns the math at the cursor into plain Lean, to be typed as text. It's drawn again once the cursor leaves it.
+ * `raw` is the text for it, if it isn't to be converted.
+ */
+function editAsLean(view: EditorView, raw?: Typed): boolean {
   const { editing, pieces, unfinished, typing } = view.state.field(mathState)
   const { head } = view.state.selection.main
   const piece = editing?.piece ?? pieces.find((p) => p.from <= head && head <= p.to)
@@ -832,10 +968,18 @@ function editAsLean(view: EditorView): boolean {
   const source = view.state.sliceDoc(piece.from, piece.to)
   const latex = editing ? readLatex(editing.field) : piece.latex
   const isChanged = editing ? latex !== originals.get(editing.field) || piece.problem !== undefined : piece.problem !== undefined
-  // With no Lean version, the nearest thing is better than losing what was typed.
-  const lean = isChanged
-    ? (convertEdit(view.state.doc.toString(), piece, end, latex).lean ?? convertLatexToAsciiMath(latex))
-    : source
+  let lean: string | null = source
+  if (raw) lean = raw.before + raw.after
+  else if (isChanged) {
+    lean = convertEdit(view.state.doc.toString(), piece, end, latex).lean
+    if (lean === null && editing) {
+      const typed = typedText(editing.field)
+      if (typed) return editAsLean(view, typed)
+    }
+    // It isn't known what was typed, and a guess could lose some of it. It stays as math, which says that it isn't saved.
+    if (lean === null) return true
+  }
+  if (raw && piece.place === 'comment') lean = `\`${lean}\``
   const changes = view.state.changes(lean === source ? [] : { from: piece.from, to: piece.to, insert: lean })
   view.dispatch({
     changes,
@@ -847,7 +991,7 @@ function editAsLean(view: EditorView): boolean {
         : []),
       setTyping.of({ from: piece.expression, to: end + lean.length - source.length }),
     ],
-    selection: { anchor: editing ? piece.from + lean.length : head },
+    selection: { anchor: raw ? piece.from + raw.before.length + (piece.place === 'comment' ? 1 : 0) : editing ? piece.from + lean.length : head },
     annotations: isolateHistory.of('full'),
     scrollIntoView: true,
   })
@@ -892,6 +1036,19 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
     return true
   }
 
+  if (key === ':' && typed?.math && main.empty && typed.pos === head) {
+    // It wasn't `:=`, but Lean's `::`.
+    const { from, expression, text } = typed.math
+    const insert = `${text}::`
+    view.dispatch({
+      changes: { from, to: head, insert },
+      effects: setTyping.of({ from: expression, to: from + insert.length }),
+      selection: { anchor: from + insert.length },
+      userEvent: 'input.type',
+    })
+    return true
+  }
+
   const { pieces: allPieces, typing } = view.state.field(mathState)
   if (!main.empty || typing) return false
   // Next to math in a comment, typing is more of the comment.
@@ -929,7 +1086,10 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
     startEditing(view, { from: pos, to: pos, latex: '', expression: expression === head ? pos : expression }, 'end')
   }
   const field = view.state.field(mathState).editing?.field
-  if (field) typeInto(field, key, () => namesInField(view))
+  if (field && !becomesLean(view, field, event)) {
+    noteKey(field, key)
+    typeInto(field, key, () => namesInField(view))
+  }
   return true
 }
 

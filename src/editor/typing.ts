@@ -8,6 +8,7 @@ import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
 import type { Piece } from './pieces.ts'
 import { ENDING_WORDS } from './slot.ts'
+import { noteKey, setTyped, typedText } from './typedKeys.ts'
 
 /**
  * What typing these characters gives. This replaces MathLive's own long list, in which `dx` and
@@ -55,7 +56,7 @@ function withoutClosing(field: MathfieldElement): string {
   return result
 }
 
-const expandAbbreviations = (latex: string): string =>
+export const expandAbbreviations = (latex: string): string =>
   latex.replace(ABBREVIATION, (_, name: string) => ABBREVIATIONS[name]!)
 
 /** The parts of MathLive's internal tree that are used here. Its public API doesn't have these. */
@@ -250,14 +251,29 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     field.executeCommand('moveAfterParent')
     return true
   }
+  // `ε _1`, where the space only finished the `\e`, is ε₁, as no name in Lean is just `_1`.
+  const [name, gap, hole] = before.items.slice(-3)
+  if (/\d/.test(key) && hole?.trim() === '\\_' && gap === SPACE && /^(\\[a-zA-Z]+|\p{L})$/u.test(name?.trim() ?? '')) {
+    const typed = typedText(field)
+    field.executeCommand('deleteBackward')
+    field.executeCommand('deleteBackward')
+    field.insert(`_{${key}}`)
+    if (typed) setTyped(field, { ...typed, before: typed.before.replace(/\s*_\d?$/, '') + '₀₁₂₃₄₅₆₇₈₉'[Number(key)] })
+    return true
+  }
   if (key === '/') selectNumerator(field, before)
   else if (key === '_' && (isEmpty(last) || isOperator(last) || last === SPACE)) {
     field.insert('\\_')
     return true
   } else if (key === '|') {
+    // Reading what's been typed takes the key into account, so it has to be put back once the bar is in.
+    const typed = typedText(field)
+    before = leaveForBar(field, before, typed?.before)
+    const last = before.items.at(-1)
     // MathLive would take every `|` as an opening one. `fromLatex` works out which they are, but for the one in `{x | p x}`.
     const isOfSet = before.isInBraces && !isEmpty(last) && !isOperator(last) && !before.items.some((item) => /^(\||\\mid)$/.test(item.trim()))
     field.insert(isOfSet ? '\\mid' : '|')
+    if (typed) setTyped(field, typed)
     return true
   } else if (/\d/.test(key) && last && /^\^(\d|\{(\\(double)?prime\s*)*\d+\})$/.test(last)) {
     // MathLive leaves an exponent after its first digit, which would make x^10 into x¹ · 0.
@@ -267,6 +283,28 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     return true
   }
   return false
+}
+
+const isInUpper = (before: Before) => isInBox(before) && before.branch !== 'subscript'
+/** Leaves any exponents, denominators and roots. */
+export function leaveUpperBoxes(field: MathfieldElement) {
+  for (let before = beforeCursor(field); before && isInUpper(before); before = beforeCursor(field)) field.executeCommand('moveAfterParent')
+}
+
+export const isInSubscript = (field: MathfieldElement): boolean => beforeCursor(field)?.branch === 'subscript'
+
+/** Notes that the next key finished a `\command`. MathLive doesn't count it as the first of two, as in `<=`. */
+export const noteFinished = (field: MathfieldElement) => void openedWith.set(field, field.position + 1)
+
+/** Leaves the boxes that a closing bar can't be in, as in `|x ^ 2|`. */
+function leaveForBar(field: MathfieldElement, before: Before, typed: string | undefined): Before {
+  // This counts the bar itself.
+  if (typed === undefined || typed.split('|').length % 2 === 0) return before
+  while (isInBox(before) && !before.items.some((item) => /^(\||\\[lr]?[vV]ert|\\\|)$/.test(item.trim()))) {
+    field.executeCommand('moveAfterParent')
+    before = beforeCursor(field)!
+  }
+  return before
 }
 
 const isInBox = ({ branch, isNested, isInRoot }: Before) =>
@@ -280,11 +318,29 @@ const isAfterPrimes = ({ branch, items }: Before) =>
   branch === 'superscript' && items.length > 0 && items.every((item) => /^\\(double)?prime$/.test(item.trim()))
 
 /** Whether the cursor is somewhere inside a pair of brackets. */
-function isInBrackets(field: MathfieldElement): boolean {
+export function isInBrackets(field: MathfieldElement): boolean {
   // Not the atom before the cursor, which may be a pair that has just been closed.
   for (let atom = modelOf(field)?.at(field.position)?.parent; atom; atom = atom.parent) if (atom.type === 'leftright') return true
   return false
 }
+
+/**
+ * How many brackets are still open at the cursor, if it's at the end of everything typed, or null if it isn't. MathLive
+ * keeps the closing side of each after the cursor.
+ */
+export function openAtEnd(field: MathfieldElement): number | null {
+  let open = 0
+  for (let atom = modelOf(field)?.at(field.position); atom; atom = atom.parent) {
+    if (atom.rightSibling) return null
+    if (atom.parent?.type === 'root' || !atom.parent) return open
+    if (atom.parent.type !== 'leftright' || atom.parent.rightDelim !== '?') return null
+    open++
+  }
+  return null
+}
+
+/** Whether the cursor is in a box or a pair of brackets. */
+export const isNested = (field: MathfieldElement): boolean => beforeCursor(field)?.isNested ?? true
 
 /** Where the cursor was after the key that opened a field. */
 const openedWith = new WeakMap<MathfieldElement, number>()
@@ -303,7 +359,10 @@ function space(field: MathfieldElement, before: Before, names: () => Names) {
   let isSpace = true
   while (isInBox(before)) {
     const { branch, isInRoot } = before
-    if (branch !== 'subscript' && endsWithFunction(before.items.join(' '), names())) {
+    // A letter that isn't declared is more likely a function here too: `f a / f b`.
+    const letter = plainLetter(before.items.at(-1)?.trim() ?? '')
+    const isUnknown = /^\p{L}$/u.test(letter) && !names().has(letter)
+    if (branch !== 'subscript' && (isUnknown || endsWithFunction(before.items.join(' '), names()))) {
       isSpace = true
       break
     }
@@ -350,7 +409,10 @@ export function endsMath(field: MathfieldElement, key: string, earlier: string, 
 
 /** Finishes a `\command` that's being typed when what comes next can't be part of it, as in `(n : \R)`. MathLive would add the `)` as a mere symbol. */
 export function finishCommand(field: MathfieldElement, key: string) {
-  if (/^[)}\]:,]$/.test(key) && commandBeforeCursor(field)) field.executeCommand(['complete', 'accept-all'])
+  if (/^[)}\]:,]$/.test(key) && commandBeforeCursor(field)) {
+    noteKey(field, 'Enter')
+    field.executeCommand(['complete', 'accept-all'])
+  }
 }
 
 /** Whether the cursor is just after a `:`, so that a `=` makes it Lean's `:=`, even in a bracket that was never closed. */
