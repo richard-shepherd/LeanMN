@@ -11,7 +11,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function, and so does `foo(x)`. `f x^2` is (f x)², as in Lean.
 - `x^-1` is the inverse, `x⁻¹` in Lean. Lean's `x ^ (-1)` is drawn with its brackets, to tell them apart. A function, `fun x ↦ x ^ 2` in Lean, is drawn as x ↦ x²:
-  type `x \mapsto x^2`.
+  type `x \mapsto x^2`. Typed as `fun`, it stays as Lean until the cursor leaves it.
 - Space leaves an exponent, fraction or root (`\sqrt`), and any that it's in, as in Lean: `a/b^n +1` has only `b^n` below. Tab or → leaves just one. `<=`, `->`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on

@@ -15,6 +15,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - **Awaiting from him:**
   - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
+  - Whether he's ever rested the mouse on a message and had no box appear (asked at the end of session 56).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - **His choices**, listed in `extension-plan.md` with Claude's suggestions: commands that mean one symbol in a field and another in Lean (`\subset`), `x.y`, and `map` when `m`, `a` and `p` are variables.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
@@ -24,9 +25,9 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next: step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
+- **Next, as suggested to him** (not agreed yet): first a small fault, a hover box that sometimes isn't shown, which makes `test:lean` fail about half the time (`technical-notes.md`, "A hover box that isn't
+  placed"; all else passes). Then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
   book (*The Mechanics of Proof*), which otherwise decide what's built.
-- **`test:lean` fails about half the time**, in "Lean's quick fixes…", and did before session 56 (`technical-notes.md`, "A hover box that isn't placed"). Suggested to him: find the cause next, as he may lose a hover too.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.

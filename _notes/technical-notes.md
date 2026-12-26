@@ -80,8 +80,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   A `'` isn't the start of a character after `⁻¹`, `'`, `∑`, `∘` or `]`, as Lean has tokens such as `⁻¹'` and `]'`.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
-- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers, and converts every drawn line back. Of 197,342 (session 56), 4,360 get brackets that change nothing, and 11 come back
-  different, all known (`extension-plan.md`, "Known, and rare"). It compares whole expressions, so what it lists as different is real. Run it after changing `scope.ts` or `fromLatex.ts`:
+- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers (nearly two minutes when the files haven't been read lately), and converts every drawn line back. Of 197,342 (session 56), 4,360 get brackets that change nothing, and 11 come back
+  different, all known (`extension-plan.md`, "Known, and rare"). It compares whole expressions, so what it lists as different is nearly always real. Run it after changing `scope.ts` or `fromLatex.ts`:
   it found functions taken for numbers, which the unit tests didn't.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
@@ -251,6 +251,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   is open elsewhere (positions are moved past the field's math). Not done: Lean's info for one symbol
   inside drawn math. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
   field open), and `subst` with real Lean in `test:lean`.
+
+### A hover box that isn't placed (session 56, cause not found)
+- **`npm run test:lean` fails at times** in "Lean's quick fixes, and its uses of a name, and Restart File": `[apply]` is "outside of the viewport". 2 runs of 3 on session 56's code, and 4 of 7 on the code before it.
+- The box is there, with Lean's message and its hover info, and has room, but its style is still `top: -10000px; left: 0px`, where CodeMirror first puts a tooltip, for the 30 s that the test waits.
+  So its `writeMeasure` was never run for it, or found no position (`coordsAtPos`). The text had just been replaced, and Lean's hover info comes after the message, into the same box. Not known whether he'd ever see it.
 
 ## Lean's ✓✓ marks and gutter icons
 - **After E3: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please
@@ -422,11 +427,6 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
   the same Lean (results in `_notes/survey/run*.json`). After run 7 (session 56), 65.8% of Mathlib's statements are
   drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
-
-### A hover box that isn't placed (session 56, cause not found)
-- **`npm run test:lean` fails at times** in "Lean's quick fixes, and its uses of a name, and Restart File": `[apply]` is "outside of the viewport". 2 runs of 3 on session 56's code, and 4 of 7 on the code before it.
-- The box is there, with Lean's message and its hover info, and has room, but its style is still `top: -10000px; left: 0px`, where CodeMirror first puts a tooltip, for the 30 s that the test waits.
-  So its `writeMeasure` was never run for it, or found no position (`coordsAtPos`). The text had just been replaced, and Lean's hover info comes after the message, into the same box. Not known whether he'd ever see it.
 
 ### Functions and inverses (session 56)
 - **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean.

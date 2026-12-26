@@ -3,8 +3,8 @@
  * are variables, and `f(x)` is `f (x)` if `f` is a function, but `f * (x)` if it's a number.
  *
  * It only sees declarations in this file, in the usual forms, and knows only the usual number types. It doesn't know
- * where a `·` block ends, so names last until the next statement, but for one that a `fun`, `∀` or `∃` hides. A name it doesn't know is
- * `unknown`, or missing. Lean isn't asked, as the answer is needed at each key.
+ * where a `·` block ends, so names last until the next statement. Only a name that was already known, and that a `fun`, `∀` or `∃`
+ * uses for its own, gets its kind back after that ends (`bound`). A name it doesn't know is `unknown`, or missing. Lean isn't asked, as the answer is needed at each key.
  */
 import { tokenize, type Token } from './lexer.ts'
 import { KEYWORDS } from './parser.ts'
