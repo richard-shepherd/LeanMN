@@ -70,6 +70,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals
 - `test/notation.test.ts`: every operator in `tree.ts` survives each conversion, naming any that a table lacks
 - `test/roundTrip.test.ts`: Lean → MN → Lean on random math, from `test/randomMath.ts`, which `syntaxCheck` uses too
+- `test/samples.test.ts`: declarations from other people's repositories (`test/samples/`, credited there) keep their meaning, with a list of what stays as Lean
 - `test/documentRaces.test.ts`: both halves of the sync against random edits on both sides
 - `test/fakeVscode.ts`: stands in for VS Code's API and the Lean extension, for unit tests of `infoview.ts` and `lean.ts`
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

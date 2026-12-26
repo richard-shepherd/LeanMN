@@ -10,7 +10,7 @@ The quick choices first, then mock-ups of the bigger ones.
 - (c) `(f x).symm` shown as written.
 - (d) `{x | p}` uses ∣, also divides (the first ∣ in a set is the separator).
 - (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they can't be told apart.
-- (f) Not done, as how they should look is a choice: `fun x => e` (13k in Mathlib; `x ↦ e`?), `•` (7k), `x⁻¹` (5k; `x^{-1}` is `x ^ (-1)` already), `↑n` (4k; Lean prints it in goals, so it shows in the infoview; Claude would show it, not hide it), `f '' s` and `f ⁻¹' s`, `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `Even n` and other statements that are only a name applied (left as text in the editor and the infoview), `if … then … else` inside math (the condition of an `if` in code is drawn), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
+- (f) Not done, as how they should look is a choice: patterns after a `fun`, as in `fun (x, y) ↦ e`, an inverse that's applied, `f⁻¹ x`, `•` (7k), `↑n` (4k; Lean prints it in goals, so it shows in the infoview; Claude would show it, not hide it), `f '' s` and `f ⁻¹' s`, `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `Even n` and other statements that are only a name applied (left as text in the editor and the infoview), `if … then … else` inside math (the condition of an `if` in code is drawn), `p.1`, `.id`, `R[X]`, `∑ i in s`, and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
 - (g) Editing a drawn line may add brackets that change nothing: `f x ^ 2` comes back as `(f x) ^ 2` (drawn with brackets), and `s / ⋃ i, t i` gets some. Unedited lines are never changed.
 - (h) **A fault, rare:** brackets that we add when drawing, around something on two lines, are lost in part when one line is edited, as each line is
   typed by itself: `f x⏎ y ^ 2` becomes `(f z⏎ y ^ 2`, and `2 * -(a +⏎ b)` similarly. Lean reports it. Fix: leave such math as text, as is
@@ -61,3 +61,11 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
   selection (and whether it's told when the open file changes is untested). Low priority.
 - **No key added to the tooltip of the infoview's Restart File button** (he asked; Claude advised against): the button is Lean's, and
   extensions can't look up a key that's been remapped. The Command Palette shows it.
+
+## Awaiting from him, from earlier sessions
+- Any `[apply]` in the hover that says it couldn't tell which edit it is (tactics with their own titles for fixes aren't matched).
+- How dimming the tactics looks (`leanMN.dimTactics`, off by default).
+- How typing bars feels: they don't grow until the math is finished.
+- How session 32's places look in use (math after `obtain`, `by_cases`, `if` and so on): only tested on the test page.
+- Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. Ask for the text around it.
+- Whether the infoview always ends on the goal at the cursor.

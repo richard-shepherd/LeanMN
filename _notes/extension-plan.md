@@ -33,7 +33,6 @@ A tool for our own validation, not for advertising (user, session 55). The aim i
 - Then larger typing samples, different each time.
 - **Other Lean than Mathlib** (his idea, session 56): teaching repositories and Compfiles are surveyed. Suggested, not agreed: take step 4's samples from them too, then a sample from the wild, a few
   files from each project. Sources and results: `technical-notes.md`, "Is Mathlib typical?".
-- **To fix:** editing `∀ i : Fin (2 * n), …` saves `Fin (2 n)` (found by that survey).
 
 **For him to choose,** with Claude's suggestions:
 - Commands that are one symbol in a field and another in Lean: `\subset` (⊂, Lean's is ⊆), `\equiv` (≡, Lean's is ≃), `\varphi` (φ, Lean's is ϕ) and `\vartheta` (θ, Lean's is ϑ).
@@ -43,7 +42,7 @@ A tool for our own validation, not for advertising (user, session 55). The aim i
 - `map g p` is `m * a * p g p` if `m`, `a` and `p` are all variables. Suggested: three letters or more, then a space and an argument, are a name.
 
 **Known, and rare.** Typing: `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split; `⟨_, hx⟩ a` gets a `*`; `(a + b` with
-`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. Editing a drawn line: 10 of Mathlib's 189,216 would change by more than
+`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 11 of Mathlib's 197,342 would change by more than
 brackets, such as `x * y` drawn as `xy` when `xy` is a name too, and `MOD` and `ZMOD` in one line.
 
 After that, his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and

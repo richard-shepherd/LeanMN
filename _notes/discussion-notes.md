@@ -8,31 +8,25 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 55 (2026-12-26).** Validating typing on Mathlib, steps 1 to 3 of 4, which he left to Claude: a field becomes raw Lean by itself, Ctrl+L keeps what was
-  typed, and `npm run survey` checks every drawn line of Mathlib. Typed as Lean, 180 of 180 lines of the default folders and 259 of 260 of Mathlib's were saved right.
+- **Last session: 56 (2026-12-26).** He asked what else than Mathlib we could test on: six teaching repositories and Compfiles are in `D:\code\Lean\Corpora`, and surveyed (`technical-notes.md`,
+  "Is Mathlib typical?"). Then `fun`, `x⁻¹` and `⊈`, the commonest things not drawn, were built, with the look left to Claude, and samples from six of the repositories added to the tests, credited in the README.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
+  - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - **His choices**, listed in `extension-plan.md` with Claude's suggestions: commands that mean one symbol in a field and another in Lean (`\subset`), `x.y`, and `map` when `m`, `a` and `p` are variables.
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
-  - Any `[apply]` in the hover that says it couldn't tell which edit it is (tactics with their own titles for fixes aren't matched).
-  - How dimming the tactics looks (`leanMN.dimTactics`, off by default).
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
-  - How typing bars feels: they don't grow until the math is finished.
-  - Some older questions about what he'd want, at the end of `parked.md`.
-  - How session 32's places look in use (math after `obtain`, `by_cases`, `if` and so on): only tested on the test page.
-  - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. Ask for the text around it.
+  - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-  - Whether the infoview always ends on the goal at the cursor.
 - **Next: step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
   book (*The Mechanics of Proof*), which otherwise decide what's built.
-- **Session 56:** he asked what else than Mathlib we could test on. Six teaching repositories and Compfiles are in `D:\code\Lean\Corpora`, and surveyed: 77% to 92% drawn (`technical-notes.md`, "Is Mathlib
-  typical?"). Suggested next: fix `Fin (2 * n)`, then draw `fun`, `x⁻¹` and `⊈`, once he's chosen how they look. Awaiting his answer.
+- **`test:lean` and `test:vscode` haven't been run since session 56's changes**, which goals in the infoview are drawn with too. Ask him first.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -46,7 +40,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,145 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,214 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -81,9 +75,10 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets typed in MN stay in the MN** (user, session 44). Where Lean needs a pair that MN hides, a typed pair
   is saved as a second: (x+1) over 2 is `((x + 1)) / 2`, and `(x + 1) / 2` is drawn without. The same goes for `(n !) - 1` and `|(|x| - 1)|`. To lose them, he edits the MN.
   We can add brackets to the Lean that aren't in the MN, but never lose any that were typed, nor change the grouping, as `rw` depends on it.
-- **Notation drawn** (chosen by surveying Mathlib; about 90% of the book's statements, 77% to 92% in other teaching material, and 62% of Mathlib's statements): → is ⟹ between
+- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 81% to 93% in other teaching material, and 66% of Mathlib's): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
-  mod, sets use ∣. Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
+  mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
+  would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
@@ -117,7 +112,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`
   is never split.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
-  other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54).
+  other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.
 - **Keys** (Claude's choices, for the user to judge): space leaves every exponent, denominator and root it's in, up to a bracket, as Lean reads it (user, session 54), and Tab just one; `/` takes the whole
   product before it; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one.
   `<=`, `>=`, `!=`, `*`, `->`, `<->`, Lean's backslash abbreviations, `\and`, `\or`, Greek `\a` `\b` `\g` `\e` `\m`.
@@ -161,7 +156,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 
 ### Working together
 - The standing rules are in `CLAUDE.md`.
-- Before `test:vscode` or `test:lean`, tell the user: their window takes the focus, and his typing breaks them.
+- **Before `test:vscode` or `test:lean`, stop and ask him, and wait for his OK** (user, session 56): their window takes the focus, and he may be working in others.
 - He uses `_run-vs.cmd`, never F5. In its window, the latest build replaces the installed copy. It's empty if Scratchpad is open in another.
 
 ## Open questions

@@ -80,8 +80,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   A `'` isn't the start of a character after `⁻¹`, `'`, `∑`, `∘` or `]`, as Lean has tokens such as `⁻¹'` and `]'`.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
-- **`npm run survey` on all of Mathlib** takes about 100 s, in eight workers, and converts every drawn line back (session 55; before, 40 a file). Of 189,216, 1,351 get brackets that
-  change nothing, and 135 are listed as different: 125 of those only get harmless brackets too (read by eye), on lines our parser can't take alone. Run it after changing `scope.ts` or `fromLatex.ts`:
+- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers, and converts every drawn line back. Of 197,342 (session 56), 4,360 get brackets that change nothing, and 11 come back
+  different, all known (`extension-plan.md`, "Known, and rare"). It compares whole expressions, so what it lists as different is real. Run it after changing `scope.ts` or `fromLatex.ts`:
   it found functions taken for numbers, which the unit tests didn't.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
@@ -420,24 +420,33 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
-  the same Lean (results in `_notes/survey/run*.json`). After run 6 (session 55), 62.5% of Mathlib's statements are
-  drawn, and all of the fixtures' (the whole book: 90.3%). A statement stays plain if it has any notation the parser lacks.
+  the same Lean (results in `_notes/survey/run*.json`). After run 7 (session 56), 65.8% of Mathlib's statements are
+  drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
+
+### Functions and inverses (session 56)
+- **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean.
+- **`fun` runs on to the end**, so it's drawn in brackets inside anything larger. Typed as Lean, it could be drawn at each space, and what's typed next would go outside those brackets:
+  `f = fun x => x ^ 2` was saved as `(fun x => x) ^ 2`. `isOpenFunction` in `math.ts` keeps it as text until the cursor leaves it. The typing survey found it.
+- **Names after a `fun`, `∀` or `∃` hide earlier ones only until its bracket closes**, or a line that isn't indented further (`bound` in `scope.ts`). Before, a number `x` was unknown for the rest of the proof
+  after any `fun x`. Binders in brackets, `fun (x : ℝ) ↦`, still last until the next statement.
+- **Ctrl+M after `suffices ` didn't open a statement unless a number `x` was declared**, so `from` didn't end it. It asks about `(` as well now.
+- **`fun x : ℝ ↦ x` can't be typed as math without brackets**, as the `:` ends the math. It works in brackets, or typed as Lean.
 
 ### Is Mathlib typical? Other Lean to test on (session 56)
-- **Statements drawn, by folder** (`npm run survey -- <folder>`): the fixtures 100%, `Archive/Imo` 83.7%, `Archive` 80.9%, `MathlibTest` 79.5%, `NumberTheory` 72.0%,
+- **Statements drawn, by folder** (`npm run survey -- <folder>`), before `fun` and `x⁻¹` were drawn, which took all of Mathlib to 65.8%: the fixtures 100%, `Archive/Imo` 83.7%, `Archive` 80.9%, `MathlibTest` 79.5%, `NumberTheory` 72.0%,
   `Counterexamples` 70.7%, all of Mathlib 62.5%, `Analysis` 61.8%, Batteries (programming) 56.5%, `CategoryTheory` 38.8%. So Mathlib's figure is pulled down by its abstract parts.
   In `Archive`, what's left stops on `fun`, `x.y`, `•`, `[`, `↑`, `(· ∣ ·)`, `∫`, `⌊x⌋`, and not on the arrows of category theory.
 - **Lean elsewhere** (GitHub, 2026-12-26; KB of `.lean` files): teaching: `leanprover-community/mathematics_in_lean` (310), `PatrickMassot/GlimpseOfLean` (252),
   `djvelleman/HTPILeanPackage` (276), `ImperialCollegeLondon/formalising-mathematics-2024` (565), `hrmacbeth/math2001` (191, no licence), `teorth/analysis` (2,107). Competitions:
   `dwrensha/compfiles` (7,695). Projects: `teorth/pfr`, `fpvandoorn/carleson`, `ImperialCollegeLondon/FLT`, `leanprover-community/physlib`, `leanprover/cslib`. Apache-2.0 but for the one.
-- **Surveyed** (session 56; downloaded to `D:\code\Lean\Corpora`): *Glimpse of Lean* 92.0%, the whole of *The Mechanics of Proof* 90.3%, *How To Prove It* 85.4%, Compfiles by people 84.0%,
-  *Mathematics in Lean* 83.6%, *Formalising Mathematics* 78.5%, Tao 77.2%, Compfiles naming an AI 80.9%. Only `Solutions` was used where exercises are there twice (both for *Mathematics in Lean*), and
-  only `Math2001` of the book. **Compfiles is about half by AI** (316 of 653 files name one at the top, 61 name nobody).
-- **What those written by people stop on**, by the mean share of a source's statements, and in how many of the 7: `fun` 1.9% (6), `⁻¹` and preimages 1.5% (5), `[` 1.4% (5, mostly
-  *How To Prove It*'s own `[a]_m`, and lists), `f '' s` and the like 1.1% (5), definitions by cases 1.0% (7, not really statements), `↑` 0.8% (4), `•` 0.6% (4). In the book: `(· ∼ ·)` 47,
-  definitions by cases 37, `fun` 34, `forall_sufficiently_large` 13, `⊈` 6.
-- **Would be saved wrongly if edited:** 11 of the 22,466 drawn lines by people. Mostly a product in the type of a bound variable: `∀ i : Fin (2 * n), …` gets `Fin (2 n)` (27 with those by AI). Also
-  `h * α'` as `hα'` (3, Tao). The rest of the "different" ones only gain brackets, as in `(x i) ^ 2`: the survey can't tell for a line of a longer expression.
+- **Surveyed** (session 56; downloaded to `D:\code\Lean\Corpora`), before and after `fun`, `x⁻¹` and `⊈` were drawn: *Glimpse of Lean* 92.0 → 92.8%, the whole of *The Mechanics of Proof*
+  90.3 → 92.3%, *Formalising Mathematics* 78.5 → 86.7%, *Mathematics in Lean* 83.6 → 85.7%, Compfiles by people 84.0 → 85.5%, *How To Prove It* 85.4% both times, Tao 77.2 → 81.0%, Compfiles
+  naming an AI 80.9 → 83.7%. Only `Solutions` was used where exercises are there twice (both for *Mathematics in Lean*), and only `Math2001` of the book. **Compfiles is about half by AI** (316 of 653
+  files name one at the top, 61 name nobody).
+- **What those written by people still stop on**, by the mean share of a source's statements: `[` 1.4% (mostly *How To Prove It*'s own `[a]_m`, and lists), `f '' s` and the like 1.2%, definitions by cases
+  1.0% (not really statements), `↑` 0.8%, `x.1` and the like 0.7%, `•` 0.7%, `f ⁻¹' s` 0.4%.
+- **Would be saved wrongly if edited:** `h * α'` as `hα'` (3, Tao). No others: the 2 listed for Compfiles only gain a pair of brackets, split over two lines.
+- **Samples from them are in `test/samples/`**, none from *The Mechanics of Proof*'s repository, as it has no licence.
 - **In the wild:** Hugging Face's `MathCorpus/lean-source` has whole files from public repositories with open licences (6.09 million files, 20.1 GB). It doesn't say which were written by AI.
   `internlm/Lean-Github` (2024) is by theorem, from 100+ repositories.
 - **Zulip:** its `llms.txt` wants the administrators' permission for a bulk download. The public archive gives no licence, and was last updated on 2026-02-28.
