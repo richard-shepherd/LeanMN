@@ -31,7 +31,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Whether the infoview always ends on the goal at the cursor.
 - **Next: step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"). Summarise it for him first. Ask too for his choices, and for any notes from the
   book (*The Mechanics of Proof*), which otherwise decide what's built.
-- **Session 56:** he asked whether Mathlib is typical of how Lean is used, and what else we could test on. Suggested: teaching repositories and Compfiles first (`extension-plan.md`). Awaiting his OK.
+- **Session 56:** he asked what else than Mathlib we could test on. Six teaching repositories and Compfiles are in `D:\code\Lean\Corpora`, and surveyed: 77% to 92% drawn (`technical-notes.md`, "Is Mathlib
+  typical?"). Suggested next: fix `Fin (2 * n)`, then draw `fun`, `x⁻¹` and `⊈`, once he's chosen how they look. Awaiting his answer.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -80,7 +81,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets typed in MN stay in the MN** (user, session 44). Where Lean needs a pair that MN hides, a typed pair
   is saved as a second: (x+1) over 2 is `((x + 1)) / 2`, and `(x + 1) / 2` is drawn without. The same goes for `(n !) - 1` and `|(|x| - 1)|`. To lose them, he edits the MN.
   We can add brackets to the Lean that aren't in the MN, but never lose any that were typed, nor change the grouping, as `rw` depends on it.
-- **Notation drawn** (chosen by surveying Mathlib; all of the book's, about 62% of Mathlib's statements): → is ⟹ between
+- **Notation drawn** (chosen by surveying Mathlib; about 90% of the book's statements, 77% to 92% in other teaching material, and 62% of Mathlib's statements): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
