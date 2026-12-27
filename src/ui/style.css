@@ -250,6 +250,8 @@ body {
   outline-offset: 2px;
   background: light-dark(#eff6ff, #1e293b);
   color: var(--lean-math);
+  /* The dot of • is text to MathLive, which would put a grey box behind it. */
+  --highlight-text: transparent;
 }
 
 #editor .math-field.tall {

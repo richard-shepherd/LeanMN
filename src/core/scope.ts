@@ -215,7 +215,11 @@ export function namesInComment(text: string, pos: number, lean: string): Names {
   return addNames(new Map(scope.names), tokenize(lean))
 }
 
+/** In `Names`, shows that the math already has the image or preimage of a set, so that f[s] is one, whatever f is. */
+export const HAS_IMAGES = "''"
+
 function addNames(names: Map<string, NameKind>, tokens: Token[], isLean = false): Names {
+  if (tokens.some((t) => t.text === "''" || t.text === "⁻¹'")) names.set(HAS_IMAGES, 'function')
   /** Functions that are also multiplied by something in brackets. */
   const factors = new Set<string>()
   /** Whether this is among the names after `∀`, `∃` or `fun`, as in `∃ x y z,`, where `x` isn't applied to `y`. */

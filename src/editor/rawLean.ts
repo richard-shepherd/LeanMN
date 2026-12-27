@@ -24,7 +24,12 @@ export const lastWord = (before: string): string => AFTER_WORD.exec(before)?.[0]
 
 /** Whether `key`, typed after `before`, makes something that a field can't hold. */
 export function isOnlyLean(before: string, key: string, isInBrackets: boolean, names: () => Names): boolean {
-  if (/[?@$";&~[]/.test(key)) return true
+  // `f[s]`, the image of a set, is only math: in Lean, it's `f '' s`. Lean's `a[i]` is an item of a list, and a function has none.
+  if (key === '[') {
+    const name = /(?<![\p{L}\p{N}_'.])([\p{L}_][\p{L}\p{N}_'₀-₉.]*)(⁻¹)?$/u.exec(before)?.[1]
+    return name === undefined || names().get(name) !== 'function'
+  }
+  if (/[?@$";&~]/.test(key)) return true
   if (key === ':') return before.endsWith(':')
   // `x⁻¹ ^ 2` is (x⁻¹)², but the field would add to the exponent.
   if (key === '^') return /⁻¹\s*$/.test(before)
@@ -58,6 +63,8 @@ function latexFor(symbol: string, before: string): string | undefined {
   if (digit >= 0 && symbol.length === 1) return /[\p{L}_']$/u.test(before) ? `_{${digit}}` : undefined
   // In a field, a power after `f x` is of all of it, but Lean's `f x⁻¹` is f of x⁻¹.
   if (symbol === '⁻¹' && /(?<=[\p{L}\p{N}_')\]}⟩])\s+[^\s]*[\p{L}\p{N}_')\]}⟩]$|[\p{L}\p{N}_'#]\([^()]*\)$|#[^\s]*$/u.test(before)) return undefined
+  // `⌊x⌋₊`.
+  if (symbol === '₊') return /[⌋⌉]$/.test(before) ? '_{+}' : undefined
   return LATEX.get(symbol)
 }
 

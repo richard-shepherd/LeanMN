@@ -432,11 +432,18 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
-  the same Lean (results in `_notes/survey/run*.json`). After run 8 (session 58), 66.0% of Mathlib's statements are
+  the same Lean (results in `_notes/survey/run*.json`). After run 9 (session 58), 71.7% of Mathlib's statements are
   drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
 - **The survey finds what's missing, not the tests,** which only check that what's drawn is right. It once counted by our own tokens, so everything stopping at a `'` was one entry, and `∑'` was hidden behind `f '' s`
   (the user found it, session 58). It now goes by the whole Lean symbol (`wholeSymbol` in `surveyParts.ts`), with two examples each, and lists what's plain in **famous theorems** (Mathlib's `docs/100.yaml` and `1000.yaml`):
-  66.7% of 432 statements drawn, with `∠` first, then `∀ᵐ`, `•`, `[`, `∫`. Statements such as `Even n` aren't counted at all.
+  74.9% of 426 statements drawn after run 9 (66.7% before `•`, `∠` and so on), with `∀ᵐ` first, then `[`, `∫`. Statements such as `Even n` aren't counted at all.
+
+### Pale symbols, images and floors (session 58)
+- **`\coe`, `\coefn` and `\smul` are our own commands** (`paleSymbols.ts`): macros in a field, and put in as LaTeX elsewhere, as `convertLatexToMarkup`'s `macros` replaces MathLive's own. A macro can't use a command that's an
+  abbreviation of it (`\bullet` → `\smul` → `\bullet`): MathLive gives up at 256 deep, and the field is empty. `\htmlStyle` loses `position` and `top`, and a `$…$` inside `\raisebox` leaks its style into what follows.
+- **`f[s]` isn't Lean**, and `ℤ[X]` and `a[0]` are, but not that. So `[…]` is an image only if `f` is known as a function, or the math already had an image (`HAS_IMAGES` in `scope.ts`). Found by `survey:typing`: it had saved `ℤ '' X`.
+- **`↑n⁻¹` is ↑(n⁻¹) in Lean**, so it's drawn with those brackets, as `f x⁻¹` is. `↑n ^ 2` is (↑n)².
+- **`⌊` and `⌋` are separate items in a field**, unlike `(…)`, so `/` and `⌋` have rules of their own (`selectNumerator`, `leaveForRound`).
 
 ### Functions and inverses (session 56)
 - **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean.

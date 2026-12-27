@@ -9,7 +9,7 @@
  * fraction or an exponent, and brackets that depend on another line are drawn.
  */
 import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, needsBrackets, type Binder, type Box, type Expr, type LogicOp, type Mark, type RelationOp } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, isTakenFrom, needsBrackets, type Binder, type Box, type CoeOp, type Expr, type LogicOp, type Mark, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -39,14 +39,17 @@ const LOGIC_LATEX: Record<LogicOp, string> = {
   '<->': '\\iff',
 }
 
-const BINARY_LATEX: Record<string, string> = { '%': '\\bmod', '⊔': '\\sqcup', '⊓': '\\sqcap', '∘': '\\circ', '∩': '\\cap', '∪': '\\cup', '\\': '\\setminus' }
+const BINARY_LATEX: Record<string, string> = { '%': '\\bmod', '⊔': '\\sqcup', '⊓': '\\sqcap', '∘': '\\circ', '∩': '\\cap', '∪': '\\cup', '\\': '\\setminus', '•': '\\smul' }
 
-const SYMBOL_LATEX: Record<string, string> = { '∞': '\\infty', '⊤': '\\top', '⊥': '\\bot', '∅': '\\emptyset' }
+const SYMBOL_LATEX: Record<string, string> = { '∞': '\\infty', '⊤': '\\top', '⊥': '\\bot', '∅': '\\emptyset', '∠': '\\angle', '∡': '\\measuredangle' }
 
 /** The prime is put in the sign's corner by `primedSums.ts`. */
 const BIG_OP_LATEX = { '∑': '\\sum', '∏': '\\prod', "∑'": "\\sum'", "∏'": "\\prod'", '⋃': '\\bigcup', '⋂': '\\bigcap' }
 
 const MARK_LATEX: Record<Mark, string> = { 'ᶜ': '\\complement', '⁻¹': '-1' }
+
+/** Our own commands, like `\\smul`, which `paleSymbols.ts` draws. */
+const COE_LATEX: Record<CoeOp, string> = { '↑': '\\coe', '⇑': '\\coefn' }
 
 const QUANTIFIER_LATEX = { '∀': '\\forall', '∃': '\\exists', '∃!': '\\exists!' }
 
@@ -111,7 +114,7 @@ class Renderer {
       case 'typed':
         return `\\left(${toLatex(e.body)} : ${typeLatex(e.type)}\\right)`
       case 'field':
-        return `${this.bracketed(e.obj, PREC.atom)}.${nameLatex(e.name)}`
+        return `${this.beforePostfix(e.obj)}.${nameLatex(e.name)}`
       case 'set':
         return `\\left\\{${e.items.map(toLatex).join(', ')}\\right\\}`
       case 'setOf':
@@ -130,9 +133,15 @@ class Renderer {
         )
       case 'factorial':
         this.hideEnd(e.arg)
-        return `${this.bracketed(e.arg, PREC.atom)}!`
+        return `${this.beforePostfix(e.arg)}!`
       case 'card':
         return `\\#${this.argument(e.arg)}`
+      case 'coe':
+        return `${COE_LATEX[e.op]} ${this.breaks(e.start, e.arg.start)}${this.argument(e.arg)}`
+      case 'round': {
+        const [open, close] = e.op === '⌊' ? ['\\left\\lfloor ', '\\right\\rfloor'] : ['\\left\\lceil ', '\\right\\rceil']
+        return `${open}${toLatex(e.body)}${close}${e.isNatural ? '_{+}' : ''}`
+      }
       case 'anonymous':
         return `\\left\\langle ${e.items.map(toLatex).join(', ')}\\right\\rangle`
       case 'mark': {
@@ -141,7 +150,7 @@ class Renderer {
         // `aᶜᶜ` has one superscript.
         for (; e.op === 'ᶜ' && arg.kind === 'mark' && arg.op === 'ᶜ'; arg = arg.arg) marks += MARK_LATEX['ᶜ']
         this.hideEnd(arg)
-        return `${arg.kind === 'mark' ? brackets(this.latex(arg)) : this.bracketed(arg, PREC.atom)}^{${marks}}`
+        return `${arg.kind === 'mark' ? brackets(this.latex(arg)) : this.beforePostfix(arg)}^{${marks}}`
       }
       case 'logic': {
         const prec = LOGIC[e.op]
@@ -174,12 +183,22 @@ class Renderer {
           case '/':
             return `\\frac{${this.unwrapped(e.left, 'top')}}{${this.unwrapped(e.right, 'bottom')}}`
           case '^': {
-            // Without brackets, (f x)² would be drawn like f applied to x², (f ∘ g)² like f ∘ g², and (sᶜ)² and (x⁻¹)² with two exponents.
-            const base = e.left.kind === 'app' || e.left.kind === 'binary' || e.left.kind === 'mark' ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
+            // Without brackets, (f x)² would be drawn like f applied to x², (f ∘ g)² like f ∘ g², and (sᶜ)², (↑sᶜ)² and (x⁻¹)² with two exponents.
+            const base = e.left.kind === 'app' || e.left.kind === 'binary' || endsWithMark(e.left) ? brackets(this.latex(e.left)) : this.bracketed(e.left, prec.left, prec.self)
             return `${base}^{${isMinusOne(e.right) ? brackets('-1') : this.unwrapped(e.right, 'exponent')}}`
           }
           case '*':
             return this.product(e)
+          case "''":
+          case "⁻¹'": {
+            // Each line is typed by itself, so what the square bracket belongs to has to be on its line. If it isn't, a break is lost here, and toLatexLines notices.
+            const base = (['name', 'num', 'hole', 'paren', 'field'].includes(e.left.kind) ? this.latex(e.left) : brackets(this.latex(e.left))).replaceAll('\n', ' ')
+            return `${base}${e.op === "''" ? '' : '^{-1}'}\\left[${this.unwrapped(e.right, 'image')}\\right]`
+          }
+          case '•':
+            // `a • -b` must not look like a − b, as in `product`.
+            if (e.right.kind === 'neg') return this.join(e, this.bracketed(e.left, prec.left, prec.self), BINARY_LATEX['•']!, brackets(this.latex(e.right)))
+            return this.infix(e, BINARY_LATEX['•']!, prec.left, prec.right, prec.self)
           case '\\':
             // Lean refuses `s ∩ t \ u`, but it's drawn as written.
             return this.infix(e, BINARY_LATEX[e.op]!, prec.self, prec.right, prec.self)
@@ -211,15 +230,17 @@ class Renderer {
 
   private product(e: InfixExpr): string {
     let left = this.bracketed(e.left, PREC.mul, PREC.mul)
-    // `n % 2 * k` would be read as n mod 2k. These brackets aren't in the Lean, so they have to be on one line, as each
-    // line is typed by itself. If they aren't, a break is lost here, and toLatexLines notices.
-    if (e.left.kind === 'binary' && e.left.op === '%') left = brackets(left.replaceAll('\n', ' '))
+    // `n % 2 * k` would be read as n mod 2k, and `a • b * c` as a • (bc). These brackets aren't in the Lean, so they have to be on
+    // one line, as each line is typed by itself. If they aren't, a break is lost here, and toLatexLines notices.
+    if (e.left.kind === 'binary' && (e.left.op === '%' || e.left.op === '•')) left = brackets(left.replaceAll('\n', ' '))
     // `2 * -1` must not look like 2 − 1.
     const isNegative = e.right.kind === 'neg'
-    const right = isNegative ? brackets(this.latex(e.right)) : this.bracketed(e.right, PREC.mul + 1, 'last')
+    // `a * b • c` would be read as (ab) • c, and a(b • c), with brackets that aren't in the Lean, as a applied to something.
+    const isScaled = e.right.kind === 'binary' && e.right.op === '•'
+    const right = isNegative ? brackets(this.latex(e.right)) : isScaled ? brackets(this.latex(e.right).replaceAll('\n', ' ')) : this.bracketed(e.right, PREC.mul + 1, 'last')
     // Across a line break, factors aren't next to each other, so they need a visible operator.
     const isSplit = this.breaks(e.left.end, e.right.start) !== ''
-    return isNegative || isSplit || needsDot(e.left, this.hidden.has(e.right) && e.right.kind === 'paren' ? e.right.body : e.right)
+    return isNegative || isScaled || isSplit || needsDot(e.left, this.hidden.has(e.right) && e.right.kind === 'paren' ? e.right.body : e.right)
       ? this.join(e, left, '\\cdot', right)
       : `${left} ${right}`
   }
@@ -235,7 +256,12 @@ class Renderer {
     return brackets(e.kind === 'fun' ? latex.replaceAll('\n', ' ') : latex)
   }
 
-  /** For what a function or `#` is applied to. `f x⁻¹` is f of x⁻¹, but it would be read as 1/f(x), and `#s⁻¹` the same. */
+  /** For what a `⁻¹`, `!` or `.symm` comes straight after. */
+  private beforePostfix(e: Expr): string {
+    return isTakenFrom(e) ? brackets(this.latex(e)) : this.bracketed(e, PREC.atom)
+  }
+
+  /** For what a function, `#` or `↑` is applied to. `f x⁻¹` is f of x⁻¹, but it would be read as 1/f(x), and `#s⁻¹` the same. */
   private argument(e: Expr): string {
     return showsInverse(e) ? brackets(this.latex(e)) : this.bracketed(e, PREC.atom)
   }
@@ -243,7 +269,8 @@ class Renderer {
   /** Hides one pair of brackets at the end of `e`, if they're there because of what comes next. */
   private hideEnd(e: Expr, next: 'token' | '|' = 'token') {
     const end = endNeedingBrackets(e, next)
-    if (end?.kind === 'paren') this.hidden.add(end)
+    // `f (x⁻¹ !) y` keeps its brackets, as `argument` would give it some.
+    if (end?.kind === 'paren' && !showsInverse(end.body)) this.hidden.add(end)
   }
 
   /**
@@ -282,9 +309,9 @@ const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\le
 function needsDot(left: Expr, right: Expr): boolean {
   let last = left
   // What's drawn last. The layout ends a fraction or an exponent.
-  while (last.kind === 'neg' || last.kind === 'card' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'binary' ? last.right : last.arg
+  while (last.kind === 'neg' || last.kind === 'card' || last.kind === 'coe' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'binary' ? last.right : last.arg
   let first = right
-  while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'mark') first = first.kind === 'binary' ? first.left : first.arg
+  while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'mark' || first.kind === 'coe') first = first.kind === 'binary' ? first.left : first.arg
   return (
     first.kind === 'num' || // 4·3, not 43
     isFunction(right) || // f · (x ↦ x), not f(x ↦ x)
@@ -305,6 +332,8 @@ function showsInverse(e: Expr): boolean {
   // `x⁻¹ᶜ` is drawn as (x⁻¹)ᶜ.
   return e.op === '⁻¹' || (!(e.arg.kind === 'mark' && e.arg.op === '⁻¹') && showsInverse(e.arg))
 }
+
+const endsWithMark = (e: Expr): boolean => e.kind === 'mark' || (e.kind === 'coe' && endsWithMark(e.arg))
 
 /** Whether both are powers of one variable, as in t * t, n * n ^ 3 or x * x⁻¹. */
 function isSameVariable(a: Expr, b: Expr): boolean {

@@ -323,6 +323,32 @@ test('inverses, functions and ⊈', { timeout: 60_000 }, () =>
     ['show f = (fun x => x)\nsuffices x(a+1) = b from h', 'show f = (fun x => x)\n  suffices x * (a + 1) = b from h'],
   ]))
 
+test('scalar multiples, arrows, angles, floors and images', { timeout: 90_000 }, () =>
+  linesAre([
+    ['have g : a\\smul (x+y)=1 := by simp', 'have g : a • (x + y) = 1 := by simp'],
+    ['have g : a \\bu x + b \\bullet y = 1 := by simp', 'have g : a • x + b • y = 1 := by simp'],
+    // As it looks, or as in Lean.
+    ['have g : 3ab \\smul x = 1 := by simp', 'have g : (3 * a * b) • x = 1 := by simp'],
+    ['have g : a * b \\smul x = 1 := by simp', 'have g : a * b • x = 1 := by simp'],
+    ['have g : f ((n : \\R) \\smul x) = 1 := by simp', 'have g : f ((n : ℝ) • x) = 1 := by simp'],
+    ['have g : x = \\u n^2 + 1 := by simp', 'have g : x = ↑n ^ 2 + 1 := by simp'],
+    ['have g : x = \\coe n/2 := by simp', 'have g : x = ↑n / 2 := by simp'],
+    ['have g : x = \\uparrow(n+1)y := by simp', 'have g : x = ↑(n + 1) * y := by simp'],
+    ['have g : f \\u n + 1 = x := by simp', 'have g : f ↑n + 1 = x := by simp'],
+    ['have g : x = \\u=f y := by simp', 'have g : x = ⇑f y := by simp'],
+    ['have g : x = \\angle a b t := by simp', 'have g : x = ∠ a b t := by simp'],
+    ['have g : x = \\angle abt/2 := by simp', 'have g : x = ∠ a b t / 2 := by simp'],
+    ['have g : x = \\lfloor y/2\\rfloor + 1 := by simp', 'have g : x = ⌊y / 2⌋ + 1 := by simp'],
+    ['have g : x = \\lfloor y\\rfloor_+ + 1 := by simp', 'have g : x = ⌊y⌋₊ + 1 := by simp'],
+    ['have g : x = \\cuL y\\cuR\\_+ + 1 := by simp', 'have g : x = ⌈y⌉₊ + 1 := by simp'],
+    ['have g : f[s] = t := by simp', "have g : f '' s = t := by simp"],
+    ['have g : t = f[s \\cup t] := by simp', "have g : t = f '' (s ∪ t) := by simp"],
+    ["have g : f '' s = t := by simp", "have g : f '' s = t := by simp"],
+    // Polynomials, and an item of a list.
+    ['have g : (x : \\Z[X]) = 1 := by simp', 'have g : (x : ℤ[X]) = 1 := by simp'],
+    ['have g : a[0] = t := by simp', 'have g : a[0] = t := by simp'],
+  ]))
+
 test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_000 }, () =>
   linesAre([
     ['have g : a = fun x => x^2+1', 'have g : a = fun x => x^2+1'],
@@ -334,7 +360,7 @@ test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_0
     ['have g : a# * b = 1\n', 'have g : a# * b = 1'],
     ["have g : f '' s = 1\n", "have g : f '' s = 1"],
     // What was typed as math is converted first.
-    ['have g : 3ab \\smul x = 1 := by simp', 'have g : 3 * a * b • x = 1 := by simp'],
+    ['have g : 3ab :: x = 1 := by simp', 'have g : 3 * a * b :: x = 1 := by simp'],
     // Lean's is f of x⁻¹, but a power in a field would be of all of `f x`. And `^` would go in the exponent.
     ['have g : f x\\-1 = 1', 'have g : f x⁻¹ = 1'],
     ['have g : x\\-1^2 = 1', 'have g : x⁻¹^2 = 1'],
@@ -348,7 +374,7 @@ test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_0
     ['have g : (a+1)\\-1 x = 1 := by simp', 'have g : (a + 1)⁻¹ * x = 1 := by simp'],
     ['have g : a\\_1 = \\<a, b\\>\n\n', 'have g : a₁ = ⟨a, b⟩'],
     ['have g : f \\a \\b = 1\n', 'have g : f α β = 1'],
-    ['have g : f ((n : \\R) \\smul x) = 1', 'have g : f ((n : ℝ) • x) = 1'],
+    ['have g : f ((n : \\R) \\otimes x) = 1', 'have g : f ((n : ℝ) ⊗ x) = 1'],
     ['have g : h\\pib = 1\n', 'have g : hπb = 1'],
     ['have g : x^n\\in s := by simp', 'have g : x ^ n ∈ s := by simp'],
     ['have g : h_pos\\_1 = a := by simp', 'have g : h_pos₁ = a := by simp'],
@@ -1964,4 +1990,51 @@ test("an infinite sum in the infoview's goals is drawn, with its prime in the co
   })
   await vi.waitFor(async () => expect(await page.locator('.mn-drawn').count()).toBe(1))
   expect(await primeAt(false)).toMatchObject({ isRight: true, opacity: 0.4 })
+})
+
+test('•, ↑ and ⇑ are pale, and one item each to the arrow keys and Backspace', { timeout: 30_000 }, async () => {
+  const text = (math: string) => `example {a b n x y : ℝ} : ${math} := by\n  simp\n`
+  const math = 'a • x + ↑n = ⇑f y'
+  await open(text(math))
+  const paleIn = (selector: string) =>
+    page.evaluate((selector) => {
+      const element = document.querySelector(selector)!
+      return [...(element.shadowRoot ?? element).querySelectorAll('span')].filter((span) => span.style.opacity === '0.45').map((span) => span.textContent)
+    }, selector)
+  expect(await paleIn('.math')).toEqual(['•', '↑', '⇑'])
+  await openMath(0)
+  expect(await paleIn('math-field')).toEqual(['•', '↑', '⇑'])
+  // MathLive's grey box behind text.
+  expect(await page.evaluate(() => [...document.querySelector('math-field')!.shadowRoot!.querySelectorAll('.ML__text')].map((el) => getComputedStyle(el).backgroundColor))).toEqual(['rgba(0, 0, 0, 0)'])
+  await press('Home')
+  for (let i = 0; i < 2; i++) await press('ArrowRight')
+  await type('b')
+  await press('Enter')
+  // As in Lean, where the • comes first.
+  await fileIs(text('a • b * x + ↑n = ⇑f y'))
+  await page.evaluate((text) => testHost.open(text), text(math))
+  await openMath(0)
+  await press('Home')
+  for (let i = 0; i < 5; i++) await press('ArrowRight')
+  await press('Backspace')
+  await press('Enter')
+  await fileIs(text('a • x + n = ⇑f y'))
+})
+
+test('images, floors and angles that are already there can be edited', { timeout: 30_000 }, async () => {
+  const text = (math: string) => `example : ${math} := by\n  simp\n`
+  for (const [math, edited] of [
+    ["f '' s = t", "f '' s = t + 1"],
+    ["f ⁻¹' (s ∪ t) = f '' g '' s", "f ⁻¹' (s ∪ t) = f '' g '' s + 1"],
+    ['⌊x / 2⌋₊ = ⌈y⌉', '⌊x / 2⌋₊ = ⌈y⌉ + 1'],
+    ['∠ a (f b) c = 2', '∠ a (f b) c = 2 + 1'],
+  ] as const) {
+    await page?.context().close()
+    await open(text(math))
+    await openMath(0)
+    await press('End')
+    await type('+1')
+    await press('Enter')
+    await fileIs(text(edited))
+  }
 })

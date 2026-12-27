@@ -18,7 +18,7 @@ test.each([
   // The field's own.
   ['x ', 'l', 'e', 'field'], ['x ', 'alpha', ' ', 'field'],
   // Lean's, for what a field can hold, and can't.
-  ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'smu', 'l', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}' }], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
+  ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'otime', 's', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}' }], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
   ['x : ℕ', 'infty', ')', 'lean'],
   ['s ', '', ' ', { latex: '\\setminus' }],
   // Its own, though they're Lean's symbols, not LaTeX's.

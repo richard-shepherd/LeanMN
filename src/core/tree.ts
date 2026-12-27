@@ -4,7 +4,15 @@
  */
 
 /** `∘` is composition, `∩`, `∪` and `\\` are for sets, and `⊔` and `⊓` are a lattice's. */
-export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '^' | '∘' | '∩' | '∪' | '\\' | '⊔' | '⊓'
+export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '^' | '∘' | '∩' | '∪' | '\\' | '⊔' | '⊓' | '•' | SetMapOp
+
+/** The image `f '' s` and the preimage `f ⁻¹' s` of a set. They're drawn as f[s] and f⁻¹[s]. */
+export const SET_MAP_OPS = ["''", "⁻¹'"] as const
+export type SetMapOp = (typeof SET_MAP_OPS)[number]
+
+/** Conversions to another type (`↑`), or to a function (`⇑`). */
+export const COE_OPS = ['↑', '⇑'] as const
+export type CoeOp = (typeof COE_OPS)[number]
 /** Relations keep the spelling used in the source, so `<=` is not rewritten as `≤`. */
 export const RELATION_OPS = ['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∈', '∉', '⊆', '⊈', '⊂', '∣', '≡'] as const
 export type RelationOp = (typeof RELATION_OPS)[number]
@@ -84,6 +92,10 @@ export type Expr = Span &
     | { kind: 'factorial'; arg: Expr }
     /** `#s`, the number of elements. */
     | { kind: 'card'; arg: Expr }
+    /** `↑n` or `⇑f`. */
+    | { kind: 'coe'; op: CoeOp; arg: Expr }
+    /** `⌊x⌋` or `⌈x⌉`, or `⌊x⌋₊`, which is a natural number. */
+    | { kind: 'round'; op: '⌊' | '⌈'; isNatural: boolean; body: Expr }
     /** `⟨a, b⟩`. */
     | { kind: 'anonymous'; items: Expr[] }
     /** `∀ x > 0, body`. The body runs on as far as it can, to the end or a closing bracket. */
@@ -96,7 +108,7 @@ export type Expr = Span &
  * Lean's precedences, which `npm run test:syntax` checks against Lean. `prefix` is for `√x` and `#s`, whose argument must
  * be an `atom`. Lean would also take `√x` as a function's argument, but we give it brackets there.
  */
-export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, neg: 75, pow: 80, compose: 90, app: 1022, prefix: 1023, atom: 1024 } as const
+export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, smul: 73, neg: 75, pow: 80, compose: 90, app: 1022, prefix: 1023, atom: 1024 } as const
 
 /** An operator's own level, and the lowest that each side can have without brackets. */
 export interface Levels {
@@ -120,7 +132,10 @@ export const BINARY: Record<BinaryOp, Levels> = {
   '%': infixl(PREC.mul),
   '∩': infixl(PREC.mul),
   '\\': infix(PREC.mul),
+  '•': infixr(PREC.smul),
   '^': infixr(PREC.pow),
+  "''": infixr(PREC.pow),
+  "⁻¹'": infixr(PREC.pow),
   '∘': infixr(PREC.compose),
 }
 
@@ -154,6 +169,9 @@ export function precOf(e: Expr): number {
     case 'mark':
     case 'factorial':
     case 'anonymous':
+    case 'round':
+    // But see `isTakenFrom`.
+    case 'coe':
       return PREC.atom
     case 'card':
     case 'sqrt':
@@ -226,6 +244,8 @@ const BOXES = {
   bottom: { min: BINARY['/'].right, next: PREC.mul },
   exponent: { min: BINARY['^'].right, next: PREC.pow },
   root: { min: PREC.atom, next: PREC.app },
+  /** The s of f[s], for `f '' s`. */
+  image: { min: BINARY["''"].right, next: PREC.pow },
 }
 export type Box = keyof typeof BOXES
 
@@ -246,6 +266,9 @@ export function boxNeedsBrackets(e: Expr, box: Box): boolean {
   return precOf(e) < min
 }
 
+/** Whether `e` needs brackets before something written straight after it: `↑n⁻¹` is ↑(n⁻¹) in Lean, and `↑n !` is ↑(n !). */
+export const isTakenFrom = (e: Expr): boolean => e.kind === 'coe'
+
 const withoutParens = (e: Expr): Expr => (e.kind === 'paren' ? withoutParens(e.body) : e)
 
 /** The part that an expression ends with, if it has nothing after it, not even a bracket. */
@@ -255,6 +278,7 @@ function lastPart(e: Expr): Expr | undefined {
     case 'not':
     case 'sqrt':
     case 'card':
+    case 'coe':
       return e.arg
     case 'binary':
     case 'logic':

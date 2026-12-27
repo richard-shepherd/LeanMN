@@ -6,6 +6,7 @@ import type { MathfieldElement } from 'mathlive'
 import { OPERATOR_LATEX, endsWithFunction } from '../core/fromLatex.ts'
 import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
+import { PALE_MACROS } from '../ui/paleSymbols.ts'
 import { canBePrimed, isPrimedSum, setUpPrimedSums } from '../ui/primedSums.ts'
 import type { Piece } from './pieces.ts'
 import { ENDING_WORDS } from './slot.ts'
@@ -20,6 +21,7 @@ const SHORTCUTS: Record<string, string> = { '<=': '\\le', '>=': '\\ge', '!=': '\
 /** Lean's abbreviations that MathLive doesn't have, or uses for something else. */
 export const ABBREVIATIONS: Record<string, string> = {
   and: '\\land', or: '\\lor',
+  uparrow: '\\coe', Uparrow: '\\coefn', bullet: '\\smul',
   a: '\\alpha', b: '\\beta', g: '\\gamma', e: '\\varepsilon', m: '\\mu',
 }
 const ABBREVIATION = new RegExp(`\\\\(${Object.keys(ABBREVIATIONS).join('|')})(?![a-zA-Z])`, 'g')
@@ -43,7 +45,7 @@ export function setUpTyping(field: MathfieldElement) {
   // First, as what follows has the field draw its math again.
   setUpPrimedSums(field)
   field.inlineShortcuts = SHORTCUTS
-  field.macros = { ...field.macros, ...ABBREVIATIONS }
+  field.macros = { ...field.macros, ...PALE_MACROS, ...ABBREVIATIONS }
 }
 
 /** The field's contents, with abbreviations replaced by ordinary LaTeX. */
@@ -183,6 +185,8 @@ const SPACE = '\\,'
 const isOperator = (item: string | undefined) =>
   item !== undefined &&
   (OPERATOR_LATEX.has(item.trim()) || /^([·(,]|\{,\}|\\(and|or|lparen))$/.test(item.trim()))
+/** Whether what's next belongs to it with no space: `↑n`. */
+const isArrow = (item: string | undefined) => /^\\coe(fn)?$/.test(item?.trim() ?? '')
 const isEmpty = (item: string | undefined) => item === undefined || item.includes('\\placeholder')
 
 /**
@@ -221,6 +225,12 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
 
   if (key === ' ') {
     space(field, before, names)
+    return true
+  }
+  // Only `⌊x⌋₊` has a + below, so nothing else goes there.
+  if (key === '+' && before.branch === 'subscript' && before.items.every(isEmpty)) {
+    field.insert('+')
+    field.executeCommand('moveAfterParent')
     return true
   }
   // MathLive makes `<=` one symbol, but not if the `<` was the key that opened the field.
@@ -376,6 +386,17 @@ function leaveForBar(field: MathfieldElement, before: Before, typed: string | un
   return before
 }
 
+const ROUND_OPEN = /^(\\lfloor|\\lceil|[⌊⌈])$/
+const ROUND_CLOSE = /^(\\rfloor|\\rceil|[⌋⌉])$/
+
+/** Leaves the boxes that a `⌋` or `⌉` can't be in, as in `⌊x / 2⌋`: those that don't have its opening one. */
+export function leaveForRound(field: MathfieldElement) {
+  const count = ({ items }: Before, side: RegExp) => items.filter((item) => side.test(item.trim())).length
+  for (let before = beforeCursor(field); before && isInBox(before) && count(before, ROUND_OPEN) <= count(before, ROUND_CLOSE); before = beforeCursor(field)) {
+    field.executeCommand('moveAfterParent')
+  }
+}
+
 const isInBox = ({ branch, isNested, isInRoot }: Before) =>
   isNested && (isInRoot || ['superscript', 'subscript', 'below'].includes(branch))
 
@@ -423,7 +444,7 @@ const leftBySpace = new WeakMap<MathfieldElement, number>()
  */
 function space(field: MathfieldElement, before: Before, names: () => Names) {
   const last = before.items.at(-1)
-  if (isEmpty(last) || isOperator(last) || last === SPACE || isAfterPrimes(before)) return
+  if (isEmpty(last) || isOperator(last) || isArrow(last) || last === SPACE || isAfterPrimes(before)) return
   // After a subscript, there's a space to put in too, or the `x` of `f_1 x` would be more of the name.
   let isSpace = true
   while (isInBox(before)) {
@@ -447,8 +468,13 @@ function space(field: MathfieldElement, before: Before, names: () => Names) {
 /** Selects everything that `/` divides in Lean, so that `a * b / c` has `a * b` on top. */
 function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
   let start = items.length
+  /** How many `⌋` have come whose `⌊` hasn't. They're separate items, unlike `(…)`. */
+  let depth = 0
   for (; start > 0; start--) {
     const item = items[start - 1]!.trim()
+    if (ROUND_CLOSE.test(item)) depth++
+    else if (ROUND_OPEN.test(item) && --depth < 0) break
+    if (depth > 0 || ROUND_OPEN.test(item)) continue
     // A line of a longer expression can have a bracket without its partner.
     if (item === ')' || item === '\\rparen') return
     if (!isOperator(item) || /^(\*|·|\\cdot|\\times)$/.test(item)) continue

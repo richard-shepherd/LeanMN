@@ -3,7 +3,7 @@ import Mathlib
 /-! Used by `syntaxCheck.ts`. For each line of the file named in `LEANMN_CASES`, `text<TAB>text`, says whether Lean's
 parser reads the two the same, brackets aside. Only parses: names and types don't matter. -/
 
-open Lean Nat Finset
+open Lean Nat Finset EuclideanGeometry
 
 /-- As in *The Mechanics of Proof* and *How To Prove It with Lean*. Mathlib doesn't have it. -/
 local notation:50 a:50 " ⊈ " b:50 => ¬(a ⊆ b)

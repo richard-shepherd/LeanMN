@@ -63,7 +63,8 @@ function settle(field: MathfieldElement): Keys | undefined {
     } else if (/^\d$/.test(key) && !isCommand && /(?<=[\p{L}\p{N}'])(_|[₀-₉])$/u.test(typed.before)) {
       // `x_1` is x₁ in a field.
       before = typed.before.replace(/_$/, '') + '₀₁₂₃₄₅₆₇₈₉'[Number(key)]
-    } else if (isCommand && key === 'Backspace') before = typed.before.slice(0, -1)
+    } else if (key === '+' && !isCommand && /[⌋⌉]_$/.test(typed.before)) before = typed.before.replace(/_$/, '₊')
+    else if (isCommand && key === 'Backspace') before = typed.before.slice(0, -1)
     else if (isCharacter) before = typed.before + key
     keys.typed = before === null ? null : { ...typed, before }
     if (keys.typed && !isCommand) keys.seen.set(stateOf(field), keys.typed)

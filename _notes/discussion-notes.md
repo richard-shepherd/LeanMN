@@ -9,12 +9,12 @@ rather than adding to it. This is the only file read every session, so keep it s
 
 ## Where we are
 - **Last session: 58 (2026-12-27).** From his look at the zeta function: `∑'` and `∏'` are drawn and typed, with a small pale prime (below, under Drawing). Two rare faults in converting drawn math
-  back were found by the random tests and fixed: `f x⁻¹ !`, and an argument after `(f x).symmᶜ`.
+  back were found by the random tests and fixed. Then the survey was fixed, and `•`, `↑`, `⇑`, `∠`, `∡`, `⌊x⌋`, `f '' s` and `f ⁻¹' s` were built from mock-ups he chose from.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Any more feedback: he said he had some, and has given one so far, `∑'`. That "looks good".
-  - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
+  - How the new notation looks and types in use (`•` to `f '' s`), and any more feedback: he said he had some, and has given one so far, `∑'`.
+  - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
@@ -23,9 +23,9 @@ rather than adding to it. This is the only file read every session, so keep it s
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
-    drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next** (agreed, session 58): **a batch of familiar notation**, as famous theorems are what he tries: `∫`, `∠`, `↑`, `⌊x⌋`, `•`, `f '' s`. Mock-ups for him to choose from first, then build.
-  Then, not agreed yet: **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+    drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
+- **Next** (agreed, session 58): **integrals**, as in a textbook, with the limits beside the sign and a `dx` (`extension-plan.md`, "Next"). He chose this from mock-ups.
+  Then, not agreed yet: **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "After that"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -39,7 +39,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,264 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,315 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -74,11 +74,13 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets typed in MN stay in the MN** (user, session 44). Where Lean needs a pair that MN hides, a typed pair
   is saved as a second: (x+1) over 2 is `((x + 1)) / 2`, and `(x + 1) / 2` is drawn without. The same goes for `(n !) - 1` and `|(|x| - 1)|`. To lose them, he edits the MN.
   We can add brackets to the Lean that aren't in the MN, but never lose any that were typed, nor change the grouping, as `rw` depends on it.
-- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 81% to 93% in other teaching material, 66% of Mathlib's, and 67% of famous theorems'): → is ⟹ between
+- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 81% to 93% in other teaching material, 72% of Mathlib's, and 75% of famous theorems'): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
   would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
 - **`∑'` and `∏'` have a small, pale grey prime** in the sign's corner (user, session 58). He'd rather it was discreet, and chose it over none, as `∑' b, f b = ∑ b, f b` would look the same on both sides.
+- **Pale, like the prime** (user, session 58, from mock-ups): `•` is a small pale dot, a little larger than `*`'s, and `↑` and `⇑` small pale arrows. Hidden, `↑(m / n) = ↑m / ↑n` would look the same on both sides.
+  `∠ A B C` is spaced, and `f '' s` is f[s]. `a * b • c` is drawn as a · (b • c), and `a • b * c` as (a • b)c, as Lean groups them (Claude's choice), and `ab • v` typed is `(a * b) • v`.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
@@ -162,7 +164,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - He uses `_run-vs.cmd`, never F5. In its window, the latest build replaces the installed copy. It's empty if Scratchpad is open in another.
 
 ## Open questions
-- **Rendering:** how to show coercions (`↑n`, `(n : ℝ)`)? Flag floor division on ℤ/ℕ (drawn as an ordinary fraction
+- **Rendering:** flag floor division on ℤ/ℕ (drawn as an ordinary fraction
   for now)? Are optional brackets in a numerator, e.g. `((3 * b - 8) ^ 2) / 3`, too heavy? Keep −1 in `-1/3`'s
   numerator, or put the minus in front as WA does?
 - **Typing:** which key adds a calc step? How exactly does WA's editor behave (`/`, `^`, leaving an exponent), and can

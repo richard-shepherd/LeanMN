@@ -1,4 +1,4 @@
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, endNeedingBrackets, needsBrackets, type Binder, type Expr, type Mark } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, endNeedingBrackets, isTakenFrom, needsBrackets, type Binder, type Expr, type Mark } from './tree.ts'
 
 /** Prints a tree as Lean in Mathlib style, adding brackets only where Lean needs them. */
 export const toLean = (e: Expr): string => new Printer(false).print(e)
@@ -51,7 +51,7 @@ class Printer {
       case 'typed':
         return `(${this.print(e.body)} : ${this.print(e.type)})`
       case 'field':
-        return `${this.bracketed(e.obj, PREC.atom)}.${e.name}`
+        return `${this.beforePostfix(e.obj)}.${e.name}`
       case 'set':
         return `{${e.items.map((part) => this.print(part)).join(', ')}}`
       case 'setOf':
@@ -68,14 +68,18 @@ class Printer {
         return e.modulus ? `${text} [${e.modulus.kind} ${this.print(e.modulus.n)}]` : text
       }
       case 'mark':
-        return `${this.bracketed(this.before(e.op, e.arg), PREC.atom)}${e.op}`
+        return `${this.beforePostfix(this.before(e.op, e.arg))}${e.op}`
       case 'factorial': {
         // `n!` would be a name.
-        const arg = this.bracketed(this.before('!', e.arg), PREC.atom)
+        const arg = this.beforePostfix(this.before('!', e.arg))
         return /[\p{L}\p{N}_'!?]$/u.test(arg) ? `${arg} !` : `${arg}!`
       }
       case 'card':
         return `#${this.bracketed(e.arg, PREC.atom)}`
+      case 'coe':
+        return `${e.op}${this.bracketed(e.arg, PREC.atom)}`
+      case 'round':
+        return `${e.op}${this.print(e.body)}${e.op === '⌊' ? '⌋' : '⌉'}${e.isNatural ? '₊' : ''}`
       case 'anonymous':
         return `⟨${e.items.map((part) => this.print(part)).join(', ')}⟩`
       case 'logic': {
@@ -104,6 +108,7 @@ class Printer {
         case 'not':
         case 'sqrt':
         case 'card':
+        case 'coe':
           return { ...part, arg: replace(part.arg) }
         case 'binary':
         case 'logic':
@@ -120,6 +125,11 @@ class Printer {
       }
     }
     return replace(e)
+  }
+
+  /** For what a `⁻¹`, `!` or `.symm` comes straight after. */
+  private beforePostfix(e: Expr): string {
+    return isTakenFrom(e) && !this.isAsRead ? `(${this.print(e)})` : this.bracketed(e, PREC.atom)
   }
 
   private binder(b: Binder): string {

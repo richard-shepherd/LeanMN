@@ -55,6 +55,10 @@ function shape(e: Expr): string {
       return `[${e.op}${e.binders.map(binderShape).join('')}, ${shape(e.body)}]`
     case 'fun':
       return `[${e.binders.map(binderShape).join('')} ${e.arrow} ${shape(e.body)}]`
+    case 'coe':
+      return `[${e.op}${shape(e.arg)}]`
+    case 'round':
+      return `${e.op}${shape(e.body)}${e.op}${e.isNatural ? '₊' : ''}`
     default:
       return `[${shape(e.left)} ${e.op} ${shape(e.right)}]`
   }
@@ -116,12 +120,19 @@ describe('grouping follows Lean', () => {
     ['sᶜ ∪ (t ∩ u)ᶜ = ⋃ i, f i ∪ g', '[[sᶜ ∪ ([t ∩ u])ᶜ] = [⋃{i}, [[f i] ∪ g]]]'],
     ['a ⊔ b ⊓ c = a', '[[a ⊔ [b ⊓ c]] = a]'],
     ['(n + 1)! = (n + 1) * n !', '[([n + 1])! = [([n + 1]) * n!]]'],
+    ['a * b • v + w', '[[a * [b • v]] + w]'],
+    ['a • b • v * w', '[[a • [b • v]] * w]'],
+    ["f ∘ g '' s ∪ t", "[[[f ∘ g] '' s] ∪ t]"],
+    ["f ⁻¹' g ⁻¹' s", "[f ⁻¹' [g ⁻¹' s]]"],
+    ['f ↑n⁻¹ ^ 2', '[[f [↑n⁻¹]] ^ 2]'],
+    ['⇑f x = ⌊x / 2⌋₊', '[[[⇑f] x] = ⌊[x / 2]⌊₊]'],
+    ['∠ a b c = 2', '[[∠ a b c] = 2]'],
     ['f n ! ≤ #s + 1', '[[f n!] ≤ [#s + 1]]'],
     ['(f ∘ g) x = ⟨a, b⟩', '[[([f ∘ g]) x] = ⟨a, b⟩]'],
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
-test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a →', '∀ x', '||x| - 1|', '∀, p', '∀ x y > 0, p', 'a = ¬b', 'f |x|', '|x', 'ℓ ^ ∞ (ℕ, ℝ)', '⊥ _ C', '(a, b', '(a : ℝ', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
+test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a →', '∀ x', '||x| - 1|', '∀, p', '∀ x y > 0, p', 'a = ¬b', 'f |x|', '|x', 'ℓ ^ ∞ (ℕ, ℝ)', '⊥ _ C', '(a, b', '(a : ℝ', '⌊x', '⌊x⌉', '↑', '∅ x', 'fun x', 'x -- c\n + 1', 'a != b'])(
   'unsupported: %j',
   (text) => expect(() => parseExpr(text)).toThrow(),
 )

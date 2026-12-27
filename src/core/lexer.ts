@@ -32,8 +32,8 @@ const STRING = /"(?:\\[^]|[^"\\])*"?/y
 const RAW_STRING = /r(#*)"(?:[^]*?"\1|[^]*)/uy
 /** `'a'` or `'\n'`. Lean has tokens that end in a prime, such as `⁻¹'`, `''`, `∑'` and the `]'` of `a[i]'h`. */
 const CHARACTER = /(?<!['\]¹∘∑∏])'(?:\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|[^])|[^'\\])'/uy
-/** Multi-character symbols, longest first. `⁻¹'` is a set's preimage, and `∑'` an infinite sum. Any other character is a symbol on its own. */
-const SYMBOL = /⁻¹'?|[∑∏]'|<->|<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
+/** Multi-character symbols, longest first. `f ⁻¹' s` is a set's preimage, `f '' s` its image, `⌊x⌋₊` a natural number, and `∑'` an infinite sum. Any other character is a symbol on its own. */
+const SYMBOL = /⁻¹'?|''|[∑∏]'|[⌋⌉]₊|<->|<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
 
 function matchAt(re: RegExp, text: string, pos: number): string | null {
   re.lastIndex = pos

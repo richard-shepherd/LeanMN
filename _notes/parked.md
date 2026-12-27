@@ -10,7 +10,7 @@ The quick choices first, then mock-ups of the bigger ones.
 - (c) `(f x).symm` shown as written.
 - (d) `{x | p}` uses ∣, also divides (the first ∣ in a set is the separator).
 - (e) ZMOD, MOD and PMOD are all `(mod n)`: new math gets ZMOD; mixed in one statement they can't be told apart.
-- (f) Not done, as how they should look is a choice: patterns after a `fun`, as in `fun (x, y) ↦ e`, an inverse that's applied, `f⁻¹ x`, `•` (9k), `↑n` (4k; Lean prints it in goals, so it shows in the infoview; Claude would show it, not hide it), `f '' s` and `f ⁻¹' s`, `∫`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `Even n` and other statements that are only a name applied (left as text in the editor and the infoview), `if … then … else` inside math (the condition of an `if` in code is drawn), `p.1`, `.id`, `R[X]`, `∑ i in s`, `∑'[L] i, f i` (93 in Mathlib, with `∏'`'s not counted), and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
+- (f) Not done, as how they should look is a choice: patterns after a `fun`, as in `fun (x, y) ↦ e`, an inverse that's applied, `f⁻¹ x`, `(↑)`, `↥S`, `⌊x⌋.toNat`, `∀ {x : A}` (braces look like a set), ⨆ ⨅, `Even n` and other statements that are only a name applied (left as text in the editor and the infoview), `if … then … else` inside math (the condition of an `if` in code is drawn), `p.1`, `.id`, `R[X]`, `∑ i in s`, `∑'[L] i, f i` (93 in Mathlib, with `∏'`'s not counted), and `\sum_{i=0}^{n}` typed (→ `Finset.range (n + 1)`?).
 - (g) Editing a drawn line may add brackets that change nothing: `f x ^ 2` comes back as `(f x) ^ 2` (drawn with brackets), and `s / ⋃ i, t i` gets some. Unedited lines are never changed.
 - (h) **A fault, rare:** brackets that we add when drawing, around something on two lines, are lost in part when one line is edited, as each line is
   typed by itself: `f x⏎ y ^ 2` becomes `(f z⏎ y ^ 2`, and `2 * -(a +⏎ b)` similarly. Lean reports it. Fix: leave such math as text, as is
@@ -45,7 +45,7 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
   notifications are sent n+1 times (the Lean extension's does the same); and the text tab that `LeanStarter` closes could be the user's own.
 - **Only for tests:** the page posts its whole text (`shown`) after every change.
 - **Typing:** `2|n` with a plain bar saves `2 * |n`, though ∣ was probably meant; new `(mod n)` math is `[ZMOD n]` even in ℕ; `\sin`, `\log` and
-  `\max` have no Lean version (`\pm` and `\lfloor` turn the field into plain Lean).
+  `\max` have no Lean version (`\pm` turns the field into plain Lean).
 - **A question of look, for him:** `f (x + 1)` and `a * (b + c)` differ only by a thin space, with one-letter names.
 - **The infoview's syntax colours** (Lean's own view, new in v0.0.247) are its standard light or dark ones, not those of the user's theme, as the
   Lean extension's infoview has.

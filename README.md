@@ -14,6 +14,10 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   type `x \mapsto x^2`. Typed as `fun`, it stays as Lean until the cursor leaves it.
 - Sums and products are typed as `\sum_n` and `\prod_n`, with the range in brackets if it has a type or a set: `\sum_(n:\N)`. Lean's infinite ones, `∑'` and `∏'`, are
   `\sum'_n` and `\prod'_n`, and are drawn with a small pale prime. Backspace just after the sign deletes the prime.
+- Scalar multiples (`\smul`) and coercions (`\u n` or `\coe n`, and `\u=f`) are drawn with a small pale dot or arrow: they matter to Lean, but aren't usually written. `ab \smul v` is
+  `(a * b) • v`, as it looks.
+- Angles are typed as `\angle ABC` or `\angle A B C`, and floors and ceilings with `\lfloor`, `\rfloor`, `\lceil` and `\rceil`, with `_+` after for `⌊x⌋₊`. The image of a set, `f '' s`, is drawn as f[s],
+  and its preimage, `f ⁻¹' s`, as f⁻¹[s]. `f[s]` can be typed if `f` is declared as a function, or either as in Lean.
 - Space leaves an exponent, fraction or root (`\sqrt`), and any that it's in, as in Lean: `a/b^n +1` has only `b^n` below. Tab or → leaves just one. `<=`, `->`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
@@ -25,7 +29,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:`, `)` or `]` ends it and carries on in the text, and so do words such as `by` and `at`. In brackets, or after `∃ x`, a `:` is for a type, as in `(n : ℝ)`.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
-- Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `x • y` or `if x = 1 then …`, does that by itself, and stays as you typed it.
+- Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `∫ x, f x` or `if x = 1 then …`, does that by itself, and stays as you typed it.
   Math that isn't Lean yet, such as `3ab`, is converted.
 - Ctrl+M and Ctrl+L are VS Code key bindings (**LeanMN: Edit as Math** and **Edit as Lean**), so they can be changed in
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.

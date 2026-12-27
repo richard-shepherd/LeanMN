@@ -1,6 +1,6 @@
 import { KEYWORDS, UnsupportedError, parseExpr } from './parser.ts'
-import type { Names } from './scope.ts'
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type Levels } from './tree.ts'
+import { HAS_IMAGES, type Names } from './scope.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type Levels, type SetMapOp } from './tree.ts'
 
 /**
  * Converts one line of math, as LaTeX from a MathLive field, to Lean.
@@ -63,6 +63,9 @@ const OPERATORS: Record<string, string> = {
   '\\to': '→',
   '\\rightarrow': '→',
   '→': '→',
+  '\\smul': '•',
+  '\\bullet': '•',
+  '•': '•',
   '\\circ': '∘',
   '∘': '∘',
   '\\cap': '∩',
@@ -91,12 +94,23 @@ const LEVELS: Record<string, Levels | undefined> = { ...LOGIC, ...BINARY }
 
 /** The level an operand needs after `last`, which is as in `Line`. */
 const levelAfter = (last: string): number =>
-  last === 'negative' ? PREC.neg : last === '√' ? PREC.atom : (LEVELS[last]?.right ?? 0)
+  last === 'negative' ? PREC.neg : last === '√' || isTight(last) ? PREC.atom : (LEVELS[last]?.right ?? 0)
 
 /** Symbols that are names in their own right. */
 const SYMBOL_NAMES: Record<string, string> = {
   '\\infty': '∞', '∞': '∞', '\\top': '⊤', '⊤': '⊤', '\\bot': '⊥', '⊥': '⊥', '\\emptyset': '∅', '\\varnothing': '∅', '∅': '∅',
 }
+
+/** Functions, whose arguments follow with or without a space: `∠ABC` is `∠ A B C`. */
+const ANGLES: Record<string, string> = { '\\angle': '∠', '∠': '∠', '\\measuredangle': '∡', '∡': '∡' }
+
+/** `\\coe` and `\\coefn` are our own, for a paler arrow (`paleSymbols.ts`). */
+const COES: Record<string, string> = { '\\coe': '↑', '\\uparrow': '↑', '↑': '↑', '\\coefn': '⇑', '\\Uparrow': '⇑', '⇑': '⇑' }
+/** Whether `last` is something whose operand comes straight after, and has to be an atom. */
+const isTight = (last: string) => last === '#' || last === '↑' || last === '⇑'
+
+const ROUND_OPEN: Record<string, string> = { '\\lfloor': '⌊', '⌊': '⌊', '\\lceil': '⌈', '⌈': '⌈' }
+const ROUND_CLOSE: Record<string, string> = { '\\rfloor': '⌋', '⌋': '⌋', '\\rceil': '⌉', '⌉': '⌉' }
 
 /** `|x|` and `‖x‖`, and whether each delimiter is only for opening or closing. */
 const DELIMITERS: Record<string, { lean: string; side?: 'open' | 'close' }> = {
@@ -185,7 +199,7 @@ const letterOf = (token: string, isExact = false): string =>
  * one is typed, so not those that only change how letters look, such as `\mathrm`.
  */
 export const SYMBOLS: ReadonlyMap<string, string> = new Map([
-  ...[OPERATORS, SYMBOL_NAMES, QUANTIFIERS, RELATIONS, BIG_OPS]
+  ...[OPERATORS, SYMBOL_NAMES, QUANTIFIERS, RELATIONS, BIG_OPS, ANGLES, COES, ROUND_OPEN, ROUND_CLOSE]
     .flatMap((table) => Object.entries(table))
     .concat(Object.entries(DELIMITERS).map(([command, { lean }]) => [command, lean]))
     .concat([...NOT].map((command) => [command, '¬']))
@@ -271,13 +285,13 @@ class Line {
   /** The last operand, and how tightly it holds together. For `f x`, that's all of it. */
   private current: Part & { prec: number } = { start: 0, before: PREC.atom, prec: PREC.atom }
   /** The product so far, as in `s ∩ t`, and whether it has an operator yet. */
-  private product: (Part & { isJoined: boolean }) | null = null
-  /** The last atom, such as the `x` of `f x`, and whether it's a function's argument. */
-  private atom = { start: 0, isArgument: false }
+  private product: (Part & { isJoined: boolean; /** Whether it has an operator that was typed, as in `a * b`, not only `ab`. */ isWritten?: boolean }) | null = null
+  /** The last atom, such as the `x` of `f x`, whether it's a function's argument, and the lowest level that could stand there. */
+  private atom: { start: number; isArgument: boolean; min: number } = { start: 0, isArgument: false, min: 0 }
   /** An ending that may need brackets. It only counts while it ends the text. */
   private ending: { start: number; end: number; kind: Ending['kind'] } | null = null
   /** `current` and `product` as they were at each open bracket, and where the bracket is. */
-  private readonly outside: { current: Line['current']; product: Line['product']; start: number }[] = []
+  private readonly outside: { current: Line['current']; product: Line['product']; start: number; min: number }[] = []
   /** The open brackets. For each, whether it holds a function's argument. */
   private readonly open: boolean[] = []
   /** What closes each open bracket: `)`, `}`, `|` or `‖`. */
@@ -329,7 +343,8 @@ class Line {
       this.prefix('fun ', 0)
       this.quantifiers.push({ depth: this.open.length, isBound: false, isFunction: true })
     }
-    if (token === '\\,') this.space = true
+    if (this.last === 'operand' && this.text && this.isBeforeSet(this.pos - 1)) this.setMap(token === '^' ? "⁻¹'" : "''")
+    else if (token === '\\,') this.space = true
     else if (/^\s/.test(token) || SPACES.has(token)) return
     else if (token === '{') {
       this.pos--
@@ -339,13 +354,15 @@ class Line {
       else this.side = token === '\\left' ? 'open' : 'close'
     } else if (token === '(' || token === '\\lparen') this.openBracket('(', ')')
     else if (token === ')' || token === '\\rparen') this.closeBracket(')')
+    else if (token in ROUND_OPEN) this.openBracket(ROUND_OPEN[token]!, ROUND_OPEN[token] === '⌊' ? '⌋' : '⌉')
+    else if (token in ROUND_CLOSE) this.closeBracket(ROUND_CLOSE[token]!, this.plusOfRound())
     else if (token === '\\langle') this.openBracket('⟨', '⟩')
     else if (token === '\\rangle') this.closeBracket('⟩')
     else if (token === '!' && this.last === 'operand') {
       // As drawn, it's of the whole of a fraction or a power. For `f x!`, that isn't clear, so it's left as it is.
       if (this.current.prec < PREC.app || this.text.startsWith('√', this.current.start)) {
         this.addBrackets(this.current)
-        this.atom = { start: this.current.start, isArgument: false }
+        this.atom = { ...this.atom, start: this.current.start, isArgument: false }
       }
       this.bracketEnding()
       // `n!` would be a name.
@@ -364,7 +381,14 @@ class Line {
       this.last = '#'
       this.space = false
       this.callable = 'no'
-    } else if (token === '\\{' || token === '\\lbrace') this.openBracket('{', '}')
+    } else if (token in COES) {
+      const isArgument = this.beforeOperand()
+      this.atom = { start: this.text.length, isArgument, min: PREC.atom }
+      this.last = COES[token]!
+      this.text += this.last
+      this.callable = 'no'
+    } else if (token in ANGLES) this.operand({ text: ANGLES[token]!, prec: PREC.atom }, 'yes')
+    else if (token === '\\{' || token === '\\lbrace') this.openBracket('{', '}')
     else if (token === '\\}' || token === '\\rbrace') this.closeBracket('}')
     // The first `∣` in a set is the one in `{x | p x}`.
     else if (token === '\\mid' && this.closers.at(-1) === '}' && !this.separated.at(-1) && this.binders?.depth !== this.open.length) {
@@ -398,7 +422,10 @@ class Line {
       const bottom = this.group('bottom')
       const fraction = { ...bottom, text: `${top.text} / ${bottom.text}`, prec: PREC.mul }
       this.operandWithPower(fraction)
-    } else if (token in OPERATORS) this.operator(OPERATORS[token]!)
+    } else if (token in OPERATORS) {
+      this.operator(OPERATORS[token]!)
+      if (this.product) this.product.isWritten = true
+    }
     else if (token in RELATIONS) {
       if (RELATIONS[token] === '≥' && this.nonnegative()) return
       if (this.binders?.depth === this.open.length) this.binders.isBound = true
@@ -545,7 +572,9 @@ class Line {
     const isCalled = /^[a-zA-Z]{3,}$/.test(text) && this.isArgumentNext() && (this.last !== 'operand' || isSpaced)
     const isProduct = parts.length > 1 && !text.includes('.') && parts.every(isVariable) && !isDeclared(text) && !isHypothesis && !isCalled
     if (!isProduct && isReserved(text)) throw new UnsupportedError(`'${text}' can't be in math`)
+    const isAngle = this.isAfterAngle()
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
+      if (isAngle) this.space = true
       const atom = { text: name, prec: PREC.atom }
       if (power) this.operandWithPower(atom, power)
       else {
@@ -560,7 +589,7 @@ class Line {
     const [space, next = '', bracket = ''] = this.tokens.slice(this.pos).filter((token) => token.trim() !== '')
     if (space !== '\\,') return false
     const start = next === '\\left' ? bracket : next
-    return isNameStart(start) || /^(\d|\(|\\(lparen|langle|lbrace|\{|_|sqrt))$/.test(start) || start in SYMBOL_NAMES
+    return isNameStart(start) || /^(\d|\(|\\(lparen|langle|lbrace|\{|_|sqrt))$/.test(start) || start in SYMBOL_NAMES || start in COES || start in ROUND_OPEN
   }
 
   /** A letter or an upright name, with the digits, subscript and primes that belong to it. */
@@ -647,19 +676,27 @@ class Line {
     // `f '' s` is Mathlib's image of a set, not the name `f''`.
     const isSpaced = this.tokens.slice(this.pos, next).includes('\\,')
     if (isSpaced && /\\(double)?prime/.test(this.tokens.slice(next + 1, next + 3).join(''))) throw new UnsupportedError("no Lean version of ''' after a space")
+    const start = this.pos
     this.pos = next + 1
-    return this.argument()
+    const power = this.argument()
+    // `f^{-1}[s]` is `f ⁻¹' s`, which `item` deals with.
+    if (isInverse(power) && this.isSetNext()) {
+      this.pos = start
+      return null
+    }
+    return power
   }
 
   /** After a function's argument, a power is of the whole application, as in Lean: `f x ^ 2` is `(f x) ^ 2`, and is then drawn so. */
   private operandWithPower(base: Lean, power = this.power()) {
     if (!power) this.operand(base)
     // `#s^{-1}` is `(#s)⁻¹`, as `#s ^ 2` is `(#s) ^ 2`.
-    else if (this.last === '#' && isInverse(power)) {
+    else if (isTight(this.last) && isInverse(power)) {
       this.operand(base)
       this.addPower(power)
     }
-    else if (!this.isBeforeArgument()) this.operand(this.raise(base, power))
+    // `f ↑n ^ 2` is `(f ↑n) ^ 2`.
+    else if (!this.isBeforeArgument() && !this.isAfterCoe()) this.operand(this.raise(base, power))
     else {
       let argument = base
       for (; power && isComplement(power); power = this.power()) argument = this.raise(argument, power)
@@ -669,7 +706,74 @@ class Line {
   }
 
   /** Whether an operand that comes now, other than a bracket, is a function's argument. */
-  private isBeforeArgument = () => this.last === 'operand' && this.callable !== 'no' && this.space && this.text !== '' && !this.isInNames
+  private isBeforeArgument = () => this.last === 'operand' && this.callable !== 'no' && (this.space || this.isAfterAngle()) && this.text !== '' && !this.isInNames
+
+  private isAfterAngle = () => this.last === 'operand' && /[∠∡]$/.test(this.text)
+  private isAfterCoe = () => this.last === '↑' || this.last === '⇑'
+
+  /** Whether `at` is the start of `[s]` or `^{-1}[s]`, for what a function does to a set. */
+  private isBeforeSet(at: number): boolean {
+    const pos = this.pos
+    try {
+      this.pos = at
+      if (this.peek() === '^') {
+        this.pos++
+        if (!isInverse(this.argument())) return false
+      }
+      return this.isSetNext()
+    } catch (e) {
+      if (e instanceof UnsupportedError) return false
+      throw e
+    } finally {
+      this.pos = pos
+    }
+  }
+
+  private isSetNext(): boolean {
+    const [next = '', bracket = ''] = this.tokens.slice(this.pos).filter((token) => token.trim() !== '')
+    return /^(\[|\\lbrack)$/.test(next === '\\left' ? bracket : next)
+  }
+
+  /** `f[s]`, which is `f '' s`, or `f^{-1}[s]`, which is `f ⁻¹' s`. The square brackets are drawn, but aren't in the Lean. */
+  private setMap(op: SetMapOp) {
+    // It's of what's just before it, `(f x)[s]` having brackets of its own.
+    while (!/^(\[|\\lbrack)$/.test(this.tokens[this.pos - 1]!)) this.pos++
+    const start = this.pos
+    for (let depth = 1; depth > 0; this.pos++) {
+      const token = this.peek()
+      if (token === undefined) throw new UnsupportedError('unmatched bracket')
+      if (token === '[' || token === '\\lbrack') depth++
+      else if (token === ']' || token === '\\rbrack') depth--
+    }
+    const inside = this.tokens.slice(start, this.pos - 1)
+    if (inside.at(-1) === '\\right') inside.pop()
+    if (inside.every((token) => token.trim() === '')) throw new UnsupportedError('empty box')
+    const set = this.group('image', inside)
+    const { isArgument, min } = this.atom
+    if (!isArgument && this.current.prec < BINARY[op].left) this.addBrackets(this.current)
+    // `(n !)[s]` is drawn with its brackets, unlike `(n !) - 1`.
+    else if (!this.text.endsWith(')')) this.bracketEnding()
+    const isInside = isArgument || min > BINARY[op].self
+    const at = isArgument || isInside ? this.atom.start : this.current.start
+    const base = this.text.slice(at)
+    // `ℤ[X]` is polynomials, and `a[0]` an item of a list.
+    if (this.names.get(base) !== 'function' && !base.includes('∘') && !this.names.has(HAS_IMAGES)) throw new UnsupportedError(`no Lean version of '[' after '${base}'`)
+    const image = `${base} ${op} ${set.text}`
+    this.text = this.text.slice(0, at) + (isInside ? `(${image})` : image)
+    if (!isInside && set.ending) this.endsWith(set.ending.kind, this.text.length - set.ending.length)
+    this.atom = { start: at, isArgument, min }
+    this.last = 'operand'
+    this.space = false
+    this.callable = isArgument ? 'with a space' : 'no'
+    if (!isInside) this.raised()
+    const power = this.power()
+    if (!power) return
+    if (!isInside) this.addBrackets(this.current)
+    if (isComplement(power)) {
+      this.complement(power)
+      this.powersOfAtom()
+    } else this.addPower(power)
+  }
 
   private lower(prec: number) {
     if (this.open.length === 0) this.prec = Math.min(this.prec, prec)
@@ -704,7 +808,7 @@ class Line {
   /** Deals with whatever is needed before an operand. Returns whether it's a function's argument. */
   private beforeOperand(isBracket = false): boolean {
     const isArgument =
-      this.last === 'operand' && this.callable !== 'no' && (this.space || (isBracket && this.callable === 'yes'))
+      this.isAfterCoe() ? this.atom.isArgument : this.last === 'operand' && this.callable !== 'no' && (this.space || this.isAfterAngle() || (isBracket && this.callable === 'yes'))
     this.space = false
     // At the start of a line, an operand that follows another is left for the parser to judge.
     if (this.last === 'operand' && this.text) {
@@ -717,7 +821,7 @@ class Line {
     }
     this.startProduct()
     if (isArgument) this.current.prec = Math.min(this.current.prec, PREC.app)
-    else if (this.last !== '#') this.current = { start: this.text.length, before: this.prec, prec: PREC.atom }
+    else if (!isTight(this.last)) this.current = { start: this.text.length, before: this.prec, prec: PREC.atom }
     return isArgument
   }
 
@@ -725,11 +829,11 @@ class Line {
     const isArgument = this.beforeOperand()
     // `#n ^ 2` is `(#n) ^ 2`.
     const isPowerOfCard = this.last === '#' && value.prec === PREC.pow
-    const minPrec = isArgument || (this.last === '#' && !isPowerOfCard) ? PREC.atom : levelAfter(this.last)
+    const minPrec = isPowerOfCard ? 0 : isArgument ? PREC.atom : levelAfter(this.last)
     const prec = value.prec < minPrec ? PREC.atom : value.prec
     this.lower(prec)
-    if (!isArgument) this.current.prec = this.last === '#' ? Math.min(prec, PREC.prefix) : prec
-    this.atom = { start: this.text.length, isArgument }
+    if (!isArgument) this.current.prec = isTight(this.last) ? Math.min(prec, PREC.prefix) : prec
+    this.atom = { start: this.text.length, isArgument, min: minPrec }
     this.text += bracketed(value, minPrec)
     if (value.ending && value.prec >= minPrec) this.endsWith(value.ending.kind, this.text.length - value.ending.length)
     this.last = 'operand'
@@ -754,6 +858,8 @@ class Line {
     if (levels && this.last === 'operand') {
       // `(s ∩ t) \ u`, then `(a / b) ∘ c`, where the layout shows what the fraction holds.
       if (this.product?.isJoined && levels.self === PREC.mul && levels.left > PREC.mul) this.addBrackets(this.product)
+      // `ab • v` looks like (ab) • v, but `a * b • v` is a(b • v) in Lean, so it's that if it was typed as in Lean.
+      else if (symbol === '•' && this.product?.isJoined && !this.product.isWritten) this.addBrackets(this.product)
       else if (this.current.prec < levels.left) this.addBrackets(this.current)
     }
     if (levels?.self === PREC.mul && this.product) this.product.isJoined = true
@@ -807,6 +913,17 @@ class Line {
     if (this.power()?.join('').trim() === '\\prime') return true
     this.pos = next
     return false
+  }
+
+  /** `₊`, if a subscript + comes next, as in `⌊x⌋₊`. */
+  private plusOfRound(): string {
+    this.skipSpaces()
+    if (this.peek() === '₊') this.pos++
+    else if (this.peek() === '_' && /^_\{?\+\}?$/.test(this.tokens.slice(this.pos, this.pos + (this.tokens[this.pos + 1] === '{' ? 4 : 2)).join(''))) {
+      this.pos++
+      this.argument()
+    } else return ''
+    return '₊'
   }
 
   /** `.symm` after a bracket. */
@@ -864,19 +981,22 @@ class Line {
 
   private openBracket(symbol: string, closer: string) {
     this.side = undefined
-    this.open.push(this.beforeOperand(true))
+    const isArgument = this.beforeOperand(true)
+    this.open.push(isArgument)
     this.closers.push(closer)
     this.separated.push(false)
     // `||` is one token, Lean's "or".
     if (symbol === '|' && this.text.endsWith('|')) this.text += ' '
-    this.outside.push({ current: this.current, product: this.product, start: this.text.length })
+    this.outside.push({ current: this.current, product: this.product, start: this.text.length, min: isArgument ? PREC.atom : levelAfter(this.last) })
+    if (isTight(this.last) && !isArgument) this.current.prec = PREC.prefix
     this.product = null
     this.text += symbol
     this.last = '('
     this.callable = 'no'
   }
 
-  private closeBracket(closer: string) {
+  /** `suffix` is written straight after it. */
+  private closeBracket(closer: string, suffix = '') {
     this.side = undefined
     const isArgument = this.open.pop()
     if (this.binders?.typed !== undefined && this.open.length < this.binders.typed) delete this.binders.typed
@@ -891,9 +1011,9 @@ class Line {
       this.text = `${this.text.slice(0, outside.start)}|(${this.text.slice(outside.start + 1).trim()})`
     } else if (closer === '|' || closer === '‖') this.bracketEnding(closer === '|' ? '|' : 'token')
     const inside = this.currentEnding()
-    this.text = `${this.text.trimEnd()}${closer}`
+    this.text = `${this.text.trimEnd()}${closer}${suffix}`
     if (outside) {
-      this.atom = { start: outside.start, isArgument: isArgument ?? false }
+      this.atom = { start: outside.start, isArgument: isArgument ?? false, min: outside.min }
       if (closer === '|') this.endsWith('bars', outside.start)
       // Brackets that were typed: `((n !)) - 1` has a pair of its own too.
       else if (closer === ')' && inside?.start === outside.start + 1) this.endsWith(inside.kind, outside.start)

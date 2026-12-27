@@ -15,7 +15,7 @@ test.each([
   if (latex) expect(lines![0]!.latex.replace(/\s/g, '')).toBe(latex)
 })
 
-test.each(['ℝ', 'ℕ → ℕ', 'Even n', 'False', '', '↑n = 2', 'a✝ = b', '?m.12 = 3', '(fun (x, y) => x) = f', "f ⁻¹' s = t"])(
+test.each(['ℝ', 'ℕ → ℕ', 'Even n', 'False', '', 'a✝ = b', '?m.12 = 3', '(fun (x, y) => x) = f', 'f =ᵐ[μ] g'])(
   '%s stays as Lean has it',
   (lean) => expect(goalMath(lean)).toBeNull(),
 )

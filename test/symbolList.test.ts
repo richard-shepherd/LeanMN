@@ -4,6 +4,7 @@ import { fromLatex } from '../src/core/fromLatex.ts'
 import { listedNames, symbolsFor } from '../src/editor/symbolList.ts'
 import { fieldSymbol } from '../src/editor/typedKeys.ts'
 import { ABBREVIATIONS, LEAN_COMMANDS } from '../src/editor/typing.ts'
+import { withPaleSymbols } from '../src/ui/paleSymbols.ts'
 
 const listed = (typed: string) => symbolsFor(typed).map(({ name }) => name)
 
@@ -11,7 +12,7 @@ test('lists symbols by the start of their names, shortest first, and each only o
   expect(listed('or')).toEqual(['or'])
   expect(listed('le')).toEqual(['le', 'leftrightarrow'])
   expect(listed('leq')).toEqual(['leq'])
-  expect(listed('a')).toEqual(['a', 'and', 'ast'])
+  expect(listed('a')).toEqual(['a', 'and', 'ast', 'angle'])
   for (const typed of ['', 'originalof', 'lg', 'int']) expect(listed(typed)).toEqual([])
 })
 
@@ -30,5 +31,5 @@ for (const name of ['neg', 'lnot']) inPlace[name] = `\\${name} p`
 test.each(listedNames)('\\%s has a Lean version, and MathLive can draw it', (name) => {
   const latex = inPlace[name] ?? `x ${ABBREVIATIONS[name] ?? LEAN_COMMANDS[name] ?? `\\${name}`} y`
   expect(fromLatex(latex)).not.toBe('')
-  expect(convertLatexToMarkup(latex)).not.toContain('ML__error')
+  expect(convertLatexToMarkup(withPaleSymbols(latex))).not.toContain('ML__error')
 })

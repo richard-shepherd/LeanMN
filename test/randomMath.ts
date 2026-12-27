@@ -3,8 +3,8 @@
  * random ones that go deeper. Used by `roundTrip.test.ts`, and by `scripts/syntaxCheck.ts`, which has Lean check them.
  * They only have to be grammatical: what the names are, and whether the types fit, makes no difference.
  */
-import type { Names } from '../src/core/scope.ts'
-import { BIG_OPS, BINARY, LOGIC, MARKS, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
+import { HAS_IMAGES, type Names } from '../src/core/scope.ts'
+import { BIG_OPS, BINARY, COE_OPS, LOGIC, MARKS, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
 
 /** `Omit` on each member of a union. */
 type Node<E = Expr> = E extends Expr ? Omit<E, 'start' | 'end'> : never
@@ -20,7 +20,7 @@ export function randomFrom(seed: number): () => number {
   }
 }
 
-export const NAMES: Names = new Map([...[...'abcnxyistpq'].map((name) => [name, 'value'] as const), ['f', 'function']])
+export const NAMES: Names = new Map([...[...'abcnxyistpq'].map((name) => [name, 'value'] as const), ['f', 'function'], [HAS_IMAGES, 'function']])
 
 const name = (text: string) => at({ kind: 'name', text })
 const binder = (text: string, rest: Partial<Binder> = {}): Binder => ({ start: 0, end: 0, names: [name(text)], bracketed: false, ...rest })
@@ -50,6 +50,10 @@ export const CONSTRUCTS: Construct[] = [
   number('‖ ‖', 1, (body) => at({ kind: 'abs', delimiter: '‖', body: body! })),
   number('!', 1, (arg) => at({ kind: 'factorial', arg: arg! })),
   number('#', 1, (arg) => at({ kind: 'card', arg: arg! })),
+  ...COE_OPS.map((op) => number(op, 1, (arg) => at({ kind: 'coe', op, arg: arg! }))),
+  number('⌊ ⌋', 1, (body) => at({ kind: 'round', op: '⌊', isNatural: false, body: body! })),
+  number('⌈ ⌉₊', 1, (body) => at({ kind: 'round', op: '⌈', isNatural: true, body: body! })),
+  number('∠', 3, (...args) => at({ kind: 'app', fn: name('∠'), args })),
   ...MARKS.map((op) => number(op, 1, (arg) => at({ kind: 'mark', op, arg: arg! }))),
   number('fun', 1, (body) => at({ kind: 'fun', binders: [binder('x')], arrow: '↦', body: body! })),
   number('f x', 1, (arg) => at({ kind: 'app', fn: name('f'), args: [arg!] })),
@@ -136,6 +140,10 @@ function print(e: Expr, part: (e: Expr) => string): string {
       return `${part(e.arg)} !`
     case 'card':
       return `#${part(e.arg)}`
+    case 'coe':
+      return `${e.op}${part(e.arg)}`
+    case 'round':
+      return `${e.op}${part(e.body)}${e.op === '⌊' ? '⌋' : '⌉'}${e.isNatural ? '₊' : ''}`
     case 'mark':
       return `${part(e.arg)}${e.op}`
     case 'app':

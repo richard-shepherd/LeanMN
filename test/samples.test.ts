@@ -12,11 +12,12 @@ import { findMathRanges } from '../src/core/scanner.ts'
 import { namesForPiece } from '../src/editor/convertEdit.ts'
 import { findPieces } from '../src/editor/pieces.ts'
 import { meaningOf } from '../src/editor/rawLean.ts'
+import { withPaleSymbols } from '../src/ui/paleSymbols.ts'
 
 /** The math that stays as Lean, with what the parser stops on. When some of it is drawn, it should come off the list. */
 const LEFT_AS_LEAN: Record<string, string[]> = {
   'Compfiles.lean': [],
-  'FormalisingMathematics.lean': ["∑ i, B.repr v i • B i = v  (unexpected '•')"],
+  'FormalisingMathematics.lean': [],
   'GlimpseOfLean.lean': [],
   // The book's own notation.
   'HowToProveIt.lean': [
@@ -57,7 +58,7 @@ describe.each(files)('%s', (file) => {
       const source = text.slice(expression, end)
       let saved = text.slice(0, end)
       for (const piece of lines.toReversed()) {
-        expect(validateLatex(piece.latex), piece.latex).toEqual([])
+        expect(validateLatex(withPaleSymbols(piece.latex)), piece.latex).toEqual([])
         const previous = tokenize(text.slice(expression, piece.from)).at(-1)?.text
         const lean = matchSpelling(fromLatex(piece.latex, previous, namesForPiece(text, piece, end)), text.slice(piece.from, piece.to))
         saved = saved.slice(0, piece.from) + lean + saved.slice(piece.to)

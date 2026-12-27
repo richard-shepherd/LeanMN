@@ -11,6 +11,7 @@ import {
   BIG_OPS,
   BINARY,
   BINDER_PREDICATES,
+  COE_OPS,
   LOGIC,
   MARKS,
   MOD_KINDS as MOD_KIND_LIST,
@@ -49,6 +50,8 @@ const RELATIONS = new Set<string>(RELATION_OPS)
 const MOD_KINDS = new Set<string>(MOD_KIND_LIST)
 /** Symbols that are names in their own right. */
 export const SYMBOL_NAMES = new Set(['∞', '⊤', '⊥', '∅'])
+/** Mathlib's angles, `∠ A B C`, and those with a direction, `∡ A B C`. To Lean, each is just a function's name. */
+const ANGLES = new Set(['∠', '∡'])
 
 export const isRelation = (t: Token | undefined) => t?.kind === 'sym' && RELATIONS.has(t.text)
 
@@ -119,7 +122,7 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     }
     if (text === 'fun') return lambda()
     if (t.kind !== 'sym') return null
-    if (SYMBOL_NAMES.has(text)) {
+    if (SYMBOL_NAMES.has(text) || ANGLES.has(text)) {
       pos++
       return { kind: 'name', text, start, end }
     }
@@ -134,6 +137,21 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       }
       if (!isSym('⟩')) fail()
       return { kind: 'anonymous', items, start, end: tokens[pos++]!.end }
+    }
+    const coe = COE_OPS.find((o) => o === text)
+    if (coe) {
+      pos++
+      // `↑n⁻¹` is ↑(n⁻¹), and `↑f x` is (↑f) x.
+      const arg = atom() ?? fail()
+      return { kind: 'coe', op: coe, arg, start, end: arg.end }
+    }
+    if (text === '⌊' || text === '⌈') {
+      pos++
+      const body = logic(0)
+      const close = text === '⌊' ? '⌋' : '⌉'
+      const isNatural = isSym(`${close}₊`)
+      if (!isNatural && !isSym(close)) fail()
+      return { kind: 'round', op: text, isNatural, body, start, end: tokens[pos++]!.end }
     }
     if (isArgument) return null
     if (text === '|' || text === '‖') {
@@ -261,7 +279,7 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     if (args.length === 0) return fn
     // `4 n` is an application as far as Lean's grammar goes, but it never means anything useful.
     // `(f ∘ g) x` too.
-    if ((fn.kind !== 'name' && fn.kind !== 'field' && fn.kind !== 'paren') || (fn.kind === 'name' && SYMBOL_NAMES.has(fn.text))) throw new UnsupportedError('only named functions can be applied')
+    if ((fn.kind !== 'name' && fn.kind !== 'field' && fn.kind !== 'paren' && fn.kind !== 'coe') || (fn.kind === 'name' && SYMBOL_NAMES.has(fn.text))) throw new UnsupportedError('only named functions can be applied')
     return { kind: 'app', fn, args, start: fn.start, end: args.at(-1)!.end }
   }
 

@@ -12,7 +12,7 @@ const DEFINITIONS = new Set(['def', 'abbrev', 'instance'])
 const STATEMENT = /^(example|theorem|lemma|def|abbrev|instance)$/
 /** Lean's words that can follow a statement with no `:=` between them, as in `show a = b by simp`. None can be a name. */
 export const ENDING_WORDS = ['by', 'from', 'at', 'with', 'then', 'generalizing']
-const OPERATOR = /^[-+*/^=≠<>≤≥∧∨]$/
+const OPERATOR = /^[-+*/^=≠<>≤≥∧∨•]$/
 
 /**
  * Whether typing `key` at `pos` starts some math: for example, after `(h : ` or `calc`, or on the

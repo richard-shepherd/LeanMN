@@ -68,7 +68,7 @@ import { canContinue, endsWithWord, findSlot } from './slot.ts'
 import { asLean, commandKey, continuesName, isOnlyLean, lastWord, isUnfinished } from './rawLean.ts'
 import { fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
-  LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
+  LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
 } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
@@ -908,6 +908,7 @@ function leanAtCursor(view: EditorView, field: MathfieldElement): Typed | null {
 
 /** Relations and connectives, which can't be in an exponent, denominator or root. */
 const LEAVES_BOX = /^[=≠<>≤≥∈∉⊆⊈⊂∣≡∧∨→↔↦]$/
+const ENDS_ROUND = /^[⌋⌉]$/
 
 /** Turns the field into plain Lean if a key makes it something that isn't drawn (`rawLean.ts`). Returns true if it dealt with the key. */
 function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
@@ -935,11 +936,12 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   if (what === 'field') {
     // Any key that can't be more of the name finishes it. In Lean, a space after a letter also separates it from what's next, as in `f \a \b`.
     const symbol = fieldSymbol(name!) ?? abbreviationSymbols[name!]
-    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) : continuesName(name!, key))) return false
-    if (LEAVES_BOX.test(symbol)) {
+    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) && !ENDS_ROUND.test(symbol) : continuesName(name!, key))) return false
+    if (LEAVES_BOX.test(symbol) || ENDS_ROUND.test(symbol)) {
       // While the command is there, the cursor counts as in that, not in a box.
       field.executeCommand(['complete', 'reject'])
-      leaveUpperBoxes(field)
+      if (ENDS_ROUND.test(symbol)) leaveForRound(field)
+      else leaveUpperBoxes(field)
       field.insert(LEAN_COMMANDS[name!] ?? `\\${name}`)
       setTyped(field, { ...typed, before: before! + symbol })
     } else {
@@ -968,6 +970,7 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
     return true
   }
   if (LEAVES_BOX.test(abbreviationSymbols[name!] ?? '')) leaveUpperBoxes(field)
+  else if (ENDS_ROUND.test(abbreviationSymbols[name!] ?? '')) leaveForRound(field)
   // The ₁ of `h_pos₁`, where `h_pos` is drawn with a subscript.
   field.insert(what.latex.startsWith('_') && isInSubscript(field) ? abbreviationSymbols[name!]! : what.latex)
   noteFinished(field)
