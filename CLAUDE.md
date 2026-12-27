@@ -24,7 +24,9 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
 - **Suggest a new session** when a step is committed and confirmed and there's more to do, after the check below. Not
   for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn. It holds the **current state**, not a
-  history: replace what's out of date rather than adding to it, and keep it under about 16 KB, as it's read every session.
+  history: replace what's out of date rather than adding to it. It's read every session, so trim what's old, settled and recorded
+  elsewhere, or repeated. There's no size limit: never cut a decision, a preference of his or an open question to save space.
+  Past about 25 KB, look for what could move to another file, and tell him what's moved or cut.
   No session-by-session log (git has the history). Findings go in `technical-notes.md`, and new files in `code-map.md`.
 
 - **Before saying the notes are up to date, or suggesting a new session, check them**, without being asked. Reread the

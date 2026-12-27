@@ -133,6 +133,8 @@ The keys are in the README. Here are the decisions behind them.
 - **Long lines** come only from Lean's linter, not our own check.
 - The ✓✓ marks, gutter icons and 🛠 follow the Lean extension's own settings, and use its icons, at VS Code's size
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
+- **"Try this"** works from the infoview (the user tried it), with Ctrl+. in the editor, and from `[apply]` in the hover (his request;
+  VS Code's own editor doesn't).
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
 
@@ -141,7 +143,10 @@ The keys are in the README. Here are the decisions behind them.
 - Colours follow the user's VS Code (Quiet Light, comments `#397621`), as `--lean-*` in `src/ui/colours.css`, and each can be set. No setting to
   use the theme's: VS Code doesn't give webviews its syntax colours (he agreed to leave it out).
   Tactic and keyword colours come from word lists in `src/core/highlight.ts`.
-- **Lists of suggestions look like VS Code's** (`.symbol-list` in `style.css`), as he prefers those, but in our font, which he likes better.
+- **Lists of suggestions look like VS Code's** (`.symbol-list` in `style.css`, with VS Code's `editorSuggestWidget`
+  colours), as he prefers VS Code's: down and to the right of the cursor, small rows, typed letters in bold colour, no
+  arrow or animation. In our font, which he likes better. The symbol list has each symbol, at the math's size, where VS
+  Code has an icon; autocompletion has VS Code's icons.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together
@@ -153,7 +158,9 @@ The keys are in the README. Here are the decisions behind them.
 - **Rendering:** flag floor division on ℤ/ℕ (drawn as an ordinary fraction
   for now)? Are optional brackets in a numerator, e.g. `((3 * b - 8) ^ 2) / 3`, too heavy? Keep −1 in `-1/3`'s
   numerator, or put the minus in front as WA does?
-- **Typing:** which key adds a calc step? The input rules are provisional, to tune by use.
+- **Typing:** which key adds a calc step? How exactly does WA's editor behave (`/`, `^`, leaving an exponent), and can
+  MathLive get close enough, where Lean's reading doesn't decide it? The input rules are provisional, to tune by use. Cursor movement at the end of a line needs
+  refining.
 - **Long Lean lines:** keep generated Lean within 100 characters, e.g. by breaking at top-level relations or `+`/`-`?
   The problem is telling our breaks from the user's when reading the file back.
 - **Recognising tactics** without a fixed list: by position, or from Lean's semantic tokens.
