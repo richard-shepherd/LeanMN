@@ -69,3 +69,4 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - How session 32's places look in use (math after `obtain`, `by_cases`, `if` and so on): only tested on the test page.
 - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. Ask for the text around it.
 - Whether the infoview always ends on the goal at the cursor.
+- Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.

@@ -317,6 +317,13 @@ test('inverses, functions and ⊈', { timeout: 60_000 }, () =>
     ['have g : f x^-1 = 1 := by simp', 'have g : (f x)⁻¹ = 1 := by simp'],
     // What's divided starts after the arrow.
     ['have g : f = x \\mapsto x/2 := by simp', 'have g : f = fun x ↦ x / 2 := by simp'],
+    // And after the sum's sign, unless the sum is in brackets.
+    ['have g : a = \\sum_k f k/2 := by simp', 'have g : a = ∑ k, f k / 2 := by simp'],
+    ['have g : a = \\sum_k f k / 2 := by simp', 'have g : a = ∑ k, f k / 2 := by simp'],
+    ['have g : a = b \\sum_(k \\in s) x f k^2/n + 1 := by simp', 'have g : a = b * ∑ (k ∈ s), x * f k ^ 2 / n + 1 := by simp'],
+    ["have g : a = \\prod'_k f k/2 := by simp", "have g : a = ∏' k, f k / 2 := by simp"],
+    ['have g : a = (\\sum_k f k)/2 := by simp', 'have g : a = ((∑ k, f k)) / 2 := by simp'],
+    ['have g : a = \\lfloor x\\rfloor/2 := by simp', 'have g : a = ⌊x⌋ / 2 := by simp'],
     ['have g : f = (x \\mapsto x^2 +1) := by simp', 'have g : f = (fun x ↦ x ^ 2 + 1) := by simp'],
     ['have g : s \\nsubseteq a := by simp', 'have g : s ⊈ a := by simp'],
     // The function's `x` is only its own, so `x` is a number again in the next line.

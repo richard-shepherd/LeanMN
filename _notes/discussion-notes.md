@@ -8,8 +8,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 58 (2026-12-27).** From his look at the zeta function: `∑'` and `∏'` are drawn and typed, with a small pale prime (below, under Drawing). Two rare faults in converting drawn math
-  back were found by the random tests and fixed. Then the survey was fixed, and `•`, `↑`, `⇑`, `∠`, `∡`, `⌊x⌋`, `f '' s` and `f ⁻¹' s` were built from mock-ups he chose from.
+- **Last session: 58 (2026-12-27).** From his look at the zeta function: `∑'` and `∏'`, then a survey that names what's missing, then `•`, `↑`, `⇑`, `∠`, `∡`, `⌊x⌋`, `f '' s` and `f ⁻¹' s`, from mock-ups (below, under Drawing).
+  `/` after a sum now divides only what's in it, as in Lean.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
@@ -19,7 +19,6 @@ rather than adding to it. This is the only file read every session, so keep it s
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
-  - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
   - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
@@ -78,8 +77,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
   would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
-- **`∑'` and `∏'` have a small, pale grey prime** in the sign's corner (user, session 58). He'd rather it was discreet, and chose it over none, as `∑' b, f b = ∑ b, f b` would look the same on both sides.
-- **Pale, like the prime** (user, session 58, from mock-ups): `•` is a small pale dot, a little larger than `*`'s, and `↑` and `⇑` small pale arrows. Hidden, `↑(m / n) = ↑m / ↑n` would look the same on both sides.
+- **What matters only to Lean is small and pale** (user, session 58): the prime of `∑'` and `∏'`, in the sign's corner, the dot of `•`, a little larger than `*`'s, and the arrows `↑` and `⇑`. Discreet, but not hidden, as
+  `∑' b, f b = ∑ b, f b` and `↑(m / n) = ↑m / ↑n` would look the same on both sides.
   `∠ A B C` is spaced, and `f '' s` is f[s]. `a * b • c` is drawn as a · (b • c), and `a • b * c` as (a • b)c, as Lean groups them (Claude's choice), and `ab • v` typed is `(a * b) • v`.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
@@ -139,7 +138,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 ### Lean's feedback
 - **Validation comes from Lean** (user): our own messages are only for math with no Lean version. Errors, warnings and
   infos are Lean's, underlining all of any math they touch.
-- **Long lines** come only from Lean's linter (Scratchpad turns Mathlib's standard linters on), not our own check.
+- **Long lines** come only from Lean's linter, not our own check.
 - The ✓✓ marks, gutter icons and 🛠 follow the Lean extension's own settings, and use its icons, at VS Code's size
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
@@ -173,7 +172,6 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Long Lean lines:** keep generated Lean within 100 characters, e.g. by breaking at top-level relations or `+`/`-`?
   The problem is telling our breaks from the user's when reading the file back.
 - **Recognising tactics** without a fixed list: by position, or from Lean's semantic tokens.
-- Whether Lean's code in the hover should use our Lean colours rather than VS Code's red (the user likes it as is).
 
 ## Ideas for later
 - Help with `rw`: show the hidden grouping on demand, or highlight what `rw [h]` will match.

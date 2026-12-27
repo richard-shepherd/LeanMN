@@ -40,9 +40,9 @@ A tool for our own validation, not for advertising (user, session 55). The aim i
 - **Other Lean than Mathlib** (his idea, session 56): teaching repositories and Compfiles are surveyed. Suggested, not agreed: take step 4's samples from them too, then a sample from the wild, a few
   files from each project. Sources and results: `technical-notes.md`, "Is Mathlib typical?".
 
-**Known, and rare.** Typing: `/` after a sum takes in all of it, so `∑ k ∈ s, x k / 2` typed as in Lean is saved as `(∑ k ∈ s, x k) / 2`, with no sign of it (found by `survey:typing`; worth fixing first); a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
+**Known, and rare.** Typing: a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
 `b * (a + 1)!` as `b(a+1)!` there, are more arguments; `⟨_, hx⟩ a` gets a `*`; `(a + b` with
-`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 11 of Mathlib's 198,027 would change by more than
+`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 11 of Mathlib's 215,499 would change by more than
 brackets, such as `x * y` drawn as `xy` when `xy` is a name too, and `MOD` and `ZMOD` in one line.
 
 After that, his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
@@ -72,7 +72,7 @@ The brackets show where they start and end; unbracketed ones stay text, as `mul_
 `scanner.ts` and `slot.ts` don't handle arguments, and it has to be decided whether typing `(` after a lemma opens a field.
 
 ## If he asks: more of the infoview in MN
-Goals still shown as Lean's text (`Even n`, `↑n`; see `parked.md`, (f)), messages, and highlighting only the part a tactic
+Goals still shown as Lean's text (`Even n`; see `parked.md`, (f)), messages, and highlighting only the part a tactic
 changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's, so a lot more work).
 
 ## Risks

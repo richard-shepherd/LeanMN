@@ -386,6 +386,7 @@ function leaveForBar(field: MathfieldElement, before: Before, typed: string | un
   return before
 }
 
+const BIG_OP = /^(\\(sum|prod|bigcup|bigcap)(?![a-zA-Z])|[∑∏⋃⋂])/
 const ROUND_OPEN = /^(\\lfloor|\\lceil|[⌊⌈])$/
 const ROUND_CLOSE = /^(\\rfloor|\\rceil|[⌋⌉])$/
 
@@ -475,6 +476,8 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
     if (ROUND_CLOSE.test(item)) depth++
     else if (ROUND_OPEN.test(item) && --depth < 0) break
     if (depth > 0 || ROUND_OPEN.test(item)) continue
+    // `∑ i, f i / 2` is a sum of halves, as the sum takes in the `/ 2`.
+    if (BIG_OP.test(item)) break
     // A line of a longer expression can have a bracket without its partner.
     if (item === ')' || item === '\\rparen') return
     if (!isOperator(item) || /^(\*|·|\\cdot|\\times)$/.test(item)) continue
