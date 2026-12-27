@@ -389,6 +389,8 @@ test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_0
     ['have g : ab%(n+1)=2 := by simp', 'have g : a * b % (n + 1) = 2 := by simp'],
     ['have g : 2ab = if s = 1 then a else b', 'have g : 2 * a * b = if s = 1 then a else b'],
     ['have g : a<|b| := by simp', 'have g : a < |b| := by simp'],
+    ['have g : a = |x/2| := by simp', 'have g : a = |x/2| := by simp'],
+    ['have g : a/|b| = 1 := by simp', 'have g : a / |b| = 1 := by simp'],
     ['have g : |a^2|>0 := by simp', 'have g : |a ^ 2| > 0 := by simp'],
   ]))
 

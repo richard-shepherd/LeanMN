@@ -218,8 +218,17 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   if (key === "'" && addPrime(field)) return true
   // MathLive selects a new root, not the empty box in it, so typing would replace it.
   if (!field.selectionIsCollapsed && /^\\sqrt\{\s*\}$/.test(field.getValue(field.selection, 'latex'))) field.position = Math.min(...field.selection.ranges[0]!)
-  // MathLive selects the empty box after `/`, and by default a space would leave it.
-  if (!field.selectionIsCollapsed) return key === ' '
+  if (!field.selectionIsCollapsed) {
+    // MathLive takes the `|` of `x/|y|` for a backslash, as they're on the same key.
+    if (key === '|') {
+      const typed = typedText(field)
+      field.insert('|')
+      if (typed) setTyped(field, typed)
+      return true
+    }
+    // MathLive selects the empty box after `/`, and by default a space would leave it.
+    return key === ' '
+  }
   let before = beforeCursor(field)
   if (!before) return false
 
