@@ -85,7 +85,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   A `'` isn't the start of a character after `⁻¹`, `'`, `∑`, `∘` or `]`, as Lean has tokens such as `⁻¹'` and `]'`.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
-- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers (nearly two minutes when the files haven't been read lately), and converts every drawn line back. Of 198,027 (session 58), 4,438 get brackets that change nothing, and 11 come back
+- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers (nearly two minutes when the files haven't been read lately), and converts every drawn line back. Of 218,361 (session 59), 6,472 get brackets that change nothing, and 11 come back
   different, all known (`extension-plan.md`, "Known, and rare"). It compares whole expressions, so what it lists as different is nearly always real. Run it after changing `scope.ts` or `fromLatex.ts`:
   it found functions taken for numbers, which the unit tests didn't.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.
@@ -432,11 +432,20 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
-  the same Lean (results in `_notes/survey/run*.json`). After run 9 (session 58), 71.7% of Mathlib's statements are
+  the same Lean (results in `_notes/survey/run*.json`). After run 10 (session 59), 72.6% of Mathlib's statements are
   drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
 - **The survey finds what's missing, not the tests,** which only check that what's drawn is right. It once counted by our own tokens, so everything stopping at a `'` was one entry, and `∑'` was hidden behind `f '' s`
   (the user found it, session 58). It now goes by the whole Lean symbol (`wholeSymbol` in `surveyParts.ts`), with two examples each, and lists what's plain in **famous theorems** (Mathlib's `docs/100.yaml` and `1000.yaml`):
-  74.9% of 426 statements drawn after run 9 (66.7% before `•`, `∠` and so on), with `∀ᵐ` first, then `[`, `∫`. Statements such as `Even n` aren't counted at all.
+  77.6% of 416 statements drawn after run 10 (66.7% before `•`, `∠` and so on), with `[` first, then `∀ᵐ`. Statements such as `Even n` aren't counted at all.
+
+### Integrals (session 59)
+- **In Lean**, the body is at level 60, so it takes in `+` but not `=`, and a measure is at 70 (`Mathlib/MeasureTheory/Integral/`). So `∫ x, f x + 1` is ∫ (f x + 1) dx, but `∫ x, f x ∂μ + 1` is a sum. There's no `∫⁻ x in a..b`.
+- **Hidden brackets:** `endNeedingBrackets` in `tree.ts` says which integral at the end of a sum needs them, for both `toLatex`, which hides one pair, and `fromLatex`, which adds one. Not one inside a function's argument.
+- **Which variable it's over is only known at the end**, so `fromLatex` looks ahead for the dx (`findDifferential`), and drawn math has a command of its own for its d, `\differentialD`. A typed `d` becomes that at the next key that can't go on
+  with a name (`finishDifferentials`), as it could be the start of `dist`.
+- **What's typed as in a textbook can't become raw Lean** (`isTextbook` in `rawLean.ts`), as `∫_a^b x dx` isn't Lean. Once it has its dx it's converted; before that, it stays as math that isn't saved. The typing survey had saved `∫_(a)^(b) x⁻¹dx`.
+- **`∫ x, f x` typed as text is never finished:** it was drawn at each space, and what came next went outside it (`isOpenAsText` in `math.ts`), as with `fun`.
+- **MathLive goes by the key, not the character:** over a selection, such as the empty box after `/`, `|` was taken for the `\` it shares a key with, and started a command.
 
 ### Pale symbols, images and floors (session 58)
 - **`\coe`, `\coefn` and `\smul` are our own commands** (`paleSymbols.ts`): macros in a field, and put in as LaTeX elsewhere, as `convertLatexToMarkup`'s `macros` replaces MathLive's own. A macro can't use a command that's an

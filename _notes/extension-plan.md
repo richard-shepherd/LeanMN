@@ -27,22 +27,16 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## Next: integrals (agreed, session 58)
-He chose the textbook look from mock-ups: limits beside the sign, and a `dx` at the end, which also shows where the integral ends.
-- **Forms:** `∫ x in a..b, f x`, `∫ x, f x`, `∫ x : ℝ, f x`, `∫ x in s, f x`, each with or without `∂μ` (drawn as dμ(x)), and `∫⁻` with a small pale minus. Mathlib has 3,400 statements that stop on `∫`.
-- **Lean:** the body is at level 60, so it takes in `+` but not `=`, and the measure at 70 (`Mathlib/MeasureTheory/Integral/`).
-- **To work out:** typing it, as in `\int_a^b x^2 dx`, where `dx` would be a product or a name now, and which variable it's over is only known at the end.
-
-## After that: validating on Mathlib, step 4 (a session of its own)
+## Next: validating on Mathlib, step 4 (a session of its own)
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 3 are done.
 - **Lean's parser as the judge** of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
 - Then larger typing samples, different each time.
 - **Other Lean than Mathlib** (his idea, session 56): teaching repositories and Compfiles are surveyed. Suggested, not agreed: take step 4's samples from them too, then a sample from the wild, a few
   files from each project. Sources and results: `technical-notes.md`, "Is Mathlib typical?".
 
-**Known, and rare.** Typing: a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
+**Known, and rare.** Typing: a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); `x\^-\^1` in an integral as in a textbook isn't understood, though `x\-1` is; `|x/2|` says "unmatched bracket" until it's left, and is saved as it was typed; clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
 `b * (a + 1)!` as `b(a+1)!` there, are more arguments; `⟨_, hx⟩ a` gets a `*`; `(a + b` with
-`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 11 of Mathlib's 215,499 would change by more than
+`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 11 of Mathlib's 218,361 would change by more than
 brackets, such as `x * y` drawn as `xy` when `xy` is a name too, and `MOD` and `ZMOD` in one line.
 
 After that, his notes from the book decide. Undo and redo stay fixed (he agreed): few remap them, and
