@@ -38,7 +38,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
   They work in a math field too, though its list only has its own names.
-- Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the math, and again to the end of the
+- Enter, clicking away or arrowing out keeps the change. Esc cancels it. Backspace in an empty field deletes it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
 - `:`, a closing bracket, or a word such as `by` or `from` where Lean has one after the math, also finishes it: `rw [show a = b by ring]` can
   be typed straight through.

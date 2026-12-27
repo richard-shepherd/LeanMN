@@ -12,7 +12,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How integrals look and type, and Claude's choices for them, listed under Typing.
+  - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
+    Checked against how Lean prints them, but not looked at in a real infoview.
   - How session 58's notation looks and types in use (`•` to `f '' s`), and any more feedback: he said he had some, and has given one so far, `∑'`.
   - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
@@ -31,10 +32,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 ## What's built
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
-- **The editor:** the whole file, with math drawn in place and typed as MN, a live preview of its Lean, Lean source on hover, MN in
-  comments, Lean's abbreviations, line commands, and Find and Replace.
-- **From VS Code and Lean:** the document, undo, remappable keys, errors, ✓✓, hover info, autocompletion, Rename, quick fixes and more. **Settings** for the look, and a `.vsix`.
-- **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
+- The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
 - **Tests:** 1,376 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
@@ -51,8 +49,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   (Mathlib's style).
 
 ### Host
-- **A VS Code extension with a custom editor (Option B)**, chosen after a spike (session 11): with the file open only
-  in a custom editor, Lean still checks it, its errors can be read, goals and hovers work. It's Lean's official editor. The core doesn't depend on the host (`src/editor/host.ts`), so a
+- **A VS Code extension with a custom editor**, as VS Code is Lean's official editor, and Lean still checks a file that's open only in ours. The core doesn't depend on the host (`src/editor/host.ts`), so a
   web version stays possible.
 - **The extension's ID is `richard-shepherd.lean-mn`.** Nothing is published: `extension-plan.md` has what's needed first.
 - **The infoview** is the official one, run in our own panel (a separate panel, like the standard one), following our
@@ -70,7 +67,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets typed in MN stay in the MN** (user, session 44). Where Lean needs a pair that MN hides, a typed pair
   is saved as a second: (x+1) over 2 is `((x + 1)) / 2`, and `(x + 1) / 2` is drawn without. The same goes for `(n !) - 1` and `|(|x| - 1)|`. To lose them, he edits the MN.
   We can add brackets to the Lean that aren't in the MN, but never lose any that were typed, nor change the grouping, as `rw` depends on it.
-- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 81% to 93% in other teaching material, 73% of Mathlib's, and 78% of famous theorems'): → is ⟹ between
+- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 86% to 94% in other teaching material, 73% of Mathlib's, and 78% of famous theorems'): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
   would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
@@ -100,8 +97,7 @@ The keys are in the README. Here are the decisions behind them.
 - **Where the same keys mean different things in Lean and MN, Lean's reading wins** (user, session 55), except for declared variables side by side (`tt`). So (Claude's suggestions, agreed in session 57, though he's
   hardly used these yet): `\subset` is ⊆, `\ssubset` ⊂, `\varphi` ϕ and `\vartheta` ϑ, but `\equiv` stays ≡. `\cdot`, `\times`, `\div`, `\Rightarrow` and `\Leftrightarrow` stay the field's. `x.y` is a part of `x`. `map g p`, with three
   plain letters or more, then a space and an argument, is a function's name, whatever `m`, `a` and `p` are; `3abc d` is still a product.
-- **Integrals** are typed `\int_0^1 x^2 dx`, and aren't saved until the dx, or as in Lean. Claude's choices (session 59), for him to judge: `\int` right after a `:`, or in text, is Lean's ℤ, but `\int_` and `\int^` start an integral wherever math can start, and `\integral` is
-  always ∫. `\int^-` is `∫⁻`. The `d` turns upright at the key after the dx.
+- **Integrals** (`\int_0^1 x^2 dx`): Claude's choices (session 59), for him to judge, are when `\int` is ∫ and when Lean's ℤ (in the README), `\int^-` for `∫⁻`, and that the `d` only turns upright at the key after the dx.
 - **A math field turns into raw Lean by itself** when what's typed isn't supported, keeping it (user, session 55; `rawLean.ts`). What was typed only as MN allows, such as `3ab`, is
   converted. If what was typed isn't known, as after editing inside an exponent, Ctrl+L leaves the math, which says it isn't saved. Not in comments.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
@@ -115,8 +111,7 @@ The keys are in the README. Here are the decisions behind them.
   is never split.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.
-- **Keys** (Claude's choices, for the user to judge): space leaves every exponent, denominator and root it's in, up to a bracket, as Lean reads it (user, session 54), and Tab just one; `/` takes the whole
-  product before it; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one.
+- **Keys:** space leaves every exponent, denominator and root it's in, up to a bracket, as Lean reads it (user, session 54). The rest are Claude's choices, for him to judge: `/` takes the whole product before it, and Tab leaves one box.
 - **Math is saved while its field is open**, 0.3 s after typing stops, whatever its state, so Lean gives feedback on
   what's been typed. The editor's text changes when the field is left, as one undo step.
 - **Unfinished math is kept:** a line ending in `+` may continue below. Math that has no Lean version yet (an empty box or
@@ -146,10 +141,7 @@ The keys are in the README. Here are the decisions behind them.
 - Colours follow the user's VS Code (Quiet Light, comments `#397621`), as `--lean-*` in `src/ui/colours.css`, and each can be set. No setting to
   use the theme's: VS Code doesn't give webviews its syntax colours (he agreed to leave it out).
   Tactic and keyword colours come from word lists in `src/core/highlight.ts`.
-- **Lists of suggestions look like VS Code's** (`.symbol-list` in `style.css`, with VS Code's `editorSuggestWidget`
-  colours), as he prefers VS Code's: down and to the right of the cursor, small rows, typed letters in bold colour, no
-  arrow or animation. In our font, which he likes better. The symbol list has each symbol, at the math's size, where VS
-  Code has an icon; autocompletion has VS Code's icons.
+- **Lists of suggestions look like VS Code's** (`.symbol-list` in `style.css`), as he prefers those, but in our font, which he likes better.
 - No header in the editor; it fills the tab like VS Code's own.
 
 ### Working together

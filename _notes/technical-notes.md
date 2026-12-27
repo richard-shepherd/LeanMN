@@ -445,6 +445,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   with a name (`finishDifferentials`), as it could be the start of `dist`.
 - **What's typed as in a textbook can't become raw Lean** (`isTextbook` in `rawLean.ts`), as `∫_a^b x dx` isn't Lean. Once it has its dx it's converted; before that, it stays as math that isn't saved. The typing survey had saved `∫_(a)^(b) x⁻¹dx`.
 - **`∫ x, f x` typed as text is never finished:** it was drawn at each space, and what came next went outside it (`isOpenAsText` in `math.ts`), as with `fun`.
+- **In goals, Lean always prints the variable's type,** `∫ (x : ℝ) in 0..1, x`, so they're drawn with d(x : ℝ), or `x : ℝ` below the sign if there's no range.
 - **MathLive goes by the key, not the character:** over a selection, such as the empty box after `/`, `|` was taken for the `\` it shares a key with, and started a command.
 
 ### Pale symbols, images and floors (session 58)
@@ -474,7 +475,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   90.3 → 92.3%, *Formalising Mathematics* 78.5 → 86.7%, *Mathematics in Lean* 83.6 → 85.7%, Compfiles by people 84.0 → 85.5%, *How To Prove It* 85.4% both times, Tao 77.2 → 81.0%, Compfiles
   naming an AI 80.9 → 83.7%. Only `Solutions` was used where exercises are there twice (both for *Mathematics in Lean*), and only `Math2001` of the book. **Compfiles is about half by AI** (316 of 653
   files name one at the top, 61 name nobody).
-- **What those written by people still stop on**, by the mean share of a source's statements: `[` 1.4% (mostly *How To Prove It*'s own `[a]_m`, and lists), `f '' s` and the like 1.2%, definitions by cases
+- **After integrals** (session 59), over whole folders, so not quite comparable: *Glimpse of Lean* 94.0%, *The Mechanics of Proof* 92.2%, *Formalising Mathematics* 90.7%, *Mathematics in Lean* 89.9%, Tao 89.3%, *How To Prove It* 87.0%, Compfiles 86.4%.
+- **What those written by people still stopped on** (session 56), by the mean share of a source's statements: `[` 1.4% (mostly *How To Prove It*'s own `[a]_m`, and lists), `f '' s` and the like 1.2%, definitions by cases
   1.0% (not really statements), `↑` 0.8%, `x.1` and the like 0.7%, `•` 0.7%, `f ⁻¹' s` 0.4%.
 - **Would be saved wrongly if edited:** `h * α'` as `hα'` (3, Tao). No others: the 2 listed for Compfiles only gain a pair of brackets, split over two lines.
 - **Samples from them are in `test/samples/`**, none from *The Mechanics of Proof*'s repository, as it has no licence.
@@ -507,6 +509,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
   notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
   depended on speed.
+- `--only ∫` keeps to lines with that symbol. As MN, integrals are typed as in a textbook if all of an expression's can be, and `⁻¹` as `\-1`.
 - As Lean, it types Lean's own abbreviations, and the next key finishes them if it can. As MN, it types MathLive's names. It never gives up on a line, as the field becomes Lean.
 - **MathLive, found by it:** a new `\sqrt` is selected whole, unlike a fraction's first box. `x'` has its prime as an exponent, which the next `^` replaces, and so does
   `^` after any exponent that a digit has left. `)` typed in a box closes two pairs. A pair not closed yet has `rightDelim` `?`, but `field.value` closes it.
