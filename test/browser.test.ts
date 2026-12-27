@@ -1903,3 +1903,65 @@ test('the uses of the name at the cursor in a math field are highlighted, and th
   await highlightedIs(['x₁'], [2, 0])
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD')
 })
+
+/** Where the prime of the first ∑′ or ∏′ is, from the sign's top right corner, and how strongly it's drawn. */
+const primeAt = (inField: boolean) => page.evaluate((isField) => {
+  const root = isField ? document.querySelector('math-field')!.shadowRoot! : document
+  const prime = [...root.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent === '′')!
+  const sign = [...root.querySelectorAll('.ML__op-symbol')][0]!.getBoundingClientRect()
+  let opacity = 1
+  for (let e: Element | null = prime; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity)
+  const { left, top } = prime.getBoundingClientRect()
+  return { isRight: left >= sign.right - 3 && left < sign.right + 6, isBelowTop: top > sign.top - sign.height / 2, opacity }
+}, inField)
+
+test("the prime of ∑' is pale and in the sign's corner, however wide the range, drawn and in a field", { timeout: 30_000 }, async () => {
+  const corner = { isRight: true, isBelowTop: true, opacity: 0.4 }
+  for (const sum of ["∑' n, f n", "∏' p : Nat.Primes, f p"]) {
+    await open(`example : ${sum} = 1 := by\n  simp\n`)
+    expect(await primeAt(false)).toEqual(corner)
+    await openMath(0)
+    expect(await primeAt(true)).toEqual(corner)
+    // Once it's been edited, MathLive writes the prime after the range.
+    await press('End')
+    await type('1')
+    expect(await primeAt(true)).toEqual(corner)
+    await page.context().close()
+  }
+  await open("-- `∑' n, 1 / n`\nexample : x = 1 := by\n  simp\n")
+  expect(await primeAt(false)).toEqual(corner)
+})
+
+test("∑' is typed as \\sum', the arrow keys go past its prime, and Backspace deletes only that", { timeout: 30_000 }, async () => {
+  const text = (math: string) => `example : ${math} := by\n  simp\n`
+  await open(text('x = 1'))
+  await openMath(0)
+  await press('Control+a')
+  await press('Backspace')
+  await type("\\sum'_n a n = 1")
+  await fileIs(text("∑' n, a n = 1"))
+  expect(await primeAt(true)).toEqual({ isRight: true, isBelowTop: true, opacity: 0.4 })
+  await press('Home')
+  // Into the range, past the `n`, and out of it.
+  for (let i = 0; i < 3; i++) await press('ArrowRight')
+  await press('Backspace')
+  await fileIs(text('∑ n, a n = 1'))
+  await type("'")
+  await fileIs(text("∑' n, a n = 1"))
+  await press('ArrowLeft')
+  await press('Backspace')
+  await type('k')
+  await fileIs(text("∑' k, a n = 1"))
+})
+
+test("an infinite sum in the infoview's goals is drawn, with its prime in the corner", async () => {
+  page = await (await browser.newContext()).newPage()
+  await page.goto(new URL('infoview.html', url).href)
+  await page.waitForFunction(() => 'goals' in window)
+  await page.evaluate(() => {
+    document.querySelector('#react_root')!.innerHTML = goalHtml([['s', 'ℂ']], "∑' (n : ℕ), 1 / n = s")
+    goals.set(true)
+  })
+  await vi.waitFor(async () => expect(await page.locator('.mn-drawn').count()).toBe(1))
+  expect(await primeAt(false)).toMatchObject({ isRight: true, opacity: 0.4 })
+})

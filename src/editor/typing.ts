@@ -6,6 +6,7 @@ import type { MathfieldElement } from 'mathlive'
 import { OPERATOR_LATEX, endsWithFunction } from '../core/fromLatex.ts'
 import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
+import { canBePrimed, isPrimedSum, setUpPrimedSums } from '../ui/primedSums.ts'
 import type { Piece } from './pieces.ts'
 import { ENDING_WORDS } from './slot.ts'
 import { noteKey, setTyped, typedText } from './typedKeys.ts'
@@ -39,6 +40,8 @@ export function completeCommand(field: MathfieldElement) {
 
 /** Sets up a field's typing. It has to be on the page already. */
 export function setUpTyping(field: MathfieldElement) {
+  // First, as what follows has the field draw its math again.
+  setUpPrimedSums(field)
   field.inlineShortcuts = SHORTCUTS
   field.macros = { ...field.macros, ...ABBREVIATIONS }
 }
@@ -83,6 +86,8 @@ interface Atom {
   parentBranch?: string
   leftSibling?: Atom
   lastChild?: Atom
+  command?: string
+  superscript?: Atom[]
   /** For a pair of brackets, the opening and closing ones. The closing one is `?` until it's typed. */
   leftDelim?: string
   rightDelim?: string
@@ -204,7 +209,9 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     leaveBox(field)
     return true
   }
+  if (movePastPrime(field, event)) return true
   if (key.length !== 1) return false
+  if (key === "'" && addPrime(field)) return true
   // MathLive selects a new root, not the empty box in it, so typing would replace it.
   if (!field.selectionIsCollapsed && /^\\sqrt\{\s*\}$/.test(field.getValue(field.selection, 'latex'))) field.position = Math.min(...field.selection.ranges[0]!)
   // MathLive selects the empty box after `/`, and by default a space would leave it.
@@ -302,6 +309,49 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     return true
   }
   return false
+}
+
+/**
+ * The prime of `∑'` is part of the sign, not a box: ← and → go past it, and Backspace just after the sign or its prime deletes only that.
+ * Returns whether the key did one of these.
+ */
+function movePastPrime(field: MathfieldElement, { key, shiftKey, ctrlKey, altKey }: KeyboardEvent): boolean {
+  const model = modelOf(field)
+  if (!model || !field.selectionIsCollapsed || shiftKey || ctrlKey || altKey || !/^(ArrowLeft|ArrowRight|Backspace)$/.test(key)) return false
+  /** The sign whose prime is at a position. */
+  const signAt = (position: number) => {
+    const atom = position >= 0 && position <= field.lastOffset ? model.at(position) : undefined
+    return atom?.parentBranch === 'superscript' && isPrimedSum(atom.parent) ? atom.parent : undefined
+  }
+  if (key !== 'Backspace') {
+    // MathLive has the prime's box between the range and the sign itself.
+    const step = key === 'ArrowLeft' ? -1 : 1
+    let next = field.position + step
+    if (!signAt(next)) return false
+    while (signAt(next)) next += step
+    field.position = next
+    return true
+  }
+  const cursor = model.at(field.position)
+  const sum = isPrimedSum(cursor) ? cursor : signAt(field.position)
+  if (!sum) return false
+  field.position = model.offsetOf(sum.superscript!.at(-1)!)
+  // The prime, then the box it was in.
+  field.executeCommand('deleteBackward')
+  field.executeCommand('deleteBackward')
+  field.position = model.offsetOf(sum)
+  return true
+}
+
+/** Makes the `∑` or `∏` just before the cursor `∑'` or `∏'`. MathLive would put the prime in an item of its own, and then the range beside the sign. */
+function addPrime(field: MathfieldElement): boolean {
+  const model = modelOf(field)
+  const sign = model?.at(field.position)
+  if (!model || !field.selectionIsCollapsed || !canBePrimed(sign)) return false
+  field.executeCommand('moveToSuperscript')
+  field.insert('\\prime')
+  field.position = model.offsetOf(sign!)
+  return true
 }
 
 const isInUpper = (before: Before) => isInBox(before) && before.branch !== 'subscript'

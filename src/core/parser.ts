@@ -8,6 +8,7 @@
  */
 import { tokenize, type Token } from './lexer.ts'
 import {
+  BIG_OPS,
   BINARY,
   BINDER_PREDICATES,
   LOGIC,
@@ -144,14 +145,15 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       const arg = atom() ?? fail()
       return { kind: 'sqrt', arg, start, end: arg.end }
     }
-    if (text === '∑' || text === '∏' || text === '⋃' || text === '⋂') {
+    const op = BIG_OPS.find((o) => o === text)
+    if (op) {
       pos++
       const binders = binderList()
       if (!isSym(',')) fail()
       pos++
       // `∑ i, f i + 1` is `(∑ i, f i) + 1`.
-      const body = arithmetic(bigOpPrec(text))
-      return { kind: 'bigOp', op: text, binders, body, start, end: body.end }
+      const body = arithmetic(bigOpPrec(op))
+      return { kind: 'bigOp', op, binders, body, start, end: body.end }
     }
     return null
   }

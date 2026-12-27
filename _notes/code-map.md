@@ -50,7 +50,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
   `cursorRest` (asks for the lightbulb and the uses once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
-- `math` (draws LaTeX, with numbers and names marked for colouring), `look` (the look's settings, as CSS variables), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
+- `math` (draws LaTeX, with numbers and names marked for colouring), `primedSums` (the pale prime of `∑'`, in the sign's corner), `look` (the look's settings, as CSS variables), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)

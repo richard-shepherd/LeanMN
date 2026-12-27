@@ -202,6 +202,9 @@ describe('logic, quantifiers and sets', () => {
     ['\\left\\{a, b\\right\\}\\subseteq\\left\\{x : ℤ\\mid\\mathrm{Odd}\\,x\\right\\}', '{a, b} ⊆ {x : ℤ | Odd x}'],
     ['\\left\\{n\\mid n\\mid 6\\right\\}', '{n | n ∣ 6}'],
     ['\\sum_{i\\in s}f\\,i+1', '∑ i ∈ s, f i + 1'],
+    ["\\sum'_{n : ℕ}f\\,n+1", "∑' n : ℕ, f n + 1"],
+    // As MathLive writes it.
+    ['2\\prod_{n}^{\\prime}f\\,n', "2 * ∏' n, f n"],
     ['x^2\\equiv 1\\pmod{3}', 'x ^ 2 ≡ 1 [ZMOD 3]'],
     ['-5\\equiv 1\\pmod{n+1}\\land p', '-5 ≡ 1 [ZMOD n + 1] ∧ p'],
     ['n\\bmod 2=1', 'n % 2 = 1'],
@@ -217,7 +220,7 @@ describe('logic, quantifiers and sets', () => {
     ['\\sum_{\\left(i : ι\\right)\\,\\left(j : κ\\right)}f\\,i\\,j', '∑ (i : ι) (j : κ), f i j'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
-  test.each(['a, b', 'a\\neg b', '\\mapsto x', '2x\\mapsto x', 'x^2\\mapsto x', '\\sum_{i=0}^{n}i', '\\sum i'])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
+  test.each(['a, b', 'a\\neg b', '\\mapsto x', '2x\\mapsto x', 'x^2\\mapsto x', '\\sum_{i=0}^{n}i', '\\sum i', "\\sum' i", '\\sum_{i}^{\\doubleprime}i', "\\bigcup'_{i}s"])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
 
   test('keeps MOD and PMOD', () => {
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [MOD n]')).toBe('a ≡ b [MOD n]')

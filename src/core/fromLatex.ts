@@ -154,6 +154,8 @@ const BIG_OPS: Record<string, BigOp> = {
   '\\sum': '∑', '∑': '∑', '\\prod': '∏', '∏': '∏', '\\bigcup': '⋃', '⋃': '⋃', '\\bigcap': '⋂', '⋂': '⋂',
 }
 
+const BIG_OPS_PRIMED: Partial<Record<BigOp, BigOp>> = { '∑': "∑'", '∏': "∏'" }
+
 const LETTERS: Record<string, string> = {
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η',
   theta: 'θ', vartheta: 'θ', iota: 'ι', kappa: 'κ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ',
@@ -773,20 +775,38 @@ class Line {
     this.callable = 'no'
   }
 
-  /** `\\sum_{i \\in s}`, whose subscript is read as the binders of `∑ i ∈ s,`. */
+  /** `\\sum_{i \\in s}`, whose subscript is read as the binders of `∑ i ∈ s,`. `\\sum'` is `∑'`, with its prime on either side of the subscript. */
   private bigOp(symbol: BigOp) {
     if (this.last === 'operand' && this.text) this.operator('*')
     this.skipSpaces()
     if (this.peek() === '\\limits' || this.peek() === '\\nolimits') this.pos++
+    let isPrimed = this.primeOfSign()
     if (this.peek() !== '_') throw new UnsupportedError(`no Lean version of '${symbol}' without a subscript`)
     this.pos++
     const binders = this.argument()
+    isPrimed ||= this.primeOfSign()
     const next = this.pos
     if (this.power()) throw new UnsupportedError(`no Lean version of '${symbol}' with limits above and below`)
     this.pos = next
+    const primed = BIG_OPS_PRIMED[symbol]
+    if (isPrimed && !primed) throw new UnsupportedError(`no Lean version of '${symbol}' with a prime`)
+    const op = isPrimed ? primed! : symbol
     this.tokens.splice(this.pos, 0, ...binders, ',')
-    this.prefix(`${symbol} `, bigOpPrec(symbol))
+    this.prefix(`${op} `, bigOpPrec(op))
     this.quantifiers.push({ depth: this.open.length, isBound: false })
+  }
+
+  /** Goes past the prime of `\\sum'`, which MathLive writes as `^{\\prime}`, if there is one. */
+  private primeOfSign(): boolean {
+    this.skipSpaces()
+    if (this.peek() === "'") {
+      this.pos++
+      return true
+    }
+    const next = this.pos
+    if (this.power()?.join('').trim() === '\\prime') return true
+    this.pos = next
+    return false
   }
 
   /** `.symm` after a bracket. */
@@ -803,9 +823,14 @@ class Line {
     this.text += `.${text}`
     this.callable = 'with a space'
     if (!power) return
-    if (isComplement(power)) this.complement(power)
-    else this.addPower(power)
-    this.callable = 'no'
+    if (isComplement(power)) {
+      this.complement(power)
+      // Another argument can still follow `f (g x).symmᶜ`.
+      this.callable = this.atom.isArgument ? 'with a space' : 'no'
+    } else {
+      this.addPower(power)
+      this.callable = 'no'
+    }
   }
 
   /** Reads the rest of `ℝ≥0` or `ℝ≥0∞`, typed as in Lean, which are names. Returns false if it isn't one. */

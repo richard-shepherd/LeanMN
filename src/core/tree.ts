@@ -13,7 +13,8 @@ export type RelationOp = (typeof RELATION_OPS)[number]
 export const MOD_KINDS = ['ZMOD', 'MOD', 'PMOD'] as const
 export type ModKind = (typeof MOD_KINDS)[number]
 
-export const BIG_OPS = ['∑', '∏', '⋃', '⋂'] as const
+/** `∑'` and `∏'` are infinite. With a filter, as in `∑'[L] i, f i`, they aren't supported. */
+export const BIG_OPS = ['∑', '∏', "∑'", "∏'", '⋃', '⋂'] as const
 export type BigOp = (typeof BIG_OPS)[number]
 
 /** Written straight after what they're of: a complement, and an inverse. */
@@ -133,7 +134,7 @@ export const LOGIC: Record<LogicOp, Levels> = {
 }
 
 /** The level of a big operator's body: `∑ i, f i * 2` takes in the `* 2`, and `⋃ i, s i ∪ t` the `∪ t`. */
-export const bigOpPrec = (op: BigOp): number => (op === '∑' || op === '∏' ? PREC.bigOp : PREC.union)
+export const bigOpPrec = (op: BigOp): number => (op === '⋃' || op === '⋂' ? PREC.union : PREC.bigOp)
 
 /** How tightly an expression holds together, i.e. the highest level it can appear at unbracketed. */
 export function precOf(e: Expr): number {

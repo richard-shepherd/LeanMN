@@ -109,6 +109,7 @@ describe('grouping follows Lean', () => {
     ['{a, b} ⊆ {x : ℤ | Odd x}', '[{a, b} ⊆ {{x : ℤ} | [Odd x]}]'],
     ['{n | n ∣ 6} = {x ∈ s | |x| < 1}', '[{{n} | [n ∣ 6]} = {{x ∈ s} | [|x| < 1]}]'],
     ['∑ i ∈ range n, f i + 1 = 2 * ∑ i, f i * 2', '[[[∑{i ∈ [range n]}, [f i]] + 1] = [2 * [∑{i}, [[f i] * 2]]]]'],
+    ["∑' n : ℕ, f n + 1 = 2 * ∏' n, f n * 2", "[[[∑'{n : ℕ}, [f n]] + 1] = [2 * [∏'{n}, [[f n] * 2]]]]"],
     ['∏ (i : ι) (j : κ), f i j = 1', '[[∏{i : ι}{j : κ}, [f i j]] = 1]'],
     ['a + 1 ≡ b [ZMOD n + 1] ∧ p', '[[[a + 1] ≡ b] ∧ p]'],
     ['n % 2 = 1', '[[n % 2] = 1]'],
@@ -245,6 +246,9 @@ describe('toLatex', () => {
     ['(S.comap f).map f', '\\left(\\mathrm{S.comap}\\,f\\right).\\mathrm{map}\\,f'],
     ['{a, b} ⊆ {x : ℤ | Odd x}', '\\left\\{a, b\\right\\} \\subseteq \\left\\{x : ℤ \\mid \\mathrm{Odd}\\,x\\right\\}'],
     ['∑ i ∈ s, f i + 1', '\\sum_{i \\in s} f\\,i + 1'],
+    // What looks like 1/f(x) is given brackets.
+    ['f x⁻¹ !', 'f\\,\\left(x^{-1}!\\right)'],
+    ["∑' n : ℕ, f n", "\\sum'_{n : ℕ} f\\,n"],
     ['x ^ 2 ≡ 1 [ZMOD 3]', 'x^{2} \\equiv 1 \\pmod{3}'],
     ['n % 2 = 1', 'n \\bmod 2 = 1'],
     ['sᶜ ⊆ (t ∪ u)ᶜ', 's^{\\complement} \\subseteq \\left(t \\cup u\\right)^{\\complement}'],

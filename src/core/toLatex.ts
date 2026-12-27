@@ -43,7 +43,8 @@ const BINARY_LATEX: Record<string, string> = { '%': '\\bmod', '⊔': '\\sqcup', 
 
 const SYMBOL_LATEX: Record<string, string> = { '∞': '\\infty', '⊤': '\\top', '⊥': '\\bot', '∅': '\\emptyset' }
 
-const BIG_OP_LATEX = { '∑': '\\sum', '∏': '\\prod', '⋃': '\\bigcup', '⋂': '\\bigcap' }
+/** The prime is put in the sign's corner by `primedSums.ts`. */
+const BIG_OP_LATEX = { '∑': '\\sum', '∏': '\\prod', "∑'": "\\sum'", "∏'": "\\prod'", '⋃': '\\bigcup', '⋂': '\\bigcap' }
 
 const MARK_LATEX: Record<Mark, string> = { 'ᶜ': '\\complement', '⁻¹': '-1' }
 
@@ -236,7 +237,7 @@ class Renderer {
 
   /** For what a function or `#` is applied to. `f x⁻¹` is f of x⁻¹, but it would be read as 1/f(x), and `#s⁻¹` the same. */
   private argument(e: Expr): string {
-    return e.kind === 'mark' && e.op === '⁻¹' ? brackets(this.latex(e)) : this.bracketed(e, PREC.atom)
+    return showsInverse(e) ? brackets(this.latex(e)) : this.bracketed(e, PREC.atom)
   }
 
   /** Hides one pair of brackets at the end of `e`, if they're there because of what comes next. */
@@ -295,6 +296,14 @@ function needsDot(left: Expr, right: Expr): boolean {
     isWord(first) ||
     isSameVariable(last, first) // t · t, not tt
   )
+}
+
+/** Whether it's drawn with a −1 of its own, outside any brackets, as `x⁻¹` and `x⁻¹ !` are. */
+function showsInverse(e: Expr): boolean {
+  if (e.kind === 'factorial') return showsInverse(e.arg)
+  if (e.kind !== 'mark') return false
+  // `x⁻¹ᶜ` is drawn as (x⁻¹)ᶜ.
+  return e.op === '⁻¹' || (!(e.arg.kind === 'mark' && e.arg.op === '⁻¹') && showsInverse(e.arg))
 }
 
 /** Whether both are powers of one variable, as in t * t, n * n ^ 3 or x * x⁻¹. */

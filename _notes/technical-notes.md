@@ -75,6 +75,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   space before the `!` that matters. `npm run test:syntax` shows any more as "read" failures.
 - **What finishes a typed `\command`** is `completeCommand` in `typing.ts`, for every key, as a few give Lean's symbol, not MathLive's (`LEAN_COMMANDS`). Converting them later can't work: the field also writes a ⊂ that's already
   there as `\subset`. Only leaving the field in the middle of one doesn't go through it: MathLive then drops the command.
+- **The prime of `∑'`** (`src/ui/primedSums.ts`): MathLive draws `\sum'_{n}` with the prime above the sign, like an upper limit. `\mathop{\sum\nolimits'}\limits_{n}` looks right, but the cursor
+  can't get into its range, and a macro puts the range beside the sign. So drawn math gets the `\mathop`, and in a field we replace MathLive's internal `attachLimits`. The browser tests check
+  where the prime is, so they fail if an upgrade changes this. A typed `'` is an item of its own in MathLive, with the range beside the sign too, so `addPrime` in `typing.ts` puts it in.
 - **MathLive writes letters as commands once math is edited,** also inside a name: `\ell` for ℓ, `\mathrm{h\alpha}` for `hα`. For ϕ ϵ ϑ ϒ
   the command is one that means another letter when typed (`\phi` is φ), so they're drawn as `\mathit{ϕ}`, and commands in a name's font mean exactly
   what MathLive wrote (`EXACT_LETTERS` in `fromLatex.ts`). Only a real page shows this: LaTeX that hasn't been edited keeps its letters.
@@ -82,7 +85,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   A `'` isn't the start of a character after `⁻¹`, `'`, `∑`, `∘` or `]`, as Lean has tokens such as `⁻¹'` and `]'`.
 - **`|` in a math field** is put in by `typing.ts` as a plain `|` (`\mid` for the one in `{x | p x}`). MathLive's smart fences take each as an
   opening bar, and `field.value` leaves out everything from an unclosed one.
-- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers (nearly two minutes when the files haven't been read lately), and converts every drawn line back. Of 197,342 (session 56), 4,360 get brackets that change nothing, and 11 come back
+- **`npm run survey` on all of Mathlib** takes 25 s, in twelve workers (nearly two minutes when the files haven't been read lately), and converts every drawn line back. Of 198,027 (session 58), 4,438 get brackets that change nothing, and 11 come back
   different, all known (`extension-plan.md`, "Known, and rare"). It compares whole expressions, so what it lists as different is nearly always real. Run it after changing `scope.ts` or `fromLatex.ts`:
   it found functions taken for numbers, which the unit tests didn't.
 - **An entry in a `KNOWN` list can hide other faults** that match its pattern: `-f x * (y)` was behind one for `∘`. Keep the patterns narrow.

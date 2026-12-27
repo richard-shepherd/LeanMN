@@ -8,11 +8,12 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 57 (2026-12-26).** Hover boxes, and Rename's, weren't shown when their text started out of sight sideways, as with a long line in a narrow tab. That's fixed, and three choices about typing are built
-  (below, under Typing). `test:lean`, which had been failing about half the time, then passed four times in a row.
+- **Last session: 58 (2026-12-27).** From his look at the zeta function: `∑'` and `∏'` are drawn and typed, with a small pale prime (below, under Drawing). Two rare faults in converting drawn math
+  back were found by the random tests and fixed: `f x⁻¹ !`, and an argument after `(f x).symmᶜ`.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - How `∑'` and its prime look and type in use, and any more feedback: he said he had some, and has given this one so far.
   - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
@@ -37,7 +38,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,233 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,246 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -76,6 +77,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
   would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
+- **`∑'` and `∏'` have a small, pale grey prime** in the sign's corner (user, session 58). He'd rather it was discreet, and chose it over none, as `∑' b, f b = ∑ b, f b` would look the same on both sides.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
