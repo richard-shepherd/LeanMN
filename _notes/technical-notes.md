@@ -432,8 +432,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
-  the same Lean (results in `_notes/survey/run*.json`). After run 7 (session 56), 65.8% of Mathlib's statements are
+  the same Lean (results in `_notes/survey/run*.json`). After run 8 (session 58), 66.0% of Mathlib's statements are
   drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
+- **The survey finds what's missing, not the tests,** which only check that what's drawn is right. It once counted by our own tokens, so everything stopping at a `'` was one entry, and `∑'` was hidden behind `f '' s`
+  (the user found it, session 58). It now goes by the whole Lean symbol (`wholeSymbol` in `surveyParts.ts`), with two examples each, and lists what's plain in **famous theorems** (Mathlib's `docs/100.yaml` and `1000.yaml`):
+  66.7% of 432 statements drawn, with `∠` first, then `∀ᵐ`, `•`, `[`, `∫`. Statements such as `Even n` aren't counted at all.
 
 ### Functions and inverses (session 56)
 - **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean.

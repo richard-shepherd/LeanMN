@@ -13,7 +13,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How `∑'` and its prime look and type in use, and any more feedback: he said he had some, and has given this one so far.
+  - Any more feedback: he said he had some, and has given one so far, `∑'`. That "looks good".
   - How it feels when a field turns into raw Lean as he types (`x \smul y`, `if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
@@ -24,7 +24,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`, `↑n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next, as suggested to him** (not agreed yet): **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next** (agreed, session 58): **a batch of familiar notation**, as famous theorems are what he tries: `∫`, `∠`, `↑`, `⌊x⌋`, `•`, `f '' s`. Mock-ups for him to choose from first, then build.
+  Then, not agreed yet: **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -38,7 +39,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **From Lean:** errors, progress, ✓✓, hover info, autocompletion, Go to Definition, Rename, quick fixes, a name's uses, and Restart File.
 - **Settings** for the look and the line numbers, and a `.vsix`.
 - **The infoview** follows our cursor, with goals in MN and a **MN / Lean** switch. Lean is started by itself.
-- **Tests:** 1,246 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,264 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -73,7 +74,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets typed in MN stay in the MN** (user, session 44). Where Lean needs a pair that MN hides, a typed pair
   is saved as a second: (x+1) over 2 is `((x + 1)) / 2`, and `(x + 1) / 2` is drawn without. The same goes for `(n !) - 1` and `|(|x| - 1)|`. To lose them, he edits the MN.
   We can add brackets to the Lean that aren't in the MN, but never lose any that were typed, nor change the grouping, as `rw` depends on it.
-- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 81% to 93% in other teaching material, and 66% of Mathlib's): → is ⟹ between
+- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 81% to 93% in other teaching material, 66% of Mathlib's, and 67% of famous theorems'): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
   would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.

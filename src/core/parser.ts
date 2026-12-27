@@ -28,7 +28,15 @@ import {
 } from './tree.ts'
 
 /** Thrown for anything outside the supported subset. Callers leave such text unrendered. */
-export class UnsupportedError extends Error {}
+export class UnsupportedError extends Error {
+  /** Where in the text the parser stopped, if it was at a token. */
+  readonly at: number | undefined
+
+  constructor(message: string, at?: number) {
+    super(message)
+    this.at = at
+  }
+}
 
 /** Words that are never variable or function names. */
 export const KEYWORDS = new Set(
@@ -68,7 +76,7 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
 
   const fail = (): never => {
     const t = tokens[pos]
-    throw new UnsupportedError(t ? `unexpected '${t.text}'` : 'unexpected end of expression')
+    throw new UnsupportedError(t ? `unexpected '${t.text}'` : 'unexpected end of expression', t?.start)
   }
 
   const isMark = () => tokens[pos]?.kind === 'sym' && (MARKS as readonly string[]).includes(tokens[pos]!.text)
