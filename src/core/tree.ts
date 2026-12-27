@@ -25,6 +25,10 @@ export type ModKind = (typeof MOD_KINDS)[number]
 export const BIG_OPS = ['∑', '∏', "∑'", "∏'", '⋃', '⋂'] as const
 export type BigOp = (typeof BIG_OPS)[number]
 
+/** `∫⁻` is Lebesgue's, for functions that are never negative. The others, such as `∮` and `⨍`, aren't supported. */
+export const INTEGRAL_OPS = ['∫', '∫⁻'] as const
+export type IntegralOp = (typeof INTEGRAL_OPS)[number]
+
 /** Written straight after what they're of: a complement, and an inverse. */
 export const MARKS = ['ᶜ', '⁻¹'] as const
 export type Mark = (typeof MARKS)[number]
@@ -86,6 +90,11 @@ export type Expr = Span &
     | { kind: 'setOf'; binder: Binder; body: Expr }
     /** `∑ i ∈ s, f i`. The body runs on as far as `*`, but not `+`. */
     | { kind: 'bigOp'; op: BigOp; binders: Binder[]; body: Expr }
+    /**
+     * `∫ x in a..b, f x`, `∫ x in s, f x` or `∫ x, f x`, with one variable. The body runs on past `+`, unless a measure ends it,
+     * as in `∫ x, f x ∂μ`.
+     */
+    | { kind: 'integral'; op: IntegralOp; binder: Binder; limits?: { from: Expr; to: Expr }; set?: Expr; body: Expr; measure?: Expr }
     /** `sᶜ` or `x⁻¹`. */
     | { kind: 'mark'; op: Mark; arg: Expr }
     /** `n !` or `(n + 1)!`. */
@@ -108,7 +117,7 @@ export type Expr = Span &
  * Lean's precedences, which `npm run test:syntax` checks against Lean. `prefix` is for `√x` and `#s`, whose argument must
  * be an `atom`. Lean would also take `√x` as a function's argument, but we give it brackets there.
  */
-export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, smul: 73, neg: 75, pow: 80, compose: 90, app: 1022, prefix: 1023, atom: 1024 } as const
+export const PREC = { iff: 20, implies: 25, or: 30, and: 35, not: 40, relation: 50, union: 60, integral: 60, add: 65, bigOp: 67, sup: 68, inf: 69, mul: 70, smul: 73, neg: 75, pow: 80, compose: 90, app: 1022, prefix: 1023, atom: 1024 } as const
 
 /** An operator's own level, and the lowest that each side can have without brackets. */
 export interface Levels {
@@ -178,6 +187,9 @@ export function precOf(e: Expr): number {
       return PREC.prefix
     case 'bigOp':
       return bigOpPrec(e.op)
+    // With a measure, nothing after it can be more of the body: `∫ x, f x ∂μ + 1` is `(∫ x, f x ∂μ) + 1`.
+    case 'integral':
+      return e.measure ? PREC.bigOp : PREC.integral
     case 'app':
       return PREC.app
     case 'neg':
@@ -201,7 +213,7 @@ export function precOf(e: Expr): number {
 /**
  * How far an expression's last part runs on: it takes in any operator after it that binds at least
  * this tightly. `∀ x, p` takes in everything (0), `¬p` takes in `= b` but not `∧ b` (40), and
- * `∑ i, f i` takes in `* 2` but not `+ 2` (67). Parts that are printed in brackets don't count.
+ * `∑ i, f i` takes in `* 2` but not `+ 2` (67). A measure takes in `* 2` too (70). Parts that are printed in brackets don't count.
  */
 export function openLevel(e: Expr): number {
   // These parts come last, so they're printed bare if `lastPrec` allows.
@@ -214,6 +226,8 @@ export function openLevel(e: Expr): number {
       return Math.min(PREC.not, bare(e.arg, PREC.not))
     case 'bigOp':
       return Math.min(bigOpPrec(e.op), bare(e.body, bigOpPrec(e.op)))
+    case 'integral':
+      return e.measure ? Math.min(PREC.mul, bare(e.measure, PREC.mul)) : Math.min(PREC.integral, bare(e.body, PREC.integral))
     case 'neg':
       return Math.min(PREC.neg, bare(e.arg, PREC.neg))
     case 'binary':
@@ -232,7 +246,7 @@ export function openLevel(e: Expr): number {
  * stand anywhere but in a function's argument, as in `a = ¬b` or `2 * ∑ i, f i`.
  */
 export const lastPrec = (e: Expr): number =>
-  e.kind === 'not' || e.kind === 'quantifier' || e.kind === 'bigOp' ? PREC.app : precOf(e)
+  e.kind === 'not' || e.kind === 'quantifier' || e.kind === 'bigOp' || e.kind === 'integral' ? PREC.app : precOf(e)
 
 /** Whether a part needs brackets, if it must be at `minPrec` and `next` (as in `toLean`) follows. */
 export const needsBrackets = (e: Expr, minPrec: number, next: number | 'last'): boolean =>
@@ -289,6 +303,8 @@ function lastPart(e: Expr): Expr | undefined {
     case 'quantifier':
     case 'fun':
       return e.body
+    case 'integral':
+      return e.measure ? undefined : e.body
     case 'app':
       return e.args.at(-1)
     default:
@@ -299,6 +315,12 @@ function lastPart(e: Expr): Expr | undefined {
 /** Whether an expression ends with a `fun` that has no brackets, as in `f = fun x ↦ x`, so takes in whatever is written next. */
 export function endsInFunction(e: Expr): boolean {
   for (let part: Expr | undefined = e; part; part = lastPart(part)) if (part.kind === 'fun') return true
+  return false
+}
+
+/** Whether an expression ends with an integral that has no brackets, as in `a = ∫ x, f x`. In Lean, what's written next may be more of it. */
+export function endsInIntegral(e: Expr): boolean {
+  for (let part: Expr | undefined = e; part; part = lastPart(part)) if (part.kind === 'integral') return true
   return false
 }
 
@@ -315,15 +337,24 @@ export function isSpacedFactorial(e: Expr): boolean {
   return arg.kind === 'num' || arg.kind === 'hole' || arg.kind === 'field' || arg.kind === 'mark'
 }
 
+/** What comes after an expression, as far as `endNeedingBrackets` needs to know. */
+export type Next = 'token' | '|' | '+' | '-' | '∂'
+
 /**
  * The end of an expression, if it needs brackets because of the token after it, with any brackets it has. That's `n !` before
- * `-`, `!`, `|`, `‖`, `ᶜ` and another argument (and `^`, for the reader), and `|x|` before `|`, as `||` is Lean's "or".
+ * `-`, `!`, `|`, `‖`, `ᶜ` and another argument (and `^`, for the reader), and `|x|` before `|`, as `||` is Lean's "or". It's also
+ * an integral with no measure before `+`, `-` or an outer integral's `∂`, which it would take in: its dx shows where it ends.
+ * Before `*`, its brackets are drawn, as ∫ x dx 2 would be confusing.
  * As with boxes, drawing hides one pair and typing adds one, so both must use the same rules.
  */
-export function endNeedingBrackets(e: Expr, next: 'token' | '|'): Expr | undefined {
+export function endNeedingBrackets(e: Expr, next: Next): Expr | undefined {
+  let canBeIntegral = next === '+' || next === '-' || next === '∂'
   for (let end: Expr | undefined = e; end; end = lastPart(end)) {
     const inside = withoutParens(end)
-    if (isSpacedFactorial(inside) || (next === '|' && inside.kind === 'abs' && inside.delimiter === '|')) return end
+    if (canBeIntegral && inside.kind === 'integral' && !inside.measure) return end
+    // Here an integral needs its brackets whatever comes next, as in `f (∫ x, g x)`, so they're drawn.
+    if (['app', 'sqrt', 'card', 'coe'].includes(end.kind)) canBeIntegral = false
+    if ((isSpacedFactorial(inside) && next !== '+' && next !== '∂') || (next === '|' && inside.kind === 'abs' && inside.delimiter === '|')) return end
   }
   return undefined
 }

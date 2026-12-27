@@ -4,7 +4,7 @@
  * They only have to be grammatical: what the names are, and whether the types fit, makes no difference.
  */
 import { HAS_IMAGES, type Names } from '../src/core/scope.ts'
-import { BIG_OPS, BINARY, COE_OPS, LOGIC, MARKS, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
+import { BIG_OPS, BINARY, COE_OPS, INTEGRAL_OPS, LOGIC, MARKS, PREC, QUANTIFIER_OPS, RELATION_OPS, precOf, type BinaryOp, type Binder, type Expr, type LogicOp } from '../src/core/tree.ts'
 
 /** `Omit` on each member of a union. */
 type Node<E = Expr> = E extends Expr ? Omit<E, 'start' | 'end'> : never
@@ -59,6 +59,11 @@ export const CONSTRUCTS: Construct[] = [
   number('f x', 1, (arg) => at({ kind: 'app', fn: name('f'), args: [arg!] })),
   number('f x y', 2, (...args) => at({ kind: 'app', fn: name('f'), args })),
   ...BIG_OPS.map((op) => number(op, 1, (body) => at({ kind: 'bigOp', op, binders: [binder('i', { predicate: { op: '∈', bound: name('s') } })], body: body! }))),
+  // Its variable isn't one of the leaves, as `∫ x in (x : ℝ), y` is never drawn.
+  number('∫ a..b', 3, (from, to, body) => at({ kind: 'integral', op: '∫', binder: binder('t'), limits: { from: from!, to: to! }, body: body! })),
+  number('∫ : ℝ', 1, (body) => at({ kind: 'integral', op: '∫', binder: binder('t', { type: name('ℝ') }), body: body! })),
+  ...INTEGRAL_OPS.map((op) => number(`${op} s`, 2, (set, body) => at({ kind: 'integral', op, binder: binder('t'), set: set!, body: body! }))),
+  ...INTEGRAL_OPS.map((op) => number(`${op} ∂`, 2, (body, measure) => at({ kind: 'integral', op, binder: binder('t'), body: body!, measure: measure! }))),
   number('(a, b)', 2, (...items) => at({ kind: 'tuple', items })),
   number('⟨a, b⟩', 2, (...items) => at({ kind: 'anonymous', items })),
   number('{a, b}', 2, (...items) => at({ kind: 'set', items })),
@@ -168,6 +173,10 @@ function print(e: Expr, part: (e: Expr) => string): string {
     case 'bigOp':
     case 'quantifier':
       return `${e.op} ${binders(e.binders)}, ${part(e.body)}`
+    case 'integral': {
+      const range = e.limits ? ` in ${part(e.limits.from)}..${part(e.limits.to)}` : e.set ? ` in ${part(e.set)}` : ''
+      return `${e.op} ${binders([e.binder])}${range}, ${part(e.body)}${e.measure ? ` ∂${part(e.measure)}` : ''}`
+    }
     case 'fun':
       return `fun ${binders(e.binders)} ${e.arrow} ${part(e.body)}`
   }

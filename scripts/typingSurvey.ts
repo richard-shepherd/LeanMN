@@ -107,15 +107,46 @@ function linesOf(file: string): Line[] {
   return lines
 }
 
+interface TextbookIntegral {
+  /** What's typed from the sign to the body, and the dx after it. */
+  opening: string
+  ending: string
+  start: number
+  bodyStart: number
+  bodyEnd: number
+  end: number
+}
+
+/** How the integrals in `e`, from `from` on, are typed as in a textbook: `∫ x in 0..1, f x ∂μ` as `∫_(0)^(1) f x dμ(x)`. */
+function textbookIntegrals(e: Expr, text: string, from: number): TextbookIntegral[] | null {
+  const found: TextbookIntegral[] = []
+  /** If one of them can't be typed so, all the math has to be typed as Lean, and there's no result. */
+  let isAll = true
+  const source = ({ start, end }: Expr) => text.slice(start, end)
+  const isLetter = (part: string) => /^\p{L}['₀-₉]*$/u.test(part)
+  JSON.stringify(e, (_, part: Expr) => {
+    if (part?.kind !== 'integral') return part
+    const { op, binder, limits, set, body, measure, start, end } = part
+    const name = source(binder.names[0]!)
+    // `dfoo` would be a name.
+    if (part.start < from || !isLetter(name) || (binder.type && (limits || set)) || (measure && !isLetter(source(measure)) && measure.kind !== 'paren')) isAll = false
+    const below = limits ? `_(${source(limits.from)})^(${source(limits.to)})` : set ? `_(${source(set)})` : binder.type ? `_(${name} : ${source(binder.type)})` : ''
+    found.push({ opening: `∫${op === '∫⁻' ? '^-' : ''}${below} `, ending: ` d${measure ? `${source(measure)}(${name})` : name}`, start, bodyStart: body.start, bodyEnd: body.end, end })
+    return part
+  })
+  return isAll ? found : null
+}
+
 /** A line as math would be typed: no `*` where MN has none, and spaces only where they do something. */
 function asMath({ before, text }: Line): Part[] {
   const all = before + text
   const tokens = tokenize(all)
   const parts: Part[] = []
   let pos = before.length
-  for (const { start, end } of findMathRanges(all).filter((r) => r.expr)) {
+  for (const { start, end, expr } of findMathRanges(all).filter((r) => r.expr)) {
+    const integrals = textbookIntegrals(expr!, all, before.length)
     const math = tokens.filter((t) => t.start >= Math.max(start, before.length) && t.end <= end)
-    if (math.length === 0) continue
+    if (math.length === 0 || !integrals) continue
     const names = namesFor(all, start, end)
     const isLetter = (t?: Token) => t?.kind === 'ident' && t.text.length === 1 && names.get(t.text) === 'value'
     const isOperand = (t: Token) => t.kind !== 'sym'
@@ -127,7 +158,22 @@ function asMath({ before, text }: Line): Part[] {
     let isInBox = false
     /** Whether the next arrow is one of a `fun` that was left out, as in math it isn't written. */
     let isMapping = false
+    // Those that end in the same place, the innermost first.
+    const endings = [...integrals].reverse().sort((a, b) => a.bodyEnd - b.bodyEnd)
+    const endIntegrals = (at: number) => {
+      while (endings[0] && endings[0].bodyEnd <= at) {
+        typed += endings.shift()!.ending
+        isInBox = false
+      }
+    }
     math.forEach((t, i) => {
+      endIntegrals(t.start)
+      const integral = integrals.find(({ start }) => start === t.start)
+      if (integral) {
+        typed += integral.opening
+        last = t
+      }
+      if (integrals.some((n) => (t.start >= n.start && t.start < n.bodyStart) || (t.start >= n.bodyEnd && t.start < n.end))) return
       // As math, `f fun x ↦ x` would need brackets, and so would `fun x : ℝ ↦ x`, as a `:` ends the math. Without them, it's typed as Lean.
       const hasType = math.slice(i, math.findIndex((u, j) => j > i && (u.text === '=>' || u.text === '↦'))).findIndex((u) => u.text === ':') === 2
       if (t.text === 'fun' && (!last || (last.kind === 'sym' && last.text !== ')')) && (last?.text === '(' || !hasType)) {
@@ -151,6 +197,7 @@ function asMath({ before, text }: Line): Part[] {
       isInBox = t.text === ')' ? (boxes.pop() ?? false) : isOperand(t) && startsBox
       last = t
     })
+    endIntegrals(end)
     parts.push({ text: typed, isMath: true })
     pos = math.at(-1)!.end
   }
@@ -211,6 +258,13 @@ async function type(page: Page, text: string, style: Style): Promise<boolean> {
       await press(String(digit))
       continue
     }
+    // In a field, two abbreviations would be typed as Lean.
+    if (c === '⁻' && characters[i + 1] === '¹' && (await isFieldOpen(page))) {
+      for (const key of ['\\', '-', '1']) await press(key)
+      if (/[a-zA-Z]|^$/.test(characters[i + 2] ?? '')) await press(' ')
+      continue
+    }
+    if (c === '¹' && characters[i - 1] === '⁻' && (await isFieldOpen(page))) continue
     // The backslash may open a field, where the names are MathLive's.
     await press('\\')
     const isInField = await isFieldOpen(page)
@@ -219,6 +273,8 @@ async function type(page: Page, text: string, style: Style): Promise<boolean> {
     for (const letter of name) await press(letter)
     // This finishes it, and in the text it's a space too.
     const next = characters[i + 1]
+    // In the text, the start of a limit opens a field.
+    if (c === '∫' && (next === '_' || next === '^')) continue
     if (isInField) {
       if (next === undefined || /[a-zA-Z]/.test(next) || names.some((n) => n.startsWith(name + next))) await press(' ')
     }
@@ -231,7 +287,9 @@ async function type(page: Page, text: string, style: Style): Promise<boolean> {
 }
 
 const withoutParens = (e: Expr): Expr =>
-  JSON.parse(JSON.stringify(e, (_, value) => {
+  JSON.parse(JSON.stringify(e, (key, value) => {
+    // `∫ (x : ℝ), f x` is `∫ x : ℝ, f x`.
+    if (key === 'bracketed') return undefined
     while (value?.kind === 'paren') value = value.body
     return value
   })) as Expr

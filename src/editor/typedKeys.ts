@@ -9,7 +9,7 @@
 import type { MathfieldElement } from 'mathlive'
 import { SYMBOLS } from '../core/fromLatex.ts'
 import { abbreviationSymbols } from './abbreviations.ts'
-import { ABBREVIATIONS, LEAN_COMMANDS } from './typing.ts'
+import { ABBREVIATIONS, LEAN_COMMANDS, isIntegers } from './typing.ts'
 
 /** The text on each side of the cursor. */
 export interface Typed {
@@ -35,9 +35,9 @@ const COMMAND = /\\[^\s\\]*$/
 /** These draw a box, so there's no one symbol that was typed. */
 const LAYOUTS = new Set(['frac', 'pmod'])
 
-/** The Lean for a `\command` in a field. */
-export const fieldSymbol = (name: string): string | undefined =>
-  name in LEAN_COMMANDS ? abbreviationSymbols[name] : SYMBOLS.get(ABBREVIATIONS[name]?.slice(1) ?? name)
+/** The Lean for a `\command` in a field, typed after `before`. */
+export const fieldSymbol = (name: string, before = ''): string | undefined =>
+  isIntegers(name, before) ? 'ℤ' : name in LEAN_COMMANDS ? abbreviationSymbols[name] : SYMBOLS.get(ABBREVIATIONS[name]?.slice(1) ?? name)
 
 const stateOf = (field: MathfieldElement) => `${field.position} ${field.selectionIsCollapsed} ${field.value}`
 
@@ -58,7 +58,7 @@ function settle(field: MathfieldElement): Keys | undefined {
     let before: string | null = null
     if (wasCommand && !isCommand) {
       const name = keys.chosen ?? COMMAND.exec(typed.before)?.[0].slice(1) ?? ''
-      const symbol = LAYOUTS.has(name) ? undefined : (fieldSymbol(name) ?? abbreviationSymbols[name])
+      const symbol = LAYOUTS.has(name) ? undefined : (fieldSymbol(name, typed.before.replace(COMMAND, '')) ?? abbreviationSymbols[name])
       if (symbol && key !== 'Escape') before = typed.before.replace(COMMAND, () => symbol) + (isCharacter ? key : '')
     } else if (/^\d$/.test(key) && !isCommand && /(?<=[\p{L}\p{N}'])(_|[₀-₉])$/u.test(typed.before)) {
       // `x_1` is x₁ in a field.

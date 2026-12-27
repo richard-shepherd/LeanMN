@@ -9,7 +9,7 @@
  * fraction or an exponent, and brackets that depend on another line are drawn.
  */
 import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, isTakenFrom, needsBrackets, type Binder, type Box, type CoeOp, type Expr, type LogicOp, type Mark, type RelationOp } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, isTakenFrom, needsBrackets, type Binder, type Box, type CoeOp, type Expr, type LogicOp, type Mark, type Next, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -125,6 +125,23 @@ class Renderer {
         const body = this.bracketed(e.body, bigOpPrec(e.op), 'last')
         return `${BIG_OP_LATEX[e.op]}_{${binders}} ${this.breaks(last.end, e.body.start)}${body}`
       }
+      case 'integral': {
+        const { op, binder, limits, set, measure } = e
+        if (measure) this.hideEnd(e.body, '∂')
+        // Its lines would be typed separately, and its variable only comes at the end, so it has to be on one line. If it isn't, a break
+        // is lost here, and toLatexLines notices.
+        const body = new Renderer('', this.hidden).bracketed(e.body, PREC.integral, 'last')
+        const name = toLatex(binder.names[0]!)
+        // A type goes below, as for a sum, unless something else is there.
+        const isTypeBelow = binder.type && !limits && !set
+        const variable = binder.type && !isTypeBelow ? brackets(`${name} : ${typeLatex(binder.type)}`) : name
+        const below = limits ? toLatex(limits.from) : set ? toLatex(set) : isTypeBelow ? binderLatex(binder) : ''
+        const above = limits ? toLatex(limits.to) : op === '∫⁻' ? '\\lminus' : ''
+        // `∂κ a` is drawn as dκ(a)(x) would be, with brackets: d(κ a)(x).
+        const of = measure && (measure.kind === 'name' ? nameLatex(measure.text) : measure.kind === 'paren' ? toLatex(measure) : brackets(toLatex(measure)))
+        const ending = of ? `${of}${binder.type && !isTypeBelow ? variable : brackets(name)}` : variable
+        return `\\int${below && `_{${below}}`}${above && `^{${above}}`} ${body}\\,\\differentialD ${ending}`
+      }
       case 'relation':
         // A relation on the left without brackets is a chain, as in a = b = c.
         return (
@@ -178,7 +195,7 @@ class Renderer {
           .join('\\,')
       case 'binary': {
         const prec = BINARY[e.op]
-        if ((e.op === '-' || (e.op === '^' && e.left.kind === 'paren')) && !this.breaks(e.left.end, e.right.start)) this.hideEnd(e.left)
+        if ((e.op === '+' || e.op === '-' || (e.op === '^' && e.left.kind === 'paren')) && !this.breaks(e.left.end, this.source.indexOf(e.op, e.left.end))) this.hideEnd(e.left, e.op === '^' ? 'token' : e.op)
         switch (e.op) {
           case '/':
             return `\\frac{${this.unwrapped(e.left, 'top')}}{${this.unwrapped(e.right, 'bottom')}}`
@@ -267,7 +284,7 @@ class Renderer {
   }
 
   /** Hides one pair of brackets at the end of `e`, if they're there because of what comes next. */
-  private hideEnd(e: Expr, next: 'token' | '|' = 'token') {
+  private hideEnd(e: Expr, next: Next = 'token') {
     const end = endNeedingBrackets(e, next)
     // `f (x⁻¹ !) y` keeps its brackets, as `argument` would give it some.
     if (end?.kind === 'paren' && !showsInverse(end.body)) this.hidden.add(end)

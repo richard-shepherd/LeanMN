@@ -1,4 +1,4 @@
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, endNeedingBrackets, isTakenFrom, needsBrackets, type Binder, type Expr, type Mark } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, endNeedingBrackets, isTakenFrom, needsBrackets, type Binder, type Expr, type Next } from './tree.ts'
 
 /** Prints a tree as Lean in Mathlib style, adding brackets only where Lean needs them. */
 export const toLean = (e: Expr): string => new Printer(false).print(e)
@@ -44,7 +44,7 @@ class Printer {
           return `${e.delimiter}${pad(body[0]!)}${body}${pad(body.at(-1)!)}${e.delimiter}`
         }
         if (e.delimiter === '|' && e.body.kind !== 'paren' && barsNeedBrackets(e.body)) return `|(${this.print(e.body)})|`
-        return `${e.delimiter}${this.print(this.before(e.delimiter, e.body))}${e.delimiter}`
+        return `${e.delimiter}${this.print(this.before(e.delimiter === '|' ? '|' : 'token', e.body))}${e.delimiter}`
       }
       case 'tuple':
         return `(${e.items.map((part) => this.print(part)).join(', ')})`
@@ -58,9 +58,14 @@ class Printer {
         return `{${this.binder(e.binder)} | ${this.print(e.body)}}`
       case 'bigOp':
         return `${e.op} ${e.binders.map((b) => this.binder(b)).join(' ')}, ${this.bracketed(e.body, bigOpPrec(e.op), 'last')}`
+      case 'integral': {
+        const range = e.limits ? ` in ${this.print(e.limits.from)}..${this.print(e.limits.to)}` : e.set ? ` in ${this.print(e.set)}` : ''
+        const body = this.bracketed(e.measure ? this.before('∂', e.body) : e.body, PREC.integral, 'last')
+        return `${e.op} ${this.binder(e.binder)}${range}, ${body}${e.measure ? ` ∂${this.bracketed(e.measure, PREC.mul, 'last')}` : ''}`
+      }
       case 'binary': {
         const prec = BINARY[e.op]
-        const left = e.op === '-' || e.op === '^' ? this.before(e.op, e.left) : e.left
+        const left = e.op === '+' || e.op === '-' ? this.before(e.op, e.left) : e.op === '^' ? this.before('token', e.left) : e.left
         return infix(this.bracketed(left, prec.left, prec.self), e.op, this.bracketed(e.right, prec.right, 'last'))
       }
       case 'relation': {
@@ -68,10 +73,10 @@ class Printer {
         return e.modulus ? `${text} [${e.modulus.kind} ${this.print(e.modulus.n)}]` : text
       }
       case 'mark':
-        return `${this.beforePostfix(this.before(e.op, e.arg))}${e.op}`
+        return `${this.beforePostfix(this.before('token', e.arg))}${e.op}`
       case 'factorial': {
         // `n!` would be a name.
-        const arg = this.beforePostfix(this.before('!', e.arg))
+        const arg = this.beforePostfix(this.before('token', e.arg))
         return /[\p{L}\p{N}_'!?]$/u.test(arg) ? `${arg} !` : `${arg}!`
       }
       case 'card':
@@ -87,7 +92,7 @@ class Printer {
         return infix(this.bracketed(e.left, prec.left, prec.self), e.op, this.bracketed(e.right, prec.right, 'last'))
       }
       case 'app':
-        return [e.fn, ...e.args.map((arg, i) => (i < e.args.length - 1 ? this.before('argument', arg) : arg))].map((part) => this.bracketed(part, PREC.atom)).join(' ')
+        return [e.fn, ...e.args.map((arg, i) => (i < e.args.length - 1 ? this.before('token', arg) : arg))].map((part) => this.bracketed(part, PREC.atom)).join(' ')
       case 'quantifier':
         return `${e.op} ${e.binders.map((b) => this.binder(b)).join(' ')}, ${this.print(e.body)}`
       case 'fun':
@@ -96,11 +101,11 @@ class Printer {
   }
 
   /** Puts brackets around the end of `e` if it needs them before `next`. */
-  private before(next: '-' | '^' | '!' | Mark | '|' | '‖' | 'argument', e: Expr): Expr {
+  private before(next: Next, e: Expr): Expr {
     if (this.isAsRead) return e
-    const end = endNeedingBrackets(e, next === '|' ? '|' : 'token')
+    const end = endNeedingBrackets(e, next)
     // Something that already ends with a bracket, or will, is all right.
-    if (!end || end.kind === 'paren' || !this.print(e).endsWith(end.kind === 'abs' ? '|' : ' !')) return e
+    if (!end || end.kind === 'paren' || (end.kind !== 'integral' && !this.print(e).endsWith(end.kind === 'abs' ? '|' : ' !'))) return e
     const replace = (part: Expr): Expr => {
       if (part === end) return { kind: 'paren', body: end, start: end.start, end: end.end }
       switch (part.kind) {
@@ -115,6 +120,7 @@ class Printer {
         case 'relation':
           return { ...part, right: replace(part.right) }
         case 'bigOp':
+        case 'integral':
         case 'quantifier':
         case 'fun':
           return { ...part, body: replace(part.body) }

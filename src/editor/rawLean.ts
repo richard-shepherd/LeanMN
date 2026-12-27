@@ -5,7 +5,7 @@
  * It goes by the keys alone, so it can't tell what's written the same in both. `V(H)`, Mathlib's vertices of a graph, is a product here,
  * as `x(y)` has to be.
  */
-import { SYMBOLS, FIELD_COMMANDS } from '../core/fromLatex.ts'
+import { FIELD_COMMANDS, INTEGRAL_PROBLEM, SYMBOLS } from '../core/fromLatex.ts'
 import { KEYWORDS, UnsupportedError, parseExpr } from '../core/parser.ts'
 import type { Names } from '../core/scope.ts'
 import type { Expr } from '../core/tree.ts'
@@ -47,6 +47,12 @@ export function isOnlyLean(before: string, key: string, isInBrackets: boolean, n
   return /[\p{L}\p{N}_(⟨|\\-]/u.test(key) && AFTER_WORD.test(before)
 }
 
+/**
+ * Whether what's been typed has an integral as in a textbook, `∫_a^b f x` or `∫ f x dx`, which isn't Lean, so it can't be kept as it was
+ * typed. If it can't be converted either, it has to stay as math, which says that it isn't saved.
+ */
+export const isTextbook = (typed: string): boolean => /∫⁻?[_^]|∫[^,∫]*[^\p{L}\p{N}_'.]d\p{L}[^,]*$/u.test(typed)
+
 /** What puts each symbol in a field, for those of Lean's abbreviations that MathLive doesn't have. */
 const LATEX = new Map<string, string>()
 for (const [name, symbol] of SYMBOLS) if (!['frac', 'pmod', 'sqrt'].includes(name) && !LATEX.has(symbol)) LATEX.set(symbol, `\\${name}`)
@@ -62,7 +68,7 @@ function latexFor(symbol: string, before: string): string | undefined {
   const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(symbol)
   if (digit >= 0 && symbol.length === 1) return /[\p{L}_']$/u.test(before) ? `_{${digit}}` : undefined
   // In a field, a power after `f x` is of all of it, but Lean's `f x⁻¹` is f of x⁻¹.
-  if (symbol === '⁻¹' && /(?<=[\p{L}\p{N}_')\]}⟩])\s+[^\s]*[\p{L}\p{N}_')\]}⟩]$|[\p{L}\p{N}_'#]\([^()]*\)$|#[^\s]*$/u.test(before)) return undefined
+  if (symbol === '⁻¹' && !isTextbook(before) && /(?<=[\p{L}\p{N}_')\]}⟩])\s+[^\s]*[\p{L}\p{N}_')\]}⟩]$|[\p{L}\p{N}_'#]\([^()]*\)$|#[^\s]*$/u.test(before)) return undefined
   // `⌊x⌋₊`.
   if (symbol === '₊') return /[⌋⌉]$/.test(before) ? '_{+}' : undefined
   return LATEX.get(symbol)
@@ -73,6 +79,8 @@ const isFieldName = (name: string) => fieldNames.includes(name)
 /** Whether `key` can be more of the field's own command `\name`. */
 export const continuesName = (name: string, key: string) => fieldNames.some((n) => n.startsWith(name + key))
 const abbreviations = Object.entries(abbreviationSymbols)
+/** The same for Lean's abbreviations. A space ends them all. */
+export const continuesAbbreviation = (name: string, key: string) => key.length === 1 && key !== ' ' && abbreviations.some(([a]) => a.startsWith(name + key))
 
 /**
  * What to do about a key typed after `\name`, which comes after `before`:
@@ -101,7 +109,7 @@ export function commandKey(before: string, name: string, key: string): 'field' |
 }
 
 /** Whether something without a Lean version is only unfinished, so should stay as it's drawn. */
-export const isUnfinished = (problem: string) => problem === 'empty box' || problem === 'unmatched bracket'
+export const isUnfinished = (problem: string) => problem === 'empty box' || problem === 'unmatched bracket' || problem.startsWith(INTEGRAL_PROBLEM)
 
 /** What an expression means, as text, whatever brackets it has, and however its `↦` are spelled. */
 export const meaningOf = (e: Expr): string =>

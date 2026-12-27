@@ -202,6 +202,27 @@ describe('logic, quantifiers and sets', () => {
     ['\\left\\{a, b\\right\\}\\subseteq\\left\\{x : ℤ\\mid\\mathrm{Odd}\\,x\\right\\}', '{a, b} ⊆ {x : ℤ | Odd x}'],
     ['\\left\\{n\\mid n\\mid 6\\right\\}', '{n | n ∣ 6}'],
     ['\\sum_{i\\in s}f\\,i+1', '∑ i ∈ s, f i + 1'],
+    // Integrals, as typed: the d is still a letter.
+    ['\\int_0^1x^2dx', '∫ x in 0..1, x ^ 2'],
+    ['\\int_{0}^{\\pi}\\sin x dx'.replace('\\sin', 'sin\\,'), '∫ x in 0..π, sin x'],
+    ['\\int_0^12xdx=1', '∫ x in 0..1, 2 * x = 1'],
+    ['\\int_{s}f\\,x\\,dx+1', '(∫ x in s, f x) + 1'],
+    ['\\int_{\\left(x : \\R\\right)}x^2dx', '∫ (x : ℝ), x ^ 2'],
+    ['\\int f\\,x\\,dx', '∫ x, f x'],
+    ['\\int f\\,x\\,d\\mu(x)', '∫ x, f x ∂μ'],
+    ['\\int f\\,x\\,d(\\mu+\\nu)(x)', '∫ x, f x ∂(μ + ν)'],
+    ['\\int^-_{s}f\\,x\\,d\\mu(x)', '∫⁻ x in s, f x ∂μ'],
+    ['\\int_0^1\\int_0^{x}x\\,y\\,dydx', '∫ x in 0..1, ∫ y in 0..x, x * y'],
+    ['\\int_a^{b}f\\,t\\,d\\left(t : ℝ\\right)', '∫ (t : ℝ) in a..b, f t'],
+    ['\\int c\\,d\\_', '∫ _, c'],
+    // A d that's a letter of something else.
+    ['\\int_{s}dist\\,x\\,y\\,dx', '∫ x in s, dist x y'],
+    ['\\int_{s}f\\,(id\\,x)dx', '∫ x in s, f (id x)'],
+    // What follows the dx.
+    ['\\int_0^1xdx(y+1)', '(∫ x in 0..1, x) * (y + 1)'],
+    ['\\frac{\\int_0^1xdx}{2}', '(∫ x in 0..1, x) / 2'],
+    ['2\\int_0^1xdx\\cdot 3', '2 * (∫ x in 0..1, x) * 3'],
+    ['-\\int_{b}^{a}f\\,x\\,dx', '-∫ x in b..a, f x'],
     ["\\sum'_{n : ℕ}f\\,n+1", "∑' n : ℕ, f n + 1"],
     // As it looks, but as Lean has it with a `*`.
     ['ab\\smul x', '(a * b) • x'],
@@ -238,12 +259,17 @@ describe('logic, quantifiers and sets', () => {
     ['\\sum_{\\left(i : ι\\right)\\,\\left(j : κ\\right)}f\\,i\\,j', '∑ (i : ι) (j : κ), f i j'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 
-  test.each(['a, b', 'a\\neg b', '\\mapsto x', '2x\\mapsto x', 'x^2\\mapsto x', '\\sum_{i=0}^{n}i', '\\sum i', "\\sum' i", '\\sum_{i}^{\\doubleprime}i', "\\bigcup'_{i}s"])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
+  test.each(['a, b', 'a\\neg b', '\\mapsto x', '2x\\mapsto x', 'x^2\\mapsto x', '\\int x', '\\int_0^1dx', '\\int^1xdx', '\\int_{y : ℝ}xdx', '\\int x, f\\,x', '\\int xdx^2', '\\sum_{i=0}^{n}i', '\\sum i', "\\sum' i", '\\sum_{i}^{\\doubleprime}i', "\\bigcup'_{i}s"])('unsupported: %s', (latex) => expect(() => convert(latex)).toThrow())
 
   test('keeps MOD and PMOD', () => {
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [MOD n]')).toBe('a ≡ b [MOD n]')
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a ≡ c [PMOD n]')).toBe('a ≡ b [PMOD n]')
     expect(matchSpelling('a ≡ b [ZMOD n]', 'a = c')).toBe('a ≡ b [ZMOD n]')
+  })
+
+  test("keeps an integral's type without brackets", () => {
+    expect(matchSpelling('∫ (x : ℝ) in 0..1, x = ∫ (x : ℝ) in s, y', '∫ x : ℝ in 0..1, x = 2')).toBe('∫ x : ℝ in 0..1, x = ∫ x : ℝ in s, y')
+    expect(matchSpelling('∫ (x : ℝ) in 0..1, x', '∫ (x : ℝ) in 0..2, x')).toBe('∫ (x : ℝ) in 0..1, x')
   })
 
   test('keeps the spelling of a function, and new ones get ↦', () => {

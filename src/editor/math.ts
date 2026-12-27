@@ -56,7 +56,7 @@ import { MathfieldElement } from 'mathlive'
 import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
 import { findMathRanges, tryParse } from '../core/scanner.ts'
-import { endsInFunction } from '../core/tree.ts'
+import { endsInFunction, endsInIntegral } from '../core/tree.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMath } from '../ui/math.ts'
 import { hoverCoords } from './boxCoords.ts'
@@ -65,7 +65,7 @@ import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
 import { canContinue, endsWithWord, findSlot } from './slot.ts'
-import { asLean, commandKey, continuesName, isOnlyLean, lastWord, isUnfinished } from './rawLean.ts'
+import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord } from './rawLean.ts'
 import { fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
   LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
@@ -259,6 +259,15 @@ function isOpenFunction(lean: string): boolean {
   return typeof e !== 'string' && endsInFunction(e)
 }
 
+/**
+ * Whether what's typed after this math as text may be more of its last part: a `fun`, or an integral. If the integral has been drawn,
+ * what's typed after its dx is outside it, so this is only for math that's being typed as Lean.
+ */
+function isOpenAsText(lean: string): boolean {
+  const e = lean.includes('∫') ? tryParse(tokenize(lean)) : ''
+  return (typeof e !== 'string' && endsInIntegral(e)) || isOpenFunction(lean)
+}
+
 /** The expression that's being typed as text after `tr`, given all the math in the new text. */
 function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathState['typing'] {
   const { head } = tr.newSelection.main
@@ -274,7 +283,7 @@ function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathStat
     const piece = pieces.find((p) => old.from <= p.expression && p.expression <= old.to)
     if (piece) {
       const to = endOfExpression(pieces, piece)
-      if (to < head && /^[ \t]+$/.test(tr.newDoc.sliceString(to, head)) && isOpenFunction(tr.newDoc.sliceString(piece.expression, to))) return { from: piece.expression, to: head }
+      if (to < head && /^[ \t]+$/.test(tr.newDoc.sliceString(to, head)) && isOpenAsText(tr.newDoc.sliceString(piece.expression, to))) return { from: piece.expression, to: head }
       return isTouching(piece.expression, to) ? { from: piece.expression, to } : null
     }
     return tr.newDoc.lineAt(old.from).to >= head ? old : null
@@ -430,7 +439,7 @@ function keepChanges(view: EditorView): ChangeSet {
   const { lean, text, problem, isFinished: isEditFinished } = convertEdit(view.state.doc.toString(), piece, end, latex)
   // What isn't drawn stays as it was typed.
   const typed = problem !== null && !isUnfinished(problem) && piece.place !== 'comment' ? typedText(field) : null
-  const raw = typed && asLean(typed, null)
+  const raw = typed && !isTextbook(typed.before + typed.after) && asLean(typed, null)
   // Without a Lean version, the text gets what was last saved from the field.
   const insert = raw ? (raw.before + raw.after).trim() : (lean ?? editing.lean)
   const changes =
@@ -921,8 +930,9 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   if (!typed) return false
   const [, before, name] = (field.mode === 'latex' && /^([^]*)\\([^\s\\]*)$/.exec(typed.before)) || [null, typed.before, null]
   const character = isCharacter ? key : ''
+  const hasLean = !isTextbook(before!) || leanAtCursor(view, field) !== null
   if (name === null) {
-    if (field.mode === 'math' && isCharacter && isOnlyLean(before!, key, isInBrackets(field), () => namesInField(view))) {
+    if (field.mode === 'math' && isCharacter && hasLean && isOnlyLean(before!, key, isInBrackets(field), () => namesInField(view))) {
       // The field may have taken the word for a product, or for something with no Lean, so what's before it is converted without it.
       const word = lastWord(before!)
       for (let i = 0; i < word.trimEnd().length + (word ? 1 : 0); i++) field.executeCommand('deleteBackward')
@@ -933,9 +943,18 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   }
   const what = commandKey(before!, name!, key)
   if (what === 'wait') return false
+  if (what === 'lean' && !hasLean) {
+    const symbol = abbreviationSymbols[name!]
+    if (symbol === undefined || continuesAbbreviation(name!, key)) return false
+    // It can't be typed as Lean yet, so the symbol goes in as it is. The rest of a half-read command could be saved as something else.
+    field.executeCommand(['complete', 'reject'])
+    field.insert(symbol)
+    setTyped(field, { ...typed, before: before! + symbol })
+    return !isCharacter || key === ' '
+  }
   if (what === 'field') {
     // Any key that can't be more of the name finishes it. In Lean, a space after a letter also separates it from what's next, as in `f \a \b`.
-    const symbol = fieldSymbol(name!) ?? abbreviationSymbols[name!]
+    const symbol = fieldSymbol(name!, before!) ?? abbreviationSymbols[name!]
     if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) && !ENDS_ROUND.test(symbol) : continuesName(name!, key))) return false
     if (LEAVES_BOX.test(symbol) || ENDS_ROUND.test(symbol)) {
       // While the command is there, the cursor counts as in that, not in a box.
@@ -1002,7 +1021,7 @@ function editAsLean(view: EditorView, raw?: Typed): boolean {
     lean = convertEdit(view.state.doc.toString(), piece, end, latex).lean
     if (lean === null && editing) {
       const typed = typedText(editing.field)
-      if (typed) return editAsLean(view, typed)
+      if (typed && !isTextbook(typed.before + typed.after)) return editAsLean(view, typed)
     }
     // It isn't known what was typed, and a guess could lose some of it. It stays as math, which says that it isn't saved.
     if (lean === null) return true
@@ -1079,6 +1098,7 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
 
   const { pieces: allPieces, typing } = view.state.field(mathState)
   if (!main.empty || typing) return false
+  if ((key === '_' || key === '^') && startIntegral(view, key)) return true
   // Next to math in a comment, typing is more of the comment.
   const pieces = allPieces.filter((p) => !p.place)
   const canBeMath = /[^\s:;,)\]}]/.test(key)
@@ -1120,6 +1140,29 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
     noteKey(field, key)
     typeInto(field, key, () => namesInField(view))
   }
+  return true
+}
+
+/**
+ * Opens a field for an integral at the start of some math, once its `\int` has the `_` or `^` of a limit. A `\` there is typed as text,
+ * as it's often a type, and in text `\int` is Lean's ℤ.
+ */
+function startIntegral(view: EditorView, key: string): boolean {
+  const { head } = view.state.selection.main
+  const sign = /\\int(egral)?$/.exec(view.state.sliceDoc(view.state.doc.lineAt(head).from, head))?.[0]
+  if (!sign) return false
+  const from = head - sign.length
+  const text = view.state.sliceDoc(0, from) + view.state.sliceDoc(head)
+  const expression = findSlot(text, from, '(')
+  if (expression === null) return false
+  view.dispatch({ changes: { from, to: head }, selection: { anchor: from }, userEvent: 'input.type' })
+  startEditing(view, { from, to: from, latex: '', expression }, 'end')
+  const field = view.state.field(mathState).editing?.field
+  if (!field) return true
+  field.insert('\\int')
+  setTyped(field, { before: '∫', after: '' })
+  noteKey(field, key)
+  typeInto(field, key, () => namesInField(view))
   return true
 }
 

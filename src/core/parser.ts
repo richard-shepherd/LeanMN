@@ -12,6 +12,7 @@ import {
   BINARY,
   BINDER_PREDICATES,
   COE_OPS,
+  INTEGRAL_OPS,
   LOGIC,
   MARKS,
   MOD_KINDS as MOD_KIND_LIST,
@@ -21,6 +22,7 @@ import {
   type BinaryOp,
   type Binder,
   type Expr,
+  type IntegralOp,
   type LogicOp,
   type Mark,
   type ModKind,
@@ -102,8 +104,8 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
   }
 
   /**
-   * A number, name, `_`, bracketed expression, `|x|`, `√x`, `#s` or `∑ i, x`; null if the next token doesn't start one.
-   * As a function's argument, the last four aren't read. The `|` could as well be closing a `|x|`. Lean does take `f √x`,
+   * A number, name, `_`, bracketed expression, `|x|`, `√x`, `#s`, `∑ i, x` or `∫ x, f x`; null if the next token doesn't start one.
+   * As a function's argument, the last five aren't read. The `|` could as well be closing a `|x|`. Lean does take `f √x`,
    * but we don't draw it.
    */
   function plainAtom(isArgument: boolean): Expr | null {
@@ -181,7 +183,41 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
       const body = arithmetic(bigOpPrec(op))
       return { kind: 'bigOp', op, binders, body, start, end: body.end }
     }
+    const integralOp = INTEGRAL_OPS.find((o) => o === text)
+    if (integralOp) return integral(integralOp)
     return null
+  }
+
+  /** `∫ x in a..b, f x`, `∫ x in s, f x`, `∫ x, f x` or `∫ x : ℝ, f x`, with or without `∂μ`. */
+  function integral(op: IntegralOp): Expr {
+    const { start } = tokens[pos++]!
+    const binders = binderList()
+    const [binder] = binders
+    if (binders.length > 1 || binder!.names.length > 1 || binder!.predicate) fail()
+    let limits: { from: Expr; to: Expr } | undefined
+    let set: Expr | undefined
+    if (tokens[pos]?.text === 'in') {
+      pos++
+      const from = logic(0)
+      // Mathlib has no `∫⁻ x in a..b`.
+      if (op === '∫' && isSym('..')) {
+        pos++
+        limits = { from, to: logic(0) }
+      } else {
+        // `∫ s in (s : Set ℝ), f s` would look like `∫ (s : Set ℝ), f s`.
+        if (from.kind === 'typed' && from.body.kind === 'name' && from.body.text === (binder!.names[0] as { text?: string }).text) fail()
+        set = from
+      }
+    }
+    if (!isSym(',')) fail()
+    pos++
+    const body = arithmetic(PREC.integral)
+    let measure: Expr | undefined
+    if (isSym('∂')) {
+      pos++
+      measure = arithmetic(PREC.mul)
+    }
+    return { kind: 'integral', op, binder: binder!, ...(limits && { limits }), ...(set && { set }), body, ...(measure && { measure }), start, end: (measure ?? body).end }
   }
 
   /** `fun x y ↦ e`, `fun x : T ↦ e` or `fun (x : T) y ↦ e`. Patterns, as in `fun (x, y) ↦ e`, aren't supported. */

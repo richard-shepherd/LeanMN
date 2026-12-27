@@ -3,7 +3,7 @@
  * both WA-style math and plain Lean, such as `a * b ^ 2 / 3 + 1`, can be typed and come out right.
  */
 import type { MathfieldElement } from 'mathlive'
-import { OPERATOR_LATEX, endsWithFunction } from '../core/fromLatex.ts'
+import { DIFFERENTIAL, OPERATOR_LATEX, endsWithFunction, typedDifferentials } from '../core/fromLatex.ts'
 import { plainLetter, type FieldLetter } from '../core/renaming.ts'
 import type { Names } from '../core/scope.ts'
 import { PALE_MACROS } from '../ui/paleSymbols.ts'
@@ -31,11 +31,27 @@ const ABBREVIATION = new RegExp(`\\\\(${Object.keys(ABBREVIATIONS).join('|')})(?
  * abbreviations, as a field also uses `\subset` for a ⊂ that's already there. So whatever finishes a command goes through `completeCommand`.
  * `\equiv` isn't one of them: it's ≡, though Lean's is ≃, which isn't drawn.
  */
-export const LEAN_COMMANDS: Record<string, string> = { subset: '\\subseteq', ssubset: '\\subset', varphi: '\\mathit{ϕ}', vartheta: '\\mathit{ϑ}' }
+export const LEAN_COMMANDS: Record<string, string> = { subset: '\\subseteq', ssubset: '\\subset', varphi: '\\mathit{ϕ}', vartheta: '\\mathit{ϑ}', integral: '\\int' }
+
+/**
+ * Whether `\name` after `before` is Lean's `\int`, for ℤ, not an integral. That's what it is after a `:`, as in `(n : \int)`, where an
+ * integral can't come. Anywhere else in math it's ∫, as in LaTeX, whose name in Lean is `\integral`.
+ */
+export const isIntegers = (name: string, before: string): boolean => name === 'int' && /:\s*$/.test(before)
+
+/** What's just before the `\command` being typed, if that's a `:`. */
+function textBeforeCommand(field: MathfieldElement): string {
+  let atom = modelOf(field)?.at(field.position)
+  if (atom?.parent?.type === 'latexgroup') atom = atom.parent
+  do atom = atom?.leftSibling
+  while (atom && /^spac/.test(atom.type))
+  return atom?.value ?? ''
+}
 
 /** Finishes the `\command` being typed, as its name is so far. */
 export function completeCommand(field: MathfieldElement) {
-  const latex = LEAN_COMMANDS[commandBeforeCursor(field) ?? '']
+  const name = commandBeforeCursor(field) ?? ''
+  const latex = isIntegers(name, textBeforeCommand(field)) ? 'ℤ' : LEAN_COMMANDS[name]
   field.executeCommand(['complete', latex ? 'reject' : 'accept-all'])
   if (latex) field.insert(latex)
 }
@@ -45,7 +61,9 @@ export function setUpTyping(field: MathfieldElement) {
   // First, as what follows has the field draw its math again.
   setUpPrimedSums(field)
   field.inlineShortcuts = SHORTCUTS
-  field.macros = { ...field.macros, ...PALE_MACROS, ...ABBREVIATIONS }
+  // The d of a dx, as one item, so that the cursor doesn't go inside.
+  const differential = { [DIFFERENTIAL.slice(1)]: { def: '\\mathrm{d}', args: 0, captureSelection: true } }
+  field.macros = { ...field.macros, ...PALE_MACROS, ...differential, ...ABBREVIATIONS }
 }
 
 /** The field's contents, with abbreviations replaced by ordinary LaTeX. */
@@ -90,6 +108,7 @@ interface Atom {
   lastChild?: Atom
   command?: string
   superscript?: Atom[]
+  subscript?: Atom[]
   /** For a pair of brackets, the opening and closing ones. The closing one is `?` until it's typed. */
   leftDelim?: string
   rightDelim?: string
@@ -231,6 +250,10 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   }
   let before = beforeCursor(field)
   if (!before) return false
+  // Not a key that could go on with a name, or with dμ(x).
+  if (/[^\p{L}\p{N}_'\\(.^]/u.test(key)) before = finishDifferentials(field, before, key, names)
+  if (typeInLimit(field, before, key)) return true
+  before = beforeCursor(field)!
 
   if (key === ' ') {
     space(field, before, names)
@@ -330,6 +353,79 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
   return false
 }
 
+const INTEGRAL = /^(\\int(?![a-zA-Z])|∫)/
+
+/**
+ * Turns the plain `d` of a dx that's just been typed into one that can't be a letter, and is drawn upright. Until the key after it, it
+ * could be the start of a name, such as `dist`.
+ */
+function finishDifferentials(field: MathfieldElement, before: Before, key: string, names: () => Names): Before {
+  const items = before.items.map((item) => item.trim())
+  if (!items.includes('d') || !items.some((item) => INTEGRAL.test(item))) return before
+  const found = typedDifferentials(items.map(expandAbbreviations), names())
+  if (found.length === 0) return before
+  const typed = typedText(field)
+  const fromEnd = field.lastOffset - field.position
+  for (const i of found.reverse()) {
+    const from = before.starts[i]!
+    field.selection = { ranges: [[from, from + 1]] }
+    field.insert(DIFFERENTIAL)
+  }
+  field.position = field.lastOffset - fromEnd
+  // Reading what's been typed takes the key into account, but the field is still to be given it.
+  if (typed?.before.endsWith(key)) {
+    setTyped(field, { ...typed, before: typed.before.slice(0, -key.length) })
+    noteKey(field, key)
+  }
+  return beforeCursor(field)!
+}
+
+/** The keys that are different below or above an integral's sign, where `\int_0^1 x` has to go from one place to the next. */
+function typeInLimit(field: MathfieldElement, { branch, items }: Before, key: string): boolean {
+  const parent = modelOf(field)?.at(field.position)?.parent
+  if (!INTEGRAL.test(parent?.command ?? '') || (branch !== 'subscript' && branch !== 'superscript')) return false
+  const isBlank = items.every(isEmpty)
+  if (isBlank) {
+    // `∫⁻`. With a lower limit, it's the start of an upper one, such as −1.
+    if (key !== '-' || branch !== 'superscript' || parent!.subscript) return false
+    field.insert('\\lminus')
+    field.executeCommand('moveAfterParent')
+    return true
+  }
+  if (/\d/.test(key)) {
+    // By itself, MathLive would leave after the first digit, and x^10 is dealt with where it's put back.
+    field.insert(key)
+    return true
+  }
+  if (key === ' ') {
+    if (isOperator(items.at(-1))) return true
+    field.executeCommand('moveAfterParent')
+    return true
+  }
+  if (key === (branch === 'subscript' ? '^' : '_')) {
+    field.executeCommand('moveAfterParent')
+    field.executeCommand(key === '^' ? 'moveToSuperscript' : 'moveToSubscript')
+    return true
+  }
+  // `\int_0^1x` is like `x^2y`.
+  if (branch === 'superscript' && /^\p{L}$/u.test(key) && items.every((item) => /^\d$/.test(item.trim()))) field.executeCommand('moveAfterParent')
+  return false
+}
+
+/** Whether the cursor is in an integral whose dx hasn't come yet, however deep. */
+function isInIntegral(field: MathfieldElement): boolean {
+  // Not the root, which MathLive has nothing beside.
+  for (let place = modelOf(field)?.at(field.position); place?.parent; place = place.parent) {
+    /** The integrals between here and the cursor that have their dx. */
+    let ended = 0
+    for (let atom: Atom | undefined = place; atom; atom = atom.leftSibling) {
+      if (atom.command === DIFFERENTIAL) ended++
+      else if (INTEGRAL.test(atom.command ?? '') && ended-- === 0) return true
+    }
+  }
+  return false
+}
+
 /**
  * The prime of `∑'` is part of the sign, not a box: ← and → go past it, and Backspace just after the sign or its prime deletes only that.
  * Returns whether the key did one of these.
@@ -395,7 +491,7 @@ function leaveForBar(field: MathfieldElement, before: Before, typed: string | un
   return before
 }
 
-const BIG_OP = /^(\\(sum|prod|bigcup|bigcap)(?![a-zA-Z])|[∑∏⋃⋂])/
+const BIG_OP = /^(\\(sum|prod|bigcup|bigcap|int)(?![a-zA-Z])|[∑∏⋃⋂∫])/
 const ROUND_OPEN = /^(\\lfloor|\\lceil|[⌊⌈])$/
 const ROUND_CLOSE = /^(\\rfloor|\\rceil|[⌋⌉])$/
 
@@ -461,7 +557,8 @@ function space(field: MathfieldElement, before: Before, names: () => Names) {
     const { branch, isInRoot } = before
     // A letter that isn't declared is more likely a function here too: `f a / f b`.
     const letter = plainLetter(before.items.at(-1)?.trim() ?? '')
-    const isUnknown = /^\p{L}$/u.test(letter) && !names().has(letter)
+    // Except in `\int 1/x dx`: it's the integral's variable, which isn't known until the dx.
+    const isUnknown = /^\p{L}$/u.test(letter) && !names().has(letter) && !isInIntegral(field)
     if (branch !== 'subscript' && (isUnknown || endsWithFunction(before.items.join(' '), names()))) {
       isSpace = true
       break
@@ -480,8 +577,16 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
   let start = items.length
   /** How many `⌋` have come whose `⌊` hasn't. They're separate items, unlike `(…)`. */
   let depth = 0
+  /** The same for an integral whose dx has come: all of it is divided. */
+  let ended = 0
   for (; start > 0; start--) {
     const item = items[start - 1]!.trim()
+    if (item === DIFFERENTIAL) ended++
+    else if (ended > 0 && INTEGRAL.test(item)) {
+      ended--
+      continue
+    }
+    if (ended > 0) continue
     if (ROUND_CLOSE.test(item)) depth++
     else if (ROUND_OPEN.test(item) && --depth < 0) break
     if (depth > 0 || ROUND_OPEN.test(item)) continue

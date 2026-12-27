@@ -14,6 +14,8 @@ import { NAMES, inFull, pairs, randomExpr, randomFrom } from './randomMath.ts'
 
 const convert = (latex: string) => fromLatex(latex, undefined, NAMES)
 const count = (text: string, part: string) => text.split(part).length - 1
+/** The brackets for grouping, so not those of dμ(t), where `t` is only ever an integral's variable. */
+const countBrackets = (latex: string) => count(latex, '\\left(') - count(latex, '\\left(t\\right)')
 
 /** Takes out the brackets, leaving the structure they gave. */
 const withoutParens = (e: Expr): Expr =>
@@ -46,9 +48,9 @@ test('Lean drawn as MN converts back to the same Lean, with every bracket it had
     const latex = toLatex(read)
     checked++
     const result = convert(latex)
-    const isSame = onlyAddsBrackets(result, source) && inFull(parseExpr(result)) === inFull(read)
+    const isSame = onlyAddsBrackets(result, source) && inFull(withoutParens(parseExpr(result))) === inFull(withoutParens(read))
     // Every bracket that's drawn is one that someone could have typed.
-    if (!isSame || count(result, '(') < count(latex, '\\left(')) wrong.push(`${source}  →  ${latex}  →  ${result}`)
+    if (!isSame || count(result, '(') < countBrackets(latex)) wrong.push(`${source}  →  ${latex}  →  ${result}`)
   }
   expect(wrong.slice(0, 20)).toEqual([])
   expect(checked).toBeGreaterThan(15_000)
@@ -118,7 +120,15 @@ const NEXT = [
   ['\\left|1-\\left|x\\right|\\right|', '|1 - (|x|)|'],
   ['\\left|\\left|\\left|x\\right|\\right|\\right|', '|(|(|x|)|)|'],
   ['\\left|\\frac{1}{\\left|x\\right|}\\right|', '|1 / (|x|)|'],
+  // The dx shows where an integral ends, but in Lean it would take in the `+ 1`.
+  ['\\int x\\,\\differentialD x+1', '(∫ x, x) + 1'],
+  ['a+c\\int x\\,\\differentialD x-1', 'a + c * (∫ x, x) - 1'],
+  ['\\int_{s}\\int y\\,\\differentialD y\\,\\differentialD x+1', '(∫ x in s, ∫ y, y) + 1'],
+  ['\\int\\int f\\,x\\,y\\,\\differentialD y\\,\\differentialD c\\left(x\\right)', '∫ x, (∫ y, f x y) ∂c'],
+  ['f\\,\\left(\\int x\\,\\differentialD x\\right)+1', 'f (∫ x, x) + 1'],
   // These need none.
+  ['\\int f\\,x\\,\\differentialD c\\left(x\\right)+1', '∫ x, f x ∂c + 1'],
+  ['1+\\int_{0}^{1} x\\,\\differentialD x', '1 + ∫ x in 0..1, x'],
   ['n!+1', 'n ! + 1'],
   ['\\left(n+1\\right)!-1', '(n + 1)! - 1'],
   ['f\\,n!', 'f n !'],
@@ -142,6 +152,9 @@ test.each([
   ['\\left|\\left(\\left|x\\right| - 1\\right)\\right|', '|((|x| - 1))|'],
   ['\\left|1 - \\left(\\left|x\\right|\\right)\\right|', '|1 - ((|x|))|'],
   ['\\left(n!\\right) + 1', '(n !) + 1'],
+  ['\\left(\\int x\\,\\differentialD x\\right) + 1', '((∫ x, x)) + 1'],
+  ['\\left(\\int x\\,\\differentialD x\\right) c', '(∫ x, x) * c'],
+  ['\\left(\\int f\\,x\\,\\differentialD μ\\left(x\\right)\\right) - 1', '(∫ x, f x ∂μ) - 1'],
   // Not brackets for grouping, so there's nothing to double.
   ['\\left|\\left(\\left|x\\right|, y\\right)\\right|', '|(|x|, y)|'],
 ])('typed brackets are saved as a second pair where one is hidden, and drawn: %s', (latex, lean) => {
@@ -176,6 +189,12 @@ test('a function that Lean needs no brackets for gets them, as `f = x ↦ x` wou
 test('brackets that depend on another line are drawn, as each line is typed by itself', () => {
   const source = '(n !)\n  - 1'
   expect(toLatexLines(parseExpr(source), source)![0]).toBe('\\left(n!\\right)')
+  // Not if the token they're for is on the same line.
+  for (const line of ['(n !) -', '(∫ x, f x) +']) {
+    const [first] = toLatexLines(parseExpr(`${line}\n  1`), `${line}\n  1`)!
+    expect(first).not.toContain('\\left(')
+    expect(convert(first!)).toBe(line)
+  }
 })
 
 test.each(['n ! ^ 2', '|x - |y| |'])('Lean already in a file is still drawn, whatever brackets we would add: %s', (lean) =>

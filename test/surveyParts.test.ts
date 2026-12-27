@@ -15,7 +15,7 @@ function blocker(lean: string): string | undefined {
 
 test.each([
   ['∀ᶠ x in l, p x', '∀ᶠ'], ['f =ᵐ[μ] g', '=ᵐ'], ['f =O[l] g', '=O['], ['f^[n] x = y', '^['],
-  ['‖x‖₊ < 1', '‖₊'], ['(f : A →ₗ[R] B) = g', '→ₗ'], ['(f : A →+ B) = g', '→+'], ['1 + -↥n = 2', '↥'], ['l[0] = 1', '['], ['∫ x, f x = 1', '∫'], ['⌊x⌋ₑ = y', '⌋ₑ'],
+  ['‖x‖₊ < 1', '‖₊'], ['(f : A →ₗ[R] B) = g', '→ₗ'], ['(f : A →+ B) = g', '→+'], ['1 + -↥n = 2', '↥'], ['l[0] = 1', '['], ['∮ x in c, f x = 1', '∮'], ['⌊x⌋ₑ = y', '⌋ₑ'],
   ['(if p then 1 else 0) = 1', 'if'], ['f (a := b) = c', ':='], ["x' ⁅ y", '⁅'],
 ])('%s stops at %s', (lean, symbol) => expect(blocker(lean)).toBe(symbol))
 

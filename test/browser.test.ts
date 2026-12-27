@@ -1939,6 +1939,62 @@ test('the uses of the name at the cursor in a math field are highlighted, and th
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD')
 })
 
+test('integrals, as in a textbook', { timeout: 120_000 }, () =>
+  linesAre([
+    ['have g : \\int_0^1 x^2 dx = 1 := by simp', 'have g : ∫ x in 0..1, x ^ 2 = 1 := by simp'],
+    ['have g : \\int_0^10 2x dx+1 = 1 := by simp', 'have g : (∫ x in 0..10, 2 * x) + 1 = 1 := by simp'],
+    ['have g : a = \\int_-\\pi^2\\pi sin x dx := by simp', 'have g : a = ∫ x in -π..2 * π, sin x := by simp'],
+    ['have g : \\int_a ^b xdx - 1 = 1 := by simp', 'have g : (∫ x in a..b, x) - 1 = 1 := by simp'],
+    // The variable needn't be declared, and doesn't look like a function in a denominator or an exponent.
+    ['have g : \\int_1^2 1/u du = 1 := by simp', 'have g : ∫ u in 1..2, 1 / u = 1 := by simp'],
+    ['have g : \\int_1^2 a^u /u du = 1 := by simp', 'have g : ∫ u in 1..2, a ^ u / u = 1 := by simp'],
+    ['have g : 1 = \\int f x dx/2 := by simp', 'have g : 1 = (∫ x, f x) / 2 := by simp'],
+    ['have g : \\int_(x:\\R) f x dx = 1 := by simp', 'have g : ∫ (x : ℝ), f x = 1 := by simp'],
+    ['have g : \\int_s dist x a dx = 1 := by simp', 'have g : ∫ x in s, dist x a = 1 := by simp'],
+    ['have g : 1 = \\int f x d\\mu(x) + 1 := by simp', 'have g : 1 = ∫ x, f x ∂μ + 1 := by simp'],
+    ['have g : \\int^-_s f x d\\mu(x) = 1 := by simp', 'have g : ∫⁻ x in s, f x ∂μ = 1 := by simp'],
+    ['have g : \\int_0^1 \\int_0^x a y dy dx = 1 := by simp', 'have g : ∫ x in 0..1, ∫ y in 0..x, a * y = 1 := by simp'],
+    ['have g : a = \\int x\\cdot(a+1) dx := by simp', 'have g : a = ∫ x, x * (a + 1) := by simp'],
+    // In Lean, `\\int` is ℤ, which it still is as a type.
+    ['have g : a = 1 -> \\exists x : \\int, x = 1 := by simp', 'have g : a = 1 → ∃ x : ℤ, x = 1 := by simp'],
+    ['have g : a = (n : \\int) := by simp', 'have g : a = (n : ℤ) := by simp'],
+    ['have g : a = \\integral_0^1 x dx := by simp', 'have g : a = ∫ x in 0..1, x := by simp'],
+  ]))
+
+test('integrals, as in Lean', { timeout: 60_000 }, () =>
+  linesAre([
+    ['have g : 1 = \\int x in 0..1, x^2 := by simp', 'have g : 1 = ∫ x in 0..1, x^2 := by simp'],
+    // At the start it's text, where `\\int` is ℤ.
+    ['have g : \\integral x in 0..1, x^2 = 1 := by simp', 'have g : ∫ x in 0..1, x^2 = 1 := by simp'],
+    ['have g : a = \\int x, f x := by simp', 'have g : a = ∫ x, f x := by simp'],
+    ['have g : 1 = \\int x, f x \\partial\\mu := by simp', 'have g : 1 = ∫ x, f x ∂μ := by simp'],
+  ]))
+
+test("an integral isn't saved until it has its dx, and then its d is upright", { timeout: 30_000 }, async () => {
+  const text = (math: string) => `example : ${math} := by\n  simp\n`
+  const uprightIn = () => page.evaluate(() => [...document.querySelector('math-field')!.shadowRoot!.querySelectorAll('.ML__cmr')].map((e) => e.textContent).join(''))
+  await open(text('x = 1'))
+  await openMath(0)
+  await press('Control+a')
+  await press('Backspace')
+  await type('\\int_0^1 x')
+  await vi.waitFor(async () => expect(await page.locator('.unsaved-note').textContent()).toBe('Not saved yet: the integral has no dx yet'))
+  await type(' dx')
+  await fileIs(text('∫ x in 0..1, x'))
+  expect(await uprightIn()).not.toContain('d')
+  await type(' ')
+  await vi.waitFor(async () => expect(await uprightIn()).toContain('d'))
+  await type('= 1')
+  await press('Enter')
+  await fileIs(text('∫ x in 0..1, x = 1'))
+  // Editing what's drawn.
+  await openMath(0)
+  await press('End')
+  await type('0')
+  await press('Enter')
+  await fileIs(text('∫ x in 0..1, x = 10'))
+})
+
 /** Where the prime of the first ∑′ or ∏′ is, from the sign's top right corner, and how strongly it's drawn. */
 const primeAt = (inField: boolean) => page.evaluate((isField) => {
   const root = isField ? document.querySelector('math-field')!.shadowRoot! : document

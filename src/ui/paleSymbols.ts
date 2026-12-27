@@ -1,7 +1,7 @@
 /**
- * Draws `↑`, `⇑` and `•` small and pale: they matter to Lean, but a mathematician wouldn't write them.
+ * Draws `↑`, `⇑`, `•` and the `⁻` of `∫⁻` small and pale: they matter to Lean, but a mathematician wouldn't write them.
  *
- * In our LaTeX they're commands of our own, `\coe`, `\coefn` and `\smul`. In a field, those are MathLive macros, whose names it
+ * In our LaTeX they're commands of our own, `\coe`, `\coefn`, `\smul` and `\lminus`. In a field, those are MathLive macros, whose names it
  * keeps in the field's LaTeX. Drawn math has them put in just before it's drawn, as with the primes in `primedSums.ts`.
  */
 
@@ -15,6 +15,7 @@ const PALE: Record<string, string> = {
   // A little larger than the dot for `*`, so that they aren't confused. It's text as only that can be moved up to the middle, and MathLive
   // loses its place after a `$…$` in there.
   smul: `\\mathbin{${pale('\\raisebox{0.02em}{\\scriptsize •}')}}`,
+  lminus: `\\mathord{${pale('\\char"2212')}}`,
 }
 const NAMES = new RegExp(`\\\\(${Object.keys(PALE).join('|')})(?![a-zA-Z])`, 'g')
 

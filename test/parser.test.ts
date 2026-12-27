@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { parseExpr } from '../src/core/parser.ts'
+import { UnsupportedError, parseExpr } from '../src/core/parser.ts'
 import { toLean } from '../src/core/toLean.ts'
 import { toLatex, toLatexLines } from '../src/core/toLatex.ts'
 import type { Binder, Expr } from '../src/core/tree.ts'
@@ -57,6 +57,8 @@ function shape(e: Expr): string {
       return `[${e.binders.map(binderShape).join('')} ${e.arrow} ${shape(e.body)}]`
     case 'coe':
       return `[${e.op}${shape(e.arg)}]`
+    case 'integral':
+      return `[${e.op}${binderShape(e.binder)}${e.limits ? ` in ${shape(e.limits.from)}..${shape(e.limits.to)}` : e.set ? ` in ${shape(e.set)}` : ''}, ${shape(e.body)}${e.measure ? ` ∂${shape(e.measure)}` : ''}]`
     case 'round':
       return `${e.op}${shape(e.body)}${e.op}${e.isNatural ? '₊' : ''}`
     default:
@@ -305,6 +307,32 @@ describe('toLatex', () => {
     ['x ^ (2)', 'x^{\\left(2\\right)}'],
     ['(a / b) ^ 2', '\\left(\\frac{a}{b}\\right)^{2}'],
   ])('%s', (text, expected) => expect(toLatex(parseExpr(text))).toBe(expected))
+})
+
+describe('integrals', () => {
+  test.each([
+    ['∫ x in a..b, f x + 1 = c', '\\int_{a}^{b} f\\,x + 1\\,\\differentialD x = c'],
+    ['∫ x in s, f x', '\\int_{s} f\\,x\\,\\differentialD x'],
+    ['∫ x : ℝ, f x', '\\int_{x : ℝ} f\\,x\\,\\differentialD x'],
+    ['∫ (x : ℝ) in 0..1, f x', '\\int_{0}^{1} f\\,x\\,\\differentialD \\left(x : ℝ\\right)'],
+    ['∫⁻ x in s, f x ∂μ', '\\int_{s}^{\\lminus} f\\,x\\,\\differentialD μ\\left(x\\right)'],
+    ['∫ x, f x ∂μ.restrict s', '\\int f\\,x\\,\\differentialD \\left(\\mathrm{μ.restrict}\\,s\\right)\\left(x\\right)'],
+    ['∫ _, c', '\\int c\\,\\differentialD \\_'],
+    ['(∫ x, f x) + 1', '\\int f\\,x\\,\\differentialD x + 1'],
+    ['(∫ x, f x) * c', '\\left(\\int f\\,x\\,\\differentialD x\\right) c'],
+  ])('%s', (lean, latex) => expect(toLatex(parseExpr(lean))).toBe(latex))
+
+  // Two variables, kinds that aren't supported, and a set that would look like the variable's type.
+  test.each(['∫ x y, f x', '∫ x ∈ s, f x', '∫⁻ x in a..b, f x', '∮ x in s, f x', '⨍ x, f x', '∫ˢ x in a..b, f x', '∫ x, f x ∂[B; g]', '∫ s in (s : Set ℝ), f s'])(
+    'stays as text: %s',
+    (lean) => expect(() => parseExpr(lean)).toThrow(UnsupportedError),
+  )
+
+  test('has to be on one line, but not what comes after it', () => {
+    for (const source of ['∫ x in a..b,\n  f x = 1', '∫ x, f x\n  + 1 = 2']) expect(toLatexLines(parseExpr(source), source)).toBeNull()
+    const source = '(∫ x, f x)\n  + 1'
+    expect(toLatexLines(parseExpr(source), source)).toEqual(['\\left(\\int f\\,x\\,\\differentialD x\\right)', '+ \\: 1'])
+  })
 })
 
 describe('toLatexLines keeps line breaks', () => {

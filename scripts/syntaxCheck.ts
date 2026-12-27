@@ -60,8 +60,8 @@ function bareFractions(latex: string): string {
         end++
       } while (depth > 0)
     }
-    // Nobody would leave them off in `(a / b).symm`.
-    if (latex.startsWith(close, end) && latex[end + close.length] !== '.') {
+    // Nobody would leave them off in `(a / b).symm`, nor in a measure, d(a / b)(x).
+    if (latex.startsWith(close, end) && latex[end + close.length] !== '.' && !latex.slice(0, start).endsWith('\\differentialD ')) {
       latex = latex.slice(0, start) + latex.slice(start + open.length, end) + latex.slice(end + close.length)
     }
   }

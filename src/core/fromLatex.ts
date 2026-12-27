@@ -1,6 +1,6 @@
 import { KEYWORDS, UnsupportedError, parseExpr } from './parser.ts'
 import { HAS_IMAGES, type Names } from './scope.ts'
-import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type Levels, type SetMapOp } from './tree.ts'
+import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type IntegralOp, type Levels, type Next, type SetMapOp } from './tree.ts'
 
 /**
  * Converts one line of math, as LaTeX from a MathLive field, to Lean.
@@ -31,6 +31,24 @@ export function endsWithFunction(latex: string, names: Names): boolean {
   }
 }
 
+/**
+ * Which of `items`, the LaTeX of the items in a field's box from left to right, are the plain `d` of a dx, as typed, that ends an
+ * integral among them.
+ */
+export function typedDifferentials(items: string[], names: Names): number[] {
+  const parts = items.map(tokens)
+  const starts: number[] = []
+  let count = 0
+  for (const part of parts) {
+    starts.push(count)
+    count += part.length
+  }
+  return new Line(parts.flat(), names).typedDifferentials().map((at) => starts.lastIndexOf(at)).filter((i) => i >= 0)
+}
+
+/** What's wrong with an integral that only needs more typing starts with this. */
+export const INTEGRAL_PROBLEM = 'the integral'
+
 /** Writes relations the way `source` does, so that editing `a <= b` doesn't turn it into `a ≤ b`. */
 export function matchSpelling(lean: string, source: string): string {
   if (source.includes('<=') && !source.includes('≤')) lean = lean.replaceAll('≤', '<=')
@@ -38,6 +56,8 @@ export function matchSpelling(lean: string, source: string): string {
   if (source.includes('<->') && !source.includes('↔')) lean = lean.replaceAll('↔', '<->')
   if (/(?<!<)->/.test(source) && !source.includes('→')) lean = lean.replaceAll('→', '->')
   if (source.includes('=>') && !source.includes('↦')) lean = lean.replaceAll('↦', '=>')
+  // The type of an integral with limits is drawn at its end, in brackets: d(x : ℝ).
+  if (/∫⁻? [^\s(]+ : [^,]* in /.test(source) && !/∫⁻? \([^,]*\) in /.test(source)) lean = lean.replace(/(∫⁻? )\(([^\s()]+ : [^,]*?)\) in /g, '$1$2 in ')
   for (const kind of ['MOD', 'PMOD']) if (source.includes(`[${kind} `) && !source.includes('[ZMOD ')) lean = lean.replaceAll('[ZMOD ', `[${kind} `)
   return lean
 }
@@ -170,6 +190,12 @@ const BIG_OPS: Record<string, BigOp> = {
 
 const BIG_OPS_PRIMED: Partial<Record<BigOp, BigOp>> = { '∑': "∑'", '∏': "∏'" }
 
+const INTEGRALS: Record<string, IntegralOp> = { '\\int': '∫', '∫': '∫' }
+/** The d of a dx, once it can't be a letter: as we draw it, or once it's been typed (`typing.ts`). */
+export const DIFFERENTIAL = '\\differentialD'
+/** The `⁻` of `∫⁻`. `\\lminus` is our own, for a paler one (`paleSymbols.ts`). */
+const isLebesgue = (above: string[]) => /^([-−]|\\lminus)$/.test(above.join('').trim())
+
 const LETTERS: Record<string, string> = {
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η',
   theta: 'θ', vartheta: 'θ', iota: 'ι', kappa: 'κ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ',
@@ -199,7 +225,7 @@ const letterOf = (token: string, isExact = false): string =>
  * one is typed, so not those that only change how letters look, such as `\mathrm`.
  */
 export const SYMBOLS: ReadonlyMap<string, string> = new Map([
-  ...[OPERATORS, SYMBOL_NAMES, QUANTIFIERS, RELATIONS, BIG_OPS, ANGLES, COES, ROUND_OPEN, ROUND_CLOSE]
+  ...[OPERATORS, SYMBOL_NAMES, QUANTIFIERS, RELATIONS, BIG_OPS, INTEGRALS, ANGLES, COES, ROUND_OPEN, ROUND_CLOSE]
     .flatMap((table) => Object.entries(table))
     .concat(Object.entries(DELIMITERS).map(([command, { lean }]) => [command, lean]))
     .concat([...NOT].map((command) => [command, '¬']))
@@ -231,6 +257,21 @@ interface Lean {
   prec: number
   /** How the text ends, if that may need brackets. */
   ending?: Ending
+  /** The integral that the text ends with, if any, which would take in more. */
+  integral?: { length: number; hasMeasure: boolean }
+}
+
+/** The dx that ends an integral, by the positions of its tokens. */
+interface Differential {
+  /** Its d, and whether that's still a plain letter. */
+  at: number
+  isTyped: boolean
+  /** The variable, and its type if that's here too, as in d(x : ℝ). */
+  name: string
+  type?: string[]
+  /** For dμ(x). */
+  measure?: string
+  end: number
 }
 
 /** The last `length` characters of some Lean: `n !` or `|x|`, with any brackets around it (see `endNeedingBrackets`). */
@@ -290,6 +331,8 @@ class Line {
   private atom: { start: number; isArgument: boolean; min: number } = { start: 0, isArgument: false, min: 0 }
   /** An ending that may need brackets. It only counts while it ends the text. */
   private ending: { start: number; end: number; kind: Ending['kind'] } | null = null
+  /** An integral that would take in what comes next, with any brackets it has. As for `ending`. */
+  private integralEnd: { start: number; end: number; hasMeasure: boolean } | null = null
   /** `current` and `product` as they were at each open bracket, and where the bracket is. */
   private readonly outside: { current: Line['current']; product: Line['product']; start: number; min: number }[] = []
   /** The open brackets. For each, whether it holds a function's argument. */
@@ -330,7 +373,13 @@ class Line {
     if (this.last === '#' && this.text.trimEnd().includes(' ')) throw new UnsupportedError("no Lean version of '#' after a value")
     this.text = this.text.trimEnd()
     const ending = this.currentEnding()
-    return { text: this.text, prec: this.prec, ...(ending && { ending: { length: this.text.length - ending.start, kind: ending.kind } }) }
+    const integral = this.currentIntegral()
+    return {
+      text: this.text,
+      prec: this.prec,
+      ...(ending && { ending: { length: this.text.length - ending.start, kind: ending.kind } }),
+      ...(integral && { integral: { length: this.text.length - integral.start, hasMeasure: integral.hasMeasure } }),
+    }
   }
 
   endsWithFunction(): boolean {
@@ -396,6 +445,7 @@ class Line {
       this.operator('|')
     } else if (token in DELIMITERS) this.delimiter(DELIMITERS[token]!)
     else if (token in BIG_OPS) this.bigOp(BIG_OPS[token]!)
+    else if (token in INTEGRALS) this.integral()
     else if (token === '\\pmod') {
       // `a ≡ b [ZMOD n]`. matchSpelling makes it MOD or PMOD if the source had that.
       this.text = `${this.text.trimEnd()} [ZMOD ${this.box().text}]`
@@ -793,10 +843,22 @@ class Line {
 
   private currentEnding = () => (this.ending?.end === this.text.trimEnd().length ? this.ending : null)
 
+  private currentIntegral = () => (this.integralEnd?.end === this.text.trimEnd().length ? this.integralEnd : null)
+
   /** Puts brackets around how the text ends, if it needs them before what's about to come. */
-  private bracketEnding(next: 'token' | '|' = 'token') {
+  private bracketEnding(next: Next = 'token') {
+    const integral = this.currentIntegral()
+    if (integral && next !== '|') {
+      const isBare = this.text[integral.start] === '∫'
+      // Before `+` and `-`, its brackets aren't drawn, so any that were typed get a second pair (`endNeedingBrackets`). With a measure, it needs none there.
+      if (next === '+' || next === '-' ? !integral.hasMeasure : isBare) {
+        this.text = `${this.text.slice(0, integral.start)}(${this.text.slice(integral.start).trimEnd()})`
+        this.integralEnd = null
+        return
+      }
+    }
     const ending = this.currentEnding()
-    if (!ending || (ending.kind === 'bars' && next !== '|')) return
+    if (!ending || next === '+' || (ending.kind === 'bars' && next !== '|')) return
     this.text = `${this.text.slice(0, ending.start)}(${this.text.slice(ending.start).trimEnd()})`
     this.ending = null
   }
@@ -836,6 +898,7 @@ class Line {
     this.atom = { start: this.text.length, isArgument, min: minPrec }
     this.text += bracketed(value, minPrec)
     if (value.ending && value.prec >= minPrec) this.endsWith(value.ending.kind, this.text.length - value.ending.length)
+    if (value.integral && value.prec >= minPrec) this.integralEnd = { start: this.text.length - value.integral.length, end: this.text.length, hasMeasure: value.integral.hasMeasure }
     this.last = 'operand'
     this.callable = isArgument ? 'yes' : callable
   }
@@ -854,7 +917,12 @@ class Line {
       return
     }
     const levels = LEVELS[symbol]
-    if (symbol === '-') this.bracketEnding()
+    if (symbol === '-') this.bracketEnding('-')
+    else if (levels && this.currentIntegral()) {
+      // What the integral, or its measure, would take in.
+      const isTakenIn = levels.self >= (this.currentIntegral()!.hasMeasure ? PREC.mul : PREC.integral)
+      if (isTakenIn) this.bracketEnding(symbol === '+' ? '+' : 'token')
+    }
     if (levels && this.last === 'operand') {
       // `(s ∩ t) \ u`, then `(a / b) ∘ c`, where the layout shows what the fraction holds.
       if (this.product?.isJoined && levels.self === PREC.mul && levels.left > PREC.mul) this.addBrackets(this.product)
@@ -900,6 +968,226 @@ class Line {
     this.tokens.splice(this.pos, 0, ...binders, ',')
     this.prefix(`${op} `, bigOpPrec(op))
     this.quantifiers.push({ depth: this.open.length, isBound: false })
+  }
+
+  /** `\\int_{a}^{b} f\\,x\\,\\differentialD x`, which is `∫ x in a..b, f x`. Its variable is only known from its end, so all of it is read at once. */
+  private integral() {
+    if (this.last === 'operand' && this.text) this.operator('*')
+    const { below, above } = this.scripts()
+    const start = this.pos
+    const d = this.findDifferential(start)
+    if (!d) {
+      // Lean's own `∫ x, f x`, not a part of it that will have a dx.
+      const rest = this.tokens.slice(start).filter((token) => token !== '\\,').join('')
+      if (/^[^,()]*(,|\\partial|∂)/.test(rest)) throw new UnsupportedError('no MN for an integral typed as in Lean')
+      throw new UnsupportedError(`${INTEGRAL_PROBLEM} has no dx yet`)
+    }
+    const body = this.tokens.slice(start, d.at)
+    this.pos = d.end
+
+    const op: IntegralOp = above && isLebesgue(above) ? '∫⁻' : '∫'
+    let binder = d.type ? `(${d.name} : ${this.convertBox(d.type).text})` : d.name
+    let range = ''
+    if (above && op === '∫') {
+      if (!below) throw new UnsupportedError(`${INTEGRAL_PROBLEM} has no lower limit yet`)
+      range = ` in ${this.convertBox(below).text}..${this.convertBox(above).text}`
+    } else if (below) {
+      const typed = d.type ? null : this.typedBelow(below, d.name)
+      if (typed) binder = typed
+      else range = ` in ${this.convertBox(below).text}`
+    }
+
+    // Its variable is a real number if it has limits.
+    const isNumber = range.includes('..') || /: (ℝ|ℕ|ℤ|ℚ|ℂ|ℝ≥0|ℝ≥0∞)\)?$/.test(binder)
+    const known = this.names.get(d.name)
+    const names = new Map(this.names).set(d.name, isNumber ? 'value' : known === undefined || known === 'proof' ? 'unknown' : known)
+    let inside = new Line([...body], names).readBox()
+    // `∫ x, (∫ y, g y) ∂μ`, whose `∂μ` would be the inner integral's.
+    if (d.measure && inside.integral && !inside.integral.hasMeasure) {
+      const at = inside.text.length - inside.integral.length
+      inside = { text: `${inside.text.slice(0, at)}(${inside.text.slice(at)})`, prec: inside.prec }
+    }
+    const isBracketed = inside.prec < PREC.integral
+    const text = `${op} ${binder}${range}, ${bracketed(inside, PREC.integral)}${d.measure ? ` ∂${d.measure}` : ''}`
+    // It can come last anywhere but in a function's argument.
+    this.operand({ text, prec: PREC.app, ...(!d.measure && !isBracketed && inside.ending && { ending: inside.ending }), integral: { length: text.length, hasMeasure: d.measure !== undefined } })
+  }
+
+  /** What's below and above an integral's sign, in either order. */
+  private scripts(): { below?: string[]; above?: string[] } {
+    const scripts: { below?: string[]; above?: string[] } = {}
+    for (;;) {
+      this.skipSpaces()
+      const token = this.peek()
+      if (token === '\\limits' || token === '\\nolimits') this.pos++
+      else if (token === '_' || token === '^') {
+        const side = token === '_' ? 'below' : 'above'
+        if (scripts[side]) throw new UnsupportedError('no Lean version of an integral with two limits in one place')
+        this.pos++
+        scripts[side] = this.argument()
+      } else return scripts
+    }
+  }
+
+  /** `x : ℝ` or `(x : ℝ)` below an integral of `variable`, as Lean, or null if what's there is something else, such as a set. */
+  private typedBelow(below: string[], variable: string): string | null {
+    const line = new Line([...below], this.names)
+    const group = line.bracketedNext()
+    line.skipSpaces()
+    // `∫ x in (s : Set ℝ), f x` has a type below too.
+    if (group) return group.type && group.name === variable && line.peek() === undefined ? `(${variable} : ${this.convertBox(group.type).text})` : null
+    const name = line.variable()
+    line.skipSpaces()
+    if (name === null || line.peek() !== ':') return null
+    if (name !== variable) throw new UnsupportedError(`${INTEGRAL_PROBLEM} is over ${name}, but ends in d${variable}`)
+    return `${name} : ${this.convertBox(below.slice(line.pos + 1)).text}`
+  }
+
+  /** A variable's name, or `_`, if that's next, with no power. */
+  private variable(): string | null {
+    this.skipSpaces()
+    const token = this.peek()
+    if (token === '\\_') {
+      this.pos++
+      return '_'
+    }
+    if (token === undefined || !isNameStart(token)) return null
+    this.pos++
+    const { text, power } = this.namePart(token)
+    return power || isReserved(text) ? null : text
+  }
+
+  /** The dx that ends the integral whose body starts at `from`, past those of any integrals in it. */
+  private findDifferential(from: number, found?: (d: Differential) => void): Differential | null {
+    const { tokens } = this
+    let depth = 0
+    let hasBody = false
+    /** Where letters before a d can start: after the dy of `dydx`. */
+    let start = from
+    for (let at = from; at < tokens.length; at++) {
+      const token = tokens[at]!
+      if (token.trim() === '' || token === '\\,' || SPACES.has(token)) continue
+      if (/^([({[]|\\(lparen|lbrack|lbrace|langle|lfloor|lceil|\{))$/.test(token)) depth++
+      else if (/^([)}\]]|\\(rparen|rbrack|rbrace|rangle|rfloor|rceil|\}))$/.test(token)) {
+        if (--depth < 0) return null
+      } else if (depth === 0 && token in INTEGRALS) {
+        const inner = this.findDifferential(this.afterScripts(at + 1), found)
+        if (!inner) return null
+        at = inner.end - 1
+        start = inner.end
+      } else if (depth === 0 && (token === DIFFERENTIAL || (token === 'd' && hasBody))) {
+        const d = this.differentialAt(at, start)
+        if (d) {
+          found?.(d)
+          return d
+        }
+      }
+      hasBody = true
+    }
+    return null
+  }
+
+  private afterScripts(at: number): number {
+    const { pos } = this
+    this.pos = at
+    try {
+      this.scripts()
+      return this.pos
+    } catch (e) {
+      if (e instanceof UnsupportedError) return at
+      throw e
+    } finally {
+      this.pos = pos
+    }
+  }
+
+  /** The differential whose d is at `at`: dx, d(x : ℝ), dμ(x) or d(μ + ν)(x). Null for a plain `d` that's a letter of something else. */
+  private differentialAt(at: number, start: number): Differential | null {
+    const { pos } = this
+    const isTyped = this.tokens[at] === 'd'
+    this.pos = at + 1
+    try {
+      this.skipSpaces()
+      const group = this.bracketedNext()
+      const name = group ? null : this.variable()
+      if (!group && name === null) return null
+      if (group?.type) return { at, isTyped, name: group.name, type: group.type, end: this.pos }
+      if (name !== null && isTyped && !this.isDifferentialOf(name, at, start)) return null
+      const end = this.pos
+      const variable = this.bracketedNext()
+      // `dx(y + 1)` is a dx, and then a product.
+      if (variable?.name) {
+        const measure = group ? `(${this.convertBox(group.inside).text})` : name!
+        return { at, isTyped, name: variable.name, ...(variable.type && { type: variable.type }), measure, end: this.pos }
+      }
+      return group ? null : { at, isTyped, name: name!, end }
+    } catch (e) {
+      // As a letter, it may still make sense.
+      if (e instanceof UnsupportedError && isTyped) return null
+      throw e
+    } finally {
+      this.pos = pos
+    }
+  }
+
+  /** Goes past the brackets that come next, if any, and says if they hold just a name, or a name with its type. */
+  private bracketedNext(): { inside: string[]; name: string; type?: string[] } | null {
+    const start = this.pos
+    this.skipSpaces()
+    if (this.peek() === '\\left') this.pos++
+    if (this.peek() !== '(' && this.peek() !== '\\lparen') {
+      this.pos = start
+      return null
+    }
+    const from = ++this.pos
+    for (let depth = 1; depth > 0; this.pos++) {
+      const token = this.peek()
+      if (token === undefined) throw new UnsupportedError('unmatched bracket')
+      if (token === '(' || token === '\\lparen') depth++
+      else if (token === ')' || token === '\\rparen') depth--
+    }
+    const inside = this.tokens.slice(from, this.pos - 1)
+    if (inside.at(-1) === '\\right') inside.pop()
+    const line = new Line([...inside], this.names)
+    const name = line.variable() ?? ''
+    line.skipSpaces()
+    if (name && line.peek() === ':') return { inside, name, type: inside.slice(line.pos + 1) }
+    return { inside, name: line.peek() === undefined ? name : '' }
+  }
+
+  /**
+   * Whether a plain `d` at `at` and the `name` just read are a dx, not letters of a word, as in `dist x y`, or `id x`. A letter just
+   * before it, from `start` on, is all right if it's a variable: `xdx`, or `a dx` with no space.
+   */
+  private isDifferentialOf(name: string, at: number, start: number): boolean {
+    const isKnown = (letters: string) => (this.names.get(letters) ?? 'proof') !== 'proof'
+    this.skipSpaces()
+    const next = this.peek()
+    // `dydx`.
+    const isBeforeAnother = next === 'd' && this.differentialAt(this.pos, this.pos) !== null
+    if ((isNameStart(next) && !isBeforeAnother) || (next === '.' && isNameStart(this.tokens[this.pos + 1])) || isKnown(`d${name}`)) return false
+    let word = ''
+    for (let i = at - 1; i >= start; i--) {
+      const token = this.tokens[i]!
+      if (token.trim() === '') continue
+      const letter = letterOf(token)
+      if (!/^\p{L}$/u.test(letter)) break
+      if (letter !== name && !isKnown(letter)) return false
+      word = letter + word
+    }
+    return !isKnown(`${word}d${name}`) || word === ''
+  }
+
+  typedDifferentials(): number[] {
+    const found = new Set<number>()
+    try {
+      for (let at = 0; at < this.tokens.length; at++) {
+        if (this.tokens[at]! in INTEGRALS) this.findDifferential(this.afterScripts(at + 1), (d) => d.isTyped && found.add(d.at))
+      }
+    } catch (e) {
+      if (!(e instanceof UnsupportedError)) throw e
+    }
+    return [...found]
   }
 
   /** Goes past the prime of `\\sum'`, which MathLive writes as `^{\\prime}`, if there is one. */
@@ -1011,12 +1299,15 @@ class Line {
       this.text = `${this.text.slice(0, outside.start)}|(${this.text.slice(outside.start + 1).trim()})`
     } else if (closer === '|' || closer === '‖') this.bracketEnding(closer === '|' ? '|' : 'token')
     const inside = this.currentEnding()
+    const integral = this.currentIntegral()
     this.text = `${this.text.trimEnd()}${closer}${suffix}`
     if (outside) {
       this.atom = { start: outside.start, isArgument: isArgument ?? false, min: outside.min }
       if (closer === '|') this.endsWith('bars', outside.start)
       // Brackets that were typed: `((n !)) - 1` has a pair of its own too.
       else if (closer === ')' && inside?.start === outside.start + 1) this.endsWith(inside.kind, outside.start)
+      // In `f (∫ x, g x)`, they're always drawn.
+      if (closer === ')' && !isArgument && outside.min < PREC.atom && integral?.start === outside.start + 1) this.integralEnd = { ...integral, start: outside.start, end: this.text.length }
     }
     this.last = 'operand'
     this.space = false
