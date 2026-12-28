@@ -7,6 +7,7 @@
  */
 import type { EditorApi, InfoviewApi } from '@leanprover/infoview-api'
 import { applyLook, type Look } from '../../src/ui/look.ts'
+import { noteSlowMoments } from '../../src/ui/slowMoments.ts'
 import { Rpc } from '../src/rpc.ts'
 import { GoalDrawing } from './drawGoals.ts'
 import './infoview.css'
@@ -22,6 +23,8 @@ export type HostApi = Omit<EditorApi, 'sendClientRequest'> & {
   cancelClientRequest(id: number): Promise<void>
   /** Something went wrong in the page. */
   pageError(message: string): Promise<void>
+  /** The page was slow to respond, for LeanMN's output. */
+  pageSlow(message: string): Promise<void>
   /** The note's button was pressed. */
   startLean(): Promise<void>
   /** MN or Lean was chosen for the goals. */
@@ -45,6 +48,8 @@ const host = rpc.api<HostApi>()
 
 window.addEventListener('error', (event) => void host.pageError(String(event.error ?? event.message)))
 window.addEventListener('unhandledrejection', (event) => void host.pageError(String(event.reason?.message ?? event.reason)))
+
+noteSlowMoments((message) => void host.pageSlow(message))
 
 // Goals in MN or Lean, chosen by the switch above the infoview, or in the settings.
 const goals = new GoalDrawing(document.querySelector<HTMLElement>('#react_root')!, (message) => void host.pageError(message))

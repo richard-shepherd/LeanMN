@@ -621,6 +621,10 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           for (const [other, sendTo] of this.senders) if (other !== panel) sendTo({ type: 'suggestionDetailsShown', isShown: message.isShown })
         }
         else if (message.type === 'scrolled') keepPlace({ top: message.top })
+        else if (message.type === 'slow') {
+          const isChecking = this.progress.of(document.uri).some(({ kind }) => kind !== 2)
+          this.log.appendLine(`${name}: ${message.message}${isChecking ? ' Lean was checking the file.' : ''}`)
+        }
         else if (message.type === 'log') {
           // Where VS Code's focus is, once it's settled, for when the page has lost it.
           setTimeout(() => {

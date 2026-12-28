@@ -2255,6 +2255,33 @@ test("math's Lean doesn't wait long for Lean's info, or move when it comes", asy
   expect(await page.evaluate(() => testHost.hovers())).toBe(1)
 })
 
+test('a slow key is noted, once the page has started, without what was typed', { timeout: 20_000 }, async () => {
+  await open('example : x + y = 2 := by\n  simp\n')
+  const typeSlowly = async () => {
+    await page.evaluate(() => {
+      const wait = () => {
+        const end = performance.now() + 90
+        while (performance.now() < end);
+      }
+      window.addEventListener('keydown', wait, { once: true, capture: true })
+    })
+    await press('q')
+  }
+  await goToEnd()
+  // The first five seconds don't count.
+  await typeSlowly()
+  await page.waitForFunction(() => performance.now() > 5500)
+  expect(await page.evaluate(() => testHost.slow())).toEqual([])
+  await typeSlowly()
+  const slow = await vi.waitFor(async () => {
+    const [first] = await page.evaluate(() => testHost.slow())
+    expect(first).toBeDefined()
+    return first!
+  }, 5000)
+  expect(slow).toMatch(/^[\d:]+ .*Slow: .*keydown shown after \d+ ms.*; a frame took \d+ ms: scripts \d+ ms/)
+  expect(slow).not.toMatch(/\bq\b/)
+})
+
 const LONG_INFO = `${'About it, at some length, so that it is wide. '.repeat(4)}\n\n`.repeat(20)
 /** Where the Lean is before late info comes, and where it, the info and the whole box are after. */
 async function lateInfo(math: number) {

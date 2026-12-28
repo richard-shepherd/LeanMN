@@ -527,6 +527,7 @@ export class Infoview implements vscode.Disposable {
         this.log.appendLine(`Infoview: ${message}`)
         this.errors.push(`Infoview: ${message}`)
       },
+      pageSlow: async (message) => this.log.appendLine(`Infoview: ${message}`),
       startLean: async () => {
         if (this.editor) this.onStartLean?.(this.editor)
       },

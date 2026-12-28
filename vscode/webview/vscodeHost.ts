@@ -2,6 +2,7 @@
 import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
 import { isCommandKey } from '../../src/editor/math.ts'
 import { lineCommandOf } from '../../src/editor/lineCommands.ts'
+import { noteSlowMoments } from '../../src/ui/slowMoments.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
 import { Asker, NoAnswer, inTime } from './asker.ts'
@@ -21,6 +22,7 @@ export function vscodeHost(): EditorHost {
 
   window.addEventListener('error', (event) => post({ type: 'error', message: String(event.error ?? event.message) }))
   window.addEventListener('unhandledrejection', (event) => post({ type: 'error', message: String(event.reason) }))
+  noteSlowMoments((message) => post({ type: 'slow', message }))
   // Something the page needs, such as a font, was blocked by the security policy set in extension.ts.
   document.addEventListener('securitypolicyviolation', (event) =>
     post({ type: 'error', message: `Blocked by the security policy (${event.violatedDirective}): ${event.blockedURI}` }),

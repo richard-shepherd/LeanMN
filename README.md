@@ -113,7 +113,7 @@ with LeanMN, add `"workbench.editorAssociations": { "*.lean": "leanMN.editor" }`
 
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. If VS Code can't edit the file, an error message says so. Problems in the page are logged in the Output
-panel, under "LeanMN". So is anything LeanMN uses that an update of the Lean extension has removed, and a message says so.
+panel, under "LeanMN". So is any moment when the editor or the infoview was slow to respond (50 ms or more), with the time and what was slow, but not what was typed. So is anything LeanMN uses that an update of the Lean extension has removed, and a message says so.
 
 Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
 On drawn math, it shows the math's Lean source, with Lean's info about the symbol under the mouse. That box is below the math, or above if there's little room, with the Lean source always on the side next to the math. It comes sooner than the boxes about text. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of

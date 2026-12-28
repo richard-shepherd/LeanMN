@@ -8,13 +8,13 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 62 (2026-12-28).** He finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better".
+- **Last session: 62 (2026-12-28).** He finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output.
   Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Whether to go on with the rest of the speed plan (`extension-plan.md`, "Speed"), suggested but not agreed. When selecting feels sluggish: is it with the mouse or the keyboard, and is Lean still checking the file?
+  - How typing in text feels now. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
@@ -28,7 +28,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next**, not agreed yet: the rest of **the speed plan**, then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next**, not agreed yet: what the slow moments show, or **typing math** (`extension-plan.md`, "Speed"), then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -37,7 +37,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,400 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,410 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 

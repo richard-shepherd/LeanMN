@@ -27,13 +27,10 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## Speed (suggested in session 62, not agreed)
-Findings: `technical-notes.md`, "How fast it feels". Hover is done. Then, in this order:
-1. **Typing in text:** for each key, only look again at the declaration that changed, not the whole file (he thought the whole file was overkill). Finding the math, colours, names and `findSlot` take about 12 of a key's 17 ms in the page, and
-   about a sixteenth as long on one example of 31 lines as on his 405. To take care of: a `/-` or `"` that changes everything after it, and `variable` lines above. Test it against the whole-file answer, on random edits. Sharing one set of
-   tokens (`parked.md`, "If a long file feels slow") would save less.
-2. **Selecting and copying:** log any slow moment while he works, as no test shows one.
-3. **Typing math:** profile it further, after he's tried the others. The work is spread between MathLive and our preview.
+## Speed
+Findings: `technical-notes.md`, "How fast it feels". Hover and typing in text are done, and slow moments are noted in LeanMN's output (session 62).
+1. **Selecting and copying:** no test shows them slow. Go by what's noted while he works. If nothing is when it feels sluggish, it's either under 50 ms, so add a finer check for a while, or outside our pages.
+2. **Typing math:** profile it further. The work is spread between MathLive, our handling of keys, and the preview.
 
 ## Next: validating on Mathlib, step 4 (a session of its own)
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 3 are done.
@@ -42,7 +39,7 @@ A tool for our own validation, not for advertising (user, session 55). The aim i
 - **Other Lean than Mathlib** (his idea, session 56): teaching repositories and Compfiles are surveyed. Suggested, not agreed: take step 4's samples from them too, then a sample from the wild, a few
   files from each project. Sources and results: `technical-notes.md`, "Is Mathlib typical?".
 
-**Known, and rare.** Typing: a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); `x\^-\^1` in an integral as in a textbook isn't understood, though `x\-1` is; `|x/2|` says "unmatched bracket", as its last bar is typed in the fraction. A `:=` after it puts that right, but leaving it with Enter or ↓ doesn't, and it stays marked as not saved (checked in session 61); a slip such as `"` in an empty box of a fraction stays in the field, which says it isn't saved, rather than turning it into Lean; clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
+**Known, and rare.** Typing: `x^5 -ax+b` in a `fun x : ℝ` saved `ax`, not `a * x`, in one line of the survey (seen in session 62, not looked into); a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); `x\^-\^1` in an integral as in a textbook isn't understood, though `x\-1` is; `|x/2|` says "unmatched bracket", as its last bar is typed in the fraction. A `:=` after it puts that right, but leaving it with Enter or ↓ doesn't, and it stays marked as not saved (checked in session 61); a slip such as `"` in an empty box of a fraction stays in the field, which says it isn't saved, rather than turning it into Lean; clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G` look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
 `b * (a + 1)!` as `b(a+1)!` there, are more arguments; `⟨_, hx⟩ a` gets a `*`; `(a + b` with
 `+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 11 of Mathlib's 218,361 would change by more than
 brackets, such as `x * y` drawn as `xy` when `xy` is a name too, and `MOD` and `ZMOD` in one line.

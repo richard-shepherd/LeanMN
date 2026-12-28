@@ -36,8 +36,6 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - **When there's a big change there anyway:** splitting `extension.ts` (a class for each open editor; `LeanStarter`, `LeanReports` and `CursorStatus` in
   files of their own) and `math.ts` (state and positions; opening and closing a field; keys; the preview while typing), as moves only, in a commit
   of their own. Small duplicates: `toVscode`, `at`, `delay`, `LspRange` (twice), and the bracket tables in `scanner`, `scope` and `slot`.
-- **If a long file feels slow:** one analysis per text (tokens, comments, scope), shared by drawing, colouring and typing. It
-  took about 8 ms in all for 400 lines, and 31 ms for 1,575.
 - **Edits, rare:** if changes here and elsewhere overlap, all the page's unsent edits are lost, not only the overlapping ones; tidying
   strips spaces at the ends of lines inside strings; and closing
   the tab loses math with no Lean version, with no question asked.

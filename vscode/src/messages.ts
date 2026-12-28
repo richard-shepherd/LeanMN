@@ -66,6 +66,8 @@ export type FromPage =
   | { type: 'navigate'; direction: 'back' | 'forward' }
   /** The window has been scrolled: `top` is the line (from 0) at its top. */
   | { type: 'scrolled'; top: number }
+  /** The page was slow to respond, for LeanMN's output (`slowMoments.ts`). */
+  | { type: 'slow'; message: string }
   /** Something went wrong in the page but was dealt with, for LeanMN's output. */
   | { type: 'log'; message: string }
 

@@ -7,6 +7,7 @@ import type { EditorHost, EditorLook, LineNumbersLook, Page, PageFile } from '..
 import { startPage } from '../../src/editor/page.ts'
 import { renderMath } from '../../src/ui/math.ts'
 import { markedSymbols } from '../../src/ui/mathSymbols.ts'
+import { noteSlowMoments } from '../../src/ui/slowMoments.ts'
 import { DocumentEdits } from '../../vscode/src/documentEdits.ts'
 import { DocumentSync } from '../../vscode/webview/documentSync.ts'
 
@@ -48,6 +49,8 @@ export interface TestHost {
   hovers(): number
   /** The offsets that marked LaTeX gives for the symbols of the same math drawn without marks, or `null` if they don't match. */
   offsets(latex: string, markedLatex: string): (number | null)[] | null
+  /** The slow moments noted, which there may be some of in any test. */
+  slow(): string[]
   /** What the page has logged. */
   logged(): string[]
 }
@@ -265,7 +268,10 @@ window.testHost = {
   setLook: (look) =>
     page.setLook({ mathSize: 1.1, mathThickness: 0.01, usesShading: 0.5, colours: {}, drawsCommentMath: true, showsPreview: true, dimsTactics: false, ...look }),
   offsets: (latex, markedLatex) => markedSymbols(renderMath(latex, 'span'), markedLatex)?.map(({ at }) => (Number.isNaN(at) ? null : at)) ?? null,
+  slow: () => slow,
   logged: () => logged,
 }
 
+const slow: string[] = []
+noteSlowMoments((message) => void slow.push(message))
 startPage(host)

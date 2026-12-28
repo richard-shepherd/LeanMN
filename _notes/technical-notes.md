@@ -24,12 +24,14 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   (the VS Code test covers it).
 - **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
   the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
-  keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
-  per edit is over the whole file. Worth profiling if the user's files grow. Measured before
-  session 30, when little of Mathlib's math was drawn: now about 62% of statements are, so measure again.
+  keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture. Measured before
+  session 30, when little of Mathlib's math was drawn (now about 62% of statements), and before session 62, when each edit read the whole file: measure again before relying on it.
 - **How fast it feels** (session 62, his 405-line file, from a key to it being shown; a frame is 16.7 ms). In VS Code's own editor with real Lean: 6 ms for text, 8 for math, about 20 for ↓ or Shift+↓ held down. In our page, without a window: 13 to 18 ms
-  for text (38 for the slowest tenth), 22 for math, 18 for ↓ or Shift+↓. Dragging was the same in both, in VS Code. About half of a key's 17 ms of work in text is `tokenize`, run several times over the whole file.
+  for text (38 for the slowest tenth), 22 for math, 18 for ↓ or Shift+↓. Dragging was the same in both, in VS Code. About 12 of a key's 17 ms of work in text was reading the whole file, several times over: now it's 7 ms in all, and shown in 10 to 15.
   Not the cause: Lean's messages (about 0.5 ms each), or Lean's hover (under 5 ms). Not measured: keys in our editor inside VS Code, and the infoview's drawing.
+- **Only what's changed is read again** (session 62, `declarations.ts`): what's found in a declaration is kept until its text changes, or the names before it from `variable` and `def`. For 405 lines, 7 ms became 0.8. The results are the same as from the
+  whole file, on 453 real files (113,642 lines), but for one thing, on purpose: a bracket that isn't closed no longer runs on into the next declaration, whose math used to be left as text, or read wrongly.
+- **Slow moments** (`slowMoments.ts`) come from the browser's own timings, which only call us when something took 50 ms or more. It doesn't time mouse moves as inputs, but a slow frame is noted whatever caused it.
 - **Measuring in real VS Code:** the clicks and keys of a script outside VS Code didn't reach our page once the infoview and Lean had started (three tries; cause not found), though the mouse did. What worked: our VS Code page (`vscode/webview`) in Edge with no
   window, a stand-in `acquireVsCodeApi`, and `lean --server` run directly, with `LEAN_PATH` set to Scratchpad's packages, so nothing there is touched.
 - **Go Back between our tabs is ours** (`vscode/src/definitions.ts`), not VS Code's: its history reopens a file *as
