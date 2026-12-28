@@ -16,7 +16,11 @@ rather than adding to it. This is the only file read every session, so keep it s
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
   - How session 58's notation looks and types in use (`•` to `f '' s`). No other feedback is waiting: he said session 60's was all of it.
-  - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
+  - **Getting back to MN after a slip** (his feedback, session 61; proposed, not agreed yet). He typed `a^2<=a^"` for `a^2<=a^2`: the `"` turned the field into raw Lean, and it stayed Lean once the `"` was deleted.
+    Reproduced, and found: Ctrl+Z there removes the whole expression; Ctrl+M reopens `a^` with the cursor after the empty exponent, so what's typed next can't be saved; and the finished line is drawn with ≤, but the file keeps `a^2<=a^2+b^2`.
+    Proposed: (1) deleting back to where the field turned into Lean, or Ctrl+Z, reopens the field as it was; (2) Ctrl+M puts the cursor in the empty exponent; (3) math that turned into Lean by itself is saved as MN would
+    save it (`a ^ 2 ≤ …`) if it ends up drawn. Not Ctrl+L's. Advised against: ignoring keys such as `"`, and going back to MN by itself whenever the text can be drawn.
+  - Otherwise, how it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
