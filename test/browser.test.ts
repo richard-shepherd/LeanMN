@@ -2,10 +2,16 @@
  * Types into the real page, in Edge, and checks what ends up in the document. The page is
  * `test/page`, the editor with a stand-in host that keeps the document in memory.
  */
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { parseExpr } from '../src/core/parser.ts'
+import { toLatex, toLatexLines } from '../src/core/toLatex.ts'
+import { toLean } from '../src/core/toLean.ts'
+import { findPieces } from '../src/editor/pieces.ts'
+import { pairs, randomExpr, randomFrom } from './randomMath.ts'
 import type {} from './page/infoview.ts'
 import type { TestHost } from './page/main.ts'
 
@@ -2102,4 +2108,126 @@ test('images, floors and angles that are already there can be edited', { timeout
     await press('Enter')
     await fileIs(text(edited))
   }
+})
+
+/** Rests the mouse on the symbol of `math` with this text, or on a fraction's line, and gives the part of the Lean that's highlighted. */
+async function aboutSymbol(symbol: string, math = 0): Promise<string> {
+  const { x, y } = await page.locator('.math').nth(math).evaluate((el, symbol) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    let box = symbol === 'line' ? el.querySelector('.ML__frac-line')!.getBoundingClientRect() : undefined
+    while (!box && walker.nextNode()) {
+      if (walker.currentNode.textContent!.trim() !== symbol) continue
+      const range = document.createRange()
+      range.selectNodeContents(walker.currentNode)
+      box = range.getBoundingClientRect()
+    }
+    return { x: (box!.left + box!.right) / 2, y: (box!.top + box!.bottom) / 2 }
+  }, symbol)
+  const before = await page.locator('.lean-about').allTextContents()
+  await page.mouse.move(x, y)
+  await vi.waitFor(async () => {
+    const after = await page.locator('.lean-about').allTextContents()
+    expect(after).not.toEqual([])
+    expect(after).not.toEqual(before)
+  }, 3000)
+  return (await page.locator('.lean-about').allTextContents()).join('')
+}
+
+test("resting the mouse on a symbol in math shows Lean's info for it, below the math's Lean", { timeout: 30_000 }, async () => {
+  const LEAN = '(a + b) / 2 = x ^ 3 * ∑ i ∈ s, |c| ∧ d ≡ m [ZMOD n]'
+  await open(`example : ${LEAN} := by\n  simp\n`)
+  await page.evaluate(() => testHost.setHover('About it.', 5))
+  // The stand-in gives the symbol or name at the position it's asked about. All in one box, as the mouse stays on the math.
+  for (const [drawn, asked] of [
+    ['line', '/'], ['a', 'a'], ['+', '+'], ['2', '2'], ['=', '='], ['x', 'x'], ['3', '3'], ['∑', '∑'], ['i', 'i'], ['∈', '∈'], ['c', 'c'], ['∧', '∧'], ['≡', '≡'], ['n', 'n'],
+  ] as const) {
+    expect([drawn, await aboutSymbol(drawn)]).toEqual([drawn, asked])
+  }
+  expect(await page.locator('.lean-source').textContent()).toBe(LEAN)
+  expect(await page.locator('.lean-hover').textContent()).toContain('About it.')
+  const [math, source, info] = await Promise.all(['.math', '.lean-source', '.lean-hover'].map(async (box) => (await page.locator(box).first().boundingBox())!))
+  expect(source!.y).toBeGreaterThanOrEqual(math!.y + math!.height)
+  expect(info!.y).toBeGreaterThanOrEqual(source!.y + source!.height)
+  await page.mouse.move(0, 0)
+  await showsCount(page.locator('.lean-source'), 0)
+})
+
+test("math's Lean doesn't wait long for Lean's info, or move when it comes", async () => {
+  await open('example : x + y = 2 := by\n  simp\n')
+  await page.evaluate(() => testHost.setHover('About it.', 1000))
+  await page.locator('.math').first().hover()
+  await page.locator('.lean-source').waitFor()
+  expect(await page.locator('.lean-hover').count()).toBe(0)
+  const before = (await page.locator('.lean-source').boundingBox())!
+  await page.locator('.lean-hover').waitFor()
+  const after = (await page.locator('.lean-source').boundingBox())!
+  expect([after.x, after.y]).toEqual([before.x, before.y])
+})
+
+test("the box for math goes above it if there's no room below, and math in a comment has only its Lean", async () => {
+  await open(`-- About \`x + y\`.\n${'\n'.repeat(9)}example : x + y = 2 := by\n  simp\n`)
+  await page.setViewportSize({ width: 800, height: 330 })
+  await page.evaluate(() => testHost.setHover('About it.\n\n'.repeat(5), 5))
+  await page.locator('.math').first().hover()
+  await page.locator('.lean-source').waitFor()
+  await pause(400)
+  expect(await page.locator('.lean-hover').count()).toBe(0)
+  await page.mouse.move(0, 0)
+  await showsCount(page.locator('.lean-source'), 0)
+  await aboutSymbol('+', 1)
+  const math = (await page.locator('.math').nth(1).boundingBox())!
+  const box = (await page.locator('.cm-tooltip-hover').first().boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(math.y + 1)
+})
+
+test("a message about math shares its box, below the math, and one about text is above", async () => {
+  await open('\n\n\n\nexample : x / 2 = 2 := by\n  simp\n')
+  await page.evaluate(() => {
+    testHost.setHover('About it.', 5)
+    testHost.setMessage('x / 2 = 2', 'A message.')
+  })
+  await aboutSymbol('line')
+  const math = (await page.locator('.math').first().boundingBox())!
+  const [message, source] = await Promise.all(['.lean-messages', '.lean-source'].map(async (box) => (await page.locator(box).boundingBox())!))
+  expect(message!.y).toBeGreaterThanOrEqual(math.y + math.height)
+  expect(source!.y).toBeGreaterThan(message!.y)
+  await page.mouse.move(0, 0)
+  await showsCount(page.locator('.lean-source'), 0)
+  await page.evaluate(() => testHost.setMessage('simp', 'A message.'))
+  const text = page.locator('[class*="lean-info"]').first()
+  await text.hover()
+  await page.locator('.lean-messages').waitFor()
+  expect((await page.locator('.lean-messages').boundingBox())!.y).toBeLessThan((await text.boundingBox())!.y)
+})
+
+test('the symbols of any math can be matched to its Lean', { timeout: 60_000 }, async () => {
+  // By its LaTeX, as drawing it takes the time, and much of it is the same.
+  const cases = new Map<string, { lean: string; latex: string; marked: string }>()
+  const random = randomFrom(7)
+  for (const e of [...pairs(), ...Array.from({ length: 1000 }, () => randomExpr(random, 4, 0.15))]) {
+    const lean = toLean(e)
+    let read
+    try {
+      read = parseExpr(lean)
+    } catch {
+      continue
+    }
+    const latex = toLatex(read)
+    cases.set(latex, { lean, latex, marked: toLatexLines(read, lean, true)![0]! })
+  }
+  expect(cases.size).toBeGreaterThan(2000)
+  // Real files too, which have math on several lines.
+  for (const folder of ['fixtures', 'samples']) {
+    const path = resolve(import.meta.dirname, folder)
+    for (const name of readdirSync(path).filter((name) => name.endsWith('.lean'))) {
+      const text = readFileSync(resolve(path, name), 'utf8').replaceAll('\r\n', '\n')
+      const marked = findPieces(text, false, true)
+      for (const [i, piece] of findPieces(text, false).entries()) cases.set(piece.latex, { lean: text.slice(piece.from, piece.to), latex: piece.latex, marked: marked[i]!.latex })
+    }
+  }
+  await open('')
+  const all = [...cases.values()]
+  const found = await page.evaluate((all) => all.map(({ latex, marked }) => testHost.offsets(latex, marked)), all)
+  const wrong = all.filter((_, i) => found[i] === null || found[i]!.some((at) => at === null || at < 0))
+  expect(wrong.map(({ lean }) => lean).slice(0, 20)).toEqual([])
 })

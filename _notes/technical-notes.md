@@ -99,7 +99,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
 - After the folder rename, a VS Code window may remember a tab under an old editor name and load forever: close it and
   "Reopen with LeanMN".
-- **Hover boxes** go above the mouse's line, as VS Code's, or below if there's no room (`hoverPlace` in
+- **Hover boxes** about text (for math they're below) go above the mouse's line, as VS Code's, or below if there's no room (`hoverPlace` in
   `feedbackRanges.ts`), so that they don't cover the cursor.
 - **Autosave:** LeanMN has none of its own. It's a custom *text* editor, so VS Code's `files.autoSave` applies.
 - **Without line numbers** the text starts half as far in (0.875rem, not 1.75rem). He wants no setting for that for now.
@@ -161,7 +161,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
   decorations, so a message about part of some math underlines all of it. One
   with no length gets the word or character next to it. Hovering shows the messages and the math's
-  Lean source in one tooltip, above the mouse's line (`hoverPlace`). They move with the text while it's edited (not growing with typing
+  Lean source in one tooltip, below the math; for text, it's above the mouse's line (`hoverPlace`). They move with the text while it's edited (not growing with typing
   at their ends, as in VS Code), until Lean sends new ones. While a math field is open, its line's
   underlines are held as they were: changing them redraws the line, which moves the field and closes
   it (found by the user). The line catches up when the field closes.
@@ -252,10 +252,18 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   300 ms), the extension asks VS Code's hover providers (`vscode.executeHoverProvider`, so Lean's through
   the Lean extension, a documented API), and the page draws the Markdown (`src/editor/hoverHtml.ts`,
   markdown-it, raw HTML shown as text, Lean code in our colours), below any message at the same place,
-  in the same tooltip. Drawn math keeps its Lean-source tooltip instead. It works while a math field
-  is open elsewhere (positions are moved past the field's math). Not done: Lean's info for one symbol
-  inside drawn math. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
+  in the same tooltip. Drawn math has its own box (next section). It works while a math field
+  is open elsewhere (positions are moved past the field's math). Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
   field open), and `subst` with real Lean in `test:lean`.
+
+### Lean's info for a symbol in drawn math (session 60)
+- **Marks in the drawing would change it.** `\htmlData{at=…}{…}` around each part carries its offset into the HTML, but makes it a group, so MathLive loses the thin space before the `∑` of `x ∑ …`, a root or a tall bracket.
+  So `toLatexLines` marks a copy, which is drawn on hover without being shown, and `mathSymbols.ts` matches the two, character by character. The drawings differ in two ways that it allows for: letters
+  next to each other are one text only in the unmarked one, and a bracket around a big operator may be stacked from pieces in one and a single character in the other. A test does this for random math and all the fixtures and samples.
+- **What's under the mouse** goes by the symbols' boxes, not `event.target`: MathLive's boxes for stacked parts lie over each other, so the target is often a container. A text's box is as tall as its font, so the nearest middle wins.
+- **What Lean says:** its hover works at an operator (`/`, `^`, `*`), and gives the range of the whole operation. At the relation of a binder, as in `∀ ε > 0`, it's only about the syntax. It takes a few ms.
+- CodeMirror's hover only knows the position of the whole piece, so `mathHover.ts` follows the mouse itself once the box is open. All boxes at a place share one, and the first decides if it's above.
+- In `test:lean`, moving the mouse from our page straight to VS Code's window left a hover box open (`mouse.move(0, 0)`), so the test goes to an empty part of the page. Not seen by hand.
 
 ### Boxes whose text starts out of sight (session 57)
 - CodeMirror hides a box whose `pos` is out of sight, sideways too: its style stays `top: -10000px; left: 0px`. Ours are at the start of what they're about, so with a long line scrolled sideways in a

@@ -45,7 +45,6 @@ import {
   Decoration,
   EditorView,
   WidgetType,
-  hoverTooltip,
   keymap,
   showTooltip,
   type DecorationSet,
@@ -59,7 +58,6 @@ import { findMathRanges, tryParse } from '../core/scanner.ts'
 import { endsInFunction, endsInIntegral } from '../core/tree.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMath } from '../ui/math.ts'
-import { hoverCoords } from './boxCoords.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
@@ -379,7 +377,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
 /** What each field held when it was opened. */
 const originals = new WeakMap<MathfieldElement, string | null>()
 
-const endOfExpression = (pieces: Piece[], { expression, to }: Piece) =>
+export const endOfExpression = (pieces: Piece[], { expression, to }: Piece) =>
   Math.max(to, pieces.findLast((p) => p.expression === expression)?.to ?? 0)
 
 /** Shows the Lean version of the field's contents underneath it. */
@@ -418,7 +416,7 @@ function drawNote(text: string, className: string): HTMLElement {
   return el
 }
 
-const drawProblem = (problem: string) => drawNote(`Not saved yet: ${problem}`, 'unsaved-note')
+export const drawProblem = (problem: string) => drawNote(`Not saved yet: ${problem}`, 'unsaved-note')
 
 /**
  * Closes the open field, if there is one, and puts the Lean version of its contents in the text.
@@ -1267,45 +1265,31 @@ const openOnClick = EditorView.domEventHandlers({
   },
 })
 
-/** Shows the Lean source of the whole expression under the mouse, unless one is being edited. */
-const leanTooltip = hoverTooltip(
-  (view, pos) => {
-    const { pieces, editing } = view.state.field(mathState)
-    const piece = pieces.find((p) => p.from === pos)
-    if (!piece || editing) return null
-    const end = endOfExpression(pieces, piece)
-    return {
-      pos: piece.from,
-      end: piece.to,
-      above: true,
-      create: () => {
-        const dom = document.createElement('div')
-        const ticks = piece.place === 'comment' && piece.from < end ? 1 : 0
-        dom.append(drawSource(view.state.doc.toString(), piece.expression + ticks, end - ticks))
-        if (piece.problem !== undefined) dom.append(drawProblem(piece.problem))
-        return { dom, getCoords: hoverCoords(view) }
-      },
-    }
-  },
-  { hideOnChange: true },
-)
-
-function drawSource(text: string, start: number, end: number): HTMLElement {
+/** Draws the Lean in `text` from `start` to `end`, with the part that's in `about`, if given, highlighted. */
+export function drawSource(text: string, start: number, end: number, about?: { from: number; to: number }): HTMLElement {
   const dom = document.createElement('div')
   dom.className = 'lean-source'
   const spans = highlight(text).filter((span) => span.start < end && span.end > start)
   for (const { from, to } of sourceLines(text, start, end)) {
     const line = document.createElement('div')
+    const append = (start: number, end: number, kind?: string) => {
+      const [aboutFrom, aboutTo] = about ? [about.from, about.to].map((pos) => Math.min(Math.max(pos, start), end)) as [number, number] : [end, end]
+      for (const [partFrom, partTo, isAbout] of [[start, aboutFrom, false], [aboutFrom, aboutTo, true], [aboutTo, end, false]] as const) {
+        if (partFrom === partTo) continue
+        const part = text.slice(partFrom, partTo)
+        const classes = [kind && `lean-${kind}`, isAbout && 'lean-about'].filter(Boolean).join(' ')
+        if (!classes) line.append(part)
+        else line.append(Object.assign(document.createElement('span'), { className: classes, textContent: part }))
+      }
+    }
     let done = from
     for (const span of spans) {
       if (span.start < done || span.end > to) continue
-      const el = document.createElement('span')
-      el.className = `lean-${span.kind}`
-      el.textContent = text.slice(span.start, span.end)
-      line.append(text.slice(done, span.start), el)
+      append(done, span.start)
+      append(span.start, span.end, span.kind)
       done = span.end
     }
-    line.append(text.slice(done, to))
+    append(done, to)
     dom.append(line)
   }
   return dom
@@ -1320,7 +1304,6 @@ export const math: Extension = [
       ? [setUnfinished.of(tr.startState.field(mathState).unfinished)]
       : [],
   ),
-  leanTooltip,
   openOnClick,
   Prec.high(
     EditorView.domEventHandlers({

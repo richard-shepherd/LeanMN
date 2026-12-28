@@ -7,6 +7,8 @@
  *
  * Math on several lines gives a piece for each line, as each is drawn and typed by itself. So a line break can't be inside a
  * fraction or an exponent, and brackets that depend on another line are drawn.
+ *
+ * It can also mark each part with where its own symbol is in the Lean, so that `ui/mathSymbols.ts` can tell what the mouse is on.
  */
 import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, isTakenFrom, needsBrackets, type Binder, type Box, type CoeOp, type Expr, type LogicOp, type Mark, type Next, type RelationOp } from './tree.ts'
@@ -59,12 +61,38 @@ export const toLatex = (e: Expr): string => new Renderer('').latex(e).trim()
 /**
  * Renders a tree with the line breaks it has in `source`, the text its node positions refer to.
  * Gives one piece of LaTeX per source line, or null if a break falls somewhere that can't be
- * split, such as inside a fraction.
+ * split, such as inside a fraction. With `isMarked`, each part is in an `\htmlData{at=…}`, with the offset of its symbol in
+ * `source`. That can change the spacing, so it isn't for showing.
  */
-export function toLatexLines(e: Expr, source: string): string[] | null {
-  const lines = new Renderer(source).latex(e).split('\n').map((line) => line.trim())
+export function toLatexLines(e: Expr, source: string, isMarked = false): string[] | null {
+  const lines = new Renderer(source, undefined, isMarked ? source : undefined).latex(e).split('\n').map((line) => line.trim())
   return lines.length === countBreaks(source.slice(e.start, e.end)) + 1 ? lines : null
 }
+
+/**
+ * Where to ask Lean about an expression itself, rather than a part of it: at its operator, or its first symbol. Whatever is drawn
+ * for it outside its parts, such as a fraction's line, stands for this.
+ */
+function symbolOf(e: Expr, source: string): number {
+  switch (e.kind) {
+    case 'binary':
+    case 'relation':
+    case 'logic':
+      return source.indexOf(e.op, e.left.end)
+    case 'mark':
+      return e.end - e.op.length
+    case 'factorial':
+      return e.end - 1
+    case 'field':
+      return e.end - e.name.length
+    default:
+      return e.start
+  }
+}
+
+/** Each line is drawn by itself, so it's marked by itself. */
+const marked = (latex: string, at: number) =>
+  latex.split('\n').map((line) => (line.trim() ? `\\htmlData{at=${at}}{${line}}` : line)).join('\n')
 
 const countBreaks = (text: string) => text.split('\n').length - 1
 
@@ -73,13 +101,26 @@ class Renderer {
   private readonly source: string
   /** Brackets that aren't drawn, as Lean needs them only for the token that comes next. */
   private readonly hidden: Set<Expr>
+  /** The text that the marks are offsets in, if there are to be any. `source` is empty where line breaks can't be kept. */
+  private readonly markedSource: string | undefined
 
-  constructor(source: string, hidden = new Set<Expr>()) {
+  constructor(source: string, hidden = new Set<Expr>(), markedSource?: string) {
     this.source = source
     this.hidden = hidden
+    this.markedSource = markedSource
   }
 
   latex(e: Expr): string {
+    const latex = this.unmarked(e)
+    return this.markedSource === undefined ? latex : marked(latex, symbolOf(e, this.markedSource))
+  }
+
+  /** For a part that's all on one line, and whose brackets don't depend on what's around it. */
+  private inline(e: Expr): string {
+    return new Renderer('', undefined, this.markedSource).latex(e).trim()
+  }
+
+  private unmarked(e: Expr): string {
     switch (e.kind) {
       case 'num':
         return e.text
@@ -110,17 +151,17 @@ class Renderer {
         return `${open}${this.breaks(e.start, e.body.start)}${this.latex(e.body)}${this.breaks(e.body.end, e.end)}${close}`
       }
       case 'tuple':
-        return `\\left(${e.items.map(toLatex).join(', ')}\\right)`
+        return `\\left(${e.items.map((item) => this.inline(item)).join(', ')}\\right)`
       case 'typed':
-        return `\\left(${toLatex(e.body)} : ${typeLatex(e.type)}\\right)`
+        return `\\left(${this.inline(e.body)} : ${this.type(e.type)}\\right)`
       case 'field':
         return `${this.beforePostfix(e.obj)}.${nameLatex(e.name)}`
       case 'set':
-        return `\\left\\{${e.items.map(toLatex).join(', ')}\\right\\}`
+        return `\\left\\{${e.items.map((item) => this.inline(item)).join(', ')}\\right\\}`
       case 'setOf':
-        return `\\left\\{${binderLatex(e.binder)} \\mid ${toLatex(e.body)}\\right\\}`
+        return `\\left\\{${this.binder(e.binder)} \\mid ${this.inline(e.body)}\\right\\}`
       case 'bigOp': {
-        const binders = e.binders.map(binderLatex).join('\\,')
+        const binders = e.binders.map((binder) => this.binder(binder)).join('\\,')
         const last = e.binders.at(-1)!
         const body = this.bracketed(e.body, bigOpPrec(e.op), 'last')
         return `${BIG_OP_LATEX[e.op]}_{${binders}} ${this.breaks(last.end, e.body.start)}${body}`
@@ -130,15 +171,15 @@ class Renderer {
         if (measure) this.hideEnd(e.body, '∂')
         // Its lines would be typed separately, and its variable only comes at the end, so it has to be on one line. If it isn't, a break
         // is lost here, and toLatexLines notices.
-        const body = new Renderer('', this.hidden).bracketed(e.body, PREC.integral, 'last')
-        const name = toLatex(binder.names[0]!)
+        const body = new Renderer('', this.hidden, this.markedSource).bracketed(e.body, PREC.integral, 'last')
+        const name = this.inline(binder.names[0]!)
         // A type goes below, as for a sum, unless something else is there.
         const isTypeBelow = binder.type && !limits && !set
-        const variable = binder.type && !isTypeBelow ? brackets(`${name} : ${typeLatex(binder.type)}`) : name
-        const below = limits ? toLatex(limits.from) : set ? toLatex(set) : isTypeBelow ? binderLatex(binder) : ''
-        const above = limits ? toLatex(limits.to) : op === '∫⁻' ? '\\lminus' : ''
+        const variable = binder.type && !isTypeBelow ? brackets(`${name} : ${this.type(binder.type)}`) : name
+        const below = limits ? this.inline(limits.from) : set ? this.inline(set) : isTypeBelow ? this.binder(binder) : ''
+        const above = limits ? this.inline(limits.to) : op === '∫⁻' ? '\\lminus' : ''
         // `∂κ a` is drawn as dκ(a)(x) would be, with brackets: d(κ a)(x).
-        const of = measure && (measure.kind === 'name' ? nameLatex(measure.text) : measure.kind === 'paren' ? toLatex(measure) : brackets(toLatex(measure)))
+        const of = measure && (measure.kind === 'name' || measure.kind === 'paren' ? this.inline(measure) : brackets(this.inline(measure)))
         const ending = of ? `${of}${binder.type && !isTypeBelow ? variable : brackets(name)}` : variable
         return `\\int${below && `_{${below}}`}${above && `^{${above}}`} ${body}\\,\\differentialD ${ending}`
       }
@@ -146,7 +187,7 @@ class Renderer {
         // A relation on the left without brackets is a chain, as in a = b = c.
         return (
           this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1, PREC.relation) +
-          (e.modulus ? ` \\pmod{${toLatex(e.modulus.n)}}` : '')
+          (e.modulus ? ` \\pmod{${this.inline(e.modulus.n)}}` : '')
         )
       case 'factorial':
         this.hideEnd(e.arg)
@@ -157,10 +198,10 @@ class Renderer {
         return `${COE_LATEX[e.op]} ${this.breaks(e.start, e.arg.start)}${this.argument(e.arg)}`
       case 'round': {
         const [open, close] = e.op === '⌊' ? ['\\left\\lfloor ', '\\right\\rfloor'] : ['\\left\\lceil ', '\\right\\rceil']
-        return `${open}${toLatex(e.body)}${close}${e.isNatural ? '_{+}' : ''}`
+        return `${open}${this.inline(e.body)}${close}${e.isNatural ? '_{+}' : ''}`
       }
       case 'anonymous':
-        return `\\left\\langle ${e.items.map(toLatex).join(', ')}\\right\\rangle`
+        return `\\left\\langle ${e.items.map((item) => this.inline(item)).join(', ')}\\right\\rangle`
       case 'mark': {
         let arg = e.arg
         let marks = MARK_LATEX[e.op]
@@ -175,14 +216,14 @@ class Renderer {
         return this.infix(e, symbol, prec.left, prec.right, prec.self)
       }
       case 'quantifier': {
-        const binders = e.binders.map(binderLatex).join('\\,')
+        const binders = e.binders.map((binder) => this.binder(binder)).join('\\,')
         const last = e.binders.at(-1)!
         return `${QUANTIFIER_LATEX[e.op]} ${binders},\\; ${this.breaks(last.end, e.body.start)}${this.latex(e.body)}`
       }
       case 'fun': {
         // Any break before the arrow is lost, which toLatexLines notices.
         const arrow = this.source.indexOf(e.arrow, e.binders.at(-1)!.end)
-        return `${e.binders.map(binderLatex).join('\\,')} \\mapsto ${this.breaks(arrow, e.body.start)}${this.latex(e.body)}`
+        return `${e.binders.map((binder) => this.binder(binder)).join('\\,')} \\mapsto ${this.breaks(arrow, e.body.start)}${this.latex(e.body)}`
       }
       case 'app':
         return [e.fn, ...e.args]
@@ -299,25 +340,29 @@ class Renderer {
    * Line breaks can't be kept here. They're dropped, and toLatexLines notices the shortfall.
    */
   private unwrapped(e: Expr, box: Box): string {
-    return new Renderer('', this.hidden).latex(e.kind === 'paren' && boxNeedsBrackets(e, box) ? e.body : e).trim()
+    return new Renderer('', this.hidden, this.markedSource).latex(e.kind === 'paren' && boxNeedsBrackets(e, box) ? e.body : e).trim()
+  }
+
+  /** `a\\,b : α`, `x > 0` or `\\left(a\\,b : α\\right)`, all on one line. */
+  private binder(b: Binder): string {
+    let latex = b.names.map((name) => this.inline(name)).join('\\,')
+    if (b.type) latex += ` : ${this.type(b.type)}`
+    if (b.predicate) {
+      latex += ` ${RELATION_LATEX[b.predicate.op as RelationOp]} ${this.inline(b.predicate.bound)}`
+      if (this.markedSource !== undefined) latex = marked(latex, this.markedSource.indexOf(b.predicate.op, b.names.at(-1)!.end))
+    }
+    return b.bracketed ? `\\left(${latex}\\right)` : latex
+  }
+
+  /** A type, in which `→` is always drawn as →. */
+  private type(e: Expr): string {
+    if (e.kind !== 'logic' || (e.op !== '→' && e.op !== '->')) return this.inline(e)
+    const latex = `${this.type(e.left)} \\to ${this.type(e.right)}`
+    return this.markedSource === undefined ? latex : marked(latex, symbolOf(e, this.markedSource))
   }
 }
 
 type InfixExpr = Extract<Expr, { kind: 'binary' | 'relation' | 'logic' }>
-
-/** `a\\,b : α`, `x > 0` or `\\left(a\\,b : α\\right)`, all on one line. */
-function binderLatex(b: Binder): string {
-  let latex = b.names.map(toLatex).join('\\,')
-  if (b.type) latex += ` : ${typeLatex(b.type)}`
-  if (b.predicate) latex += ` ${RELATION_LATEX[b.predicate.op as RelationOp]} ${toLatex(b.predicate.bound)}`
-  return b.bracketed ? `\\left(${latex}\\right)` : latex
-}
-
-/** A type, in which `→` is always drawn as →. */
-const typeLatex = (e: Expr): string =>
-  e.kind === 'logic' && (e.op === '→' || e.op === '->')
-    ? `${typeLatex(e.left)} \\to ${typeLatex(e.right)}`
-    : toLatex(e)
 
 /** Brackets grow to fit their contents, unless those are split over several lines. */
 const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\left(${latex}\\right)`)

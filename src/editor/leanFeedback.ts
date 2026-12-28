@@ -106,8 +106,11 @@ const messageTooltip = hoverTooltip((view, pos, side) => {
     .filter(({ from, to }) => (from < pos || (from === pos && side > 0)) && (pos < to || (pos === to && side < 0)))
     .reverse()
   if (found.length === 0) return null
+  // CodeMirror puts them in one box with the math's own, `mathHover.ts`, and the first decides which side it's on.
+  const isOnMath = side > 0 && view.state.field(mathState).pieces.some((p) => p.from === pos)
   return {
     ...hoverPlace(view.state.doc, Math.min(...found.map((d) => d.from)), Math.max(...found.map((d) => d.to)), pos),
+    ...(isOnMath && { above: false }),
     create: () => {
       const dom = document.createElement('div')
       dom.className = 'lean-messages'

@@ -22,6 +22,14 @@ const placers = new WeakMap<EditorView, (pos: number) => Rect>()
 export function hoverCoords(view: EditorView): (pos: number) => Rect {
   let placer = placers.get(view)
   // CodeMirror hides the box for `null`, as it does by default when the line isn't drawn, though its type leaves it out.
-  if (!placer) placers.set(view, (placer = (pos) => coordsInSight(view, pos) as Rect))
+  if (!placer) placers.set(view, (placer = (pos) => withWholeLine(view, pos, coordsInSight(view, pos)) as Rect))
   return placer
+}
+
+/** Makes room for tall math: a box below goes under the whole line, and one above the math at `pos` goes over all of it. */
+function withWholeLine(view: EditorView, pos: number, at: Rect | null): Rect | null {
+  if (!at) return null
+  const drawn = [...view.contentDOM.querySelectorAll('.math')].find((math) => view.posAtDOM(math) === pos)
+  const top = Math.min(at.top, drawn?.getBoundingClientRect().top ?? at.top)
+  return { ...at, top, bottom: Math.max(at.bottom, view.documentTop + view.lineBlockAt(pos).bottom) }
 }

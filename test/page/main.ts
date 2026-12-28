@@ -5,6 +5,8 @@
  */
 import type { EditorHost, EditorLook, LineNumbersLook, Page, PageFile } from '../../src/editor/host.ts'
 import { startPage } from '../../src/editor/page.ts'
+import { renderMath } from '../../src/ui/math.ts'
+import { markedSymbols } from '../../src/ui/mathSymbols.ts'
 import { DocumentEdits } from '../../vscode/src/documentEdits.ts'
 import { DocumentSync } from '../../vscode/webview/documentSync.ts'
 
@@ -40,8 +42,10 @@ export interface TestHost {
   setFixing(how: { isHeld?: boolean; problem?: string }): void
   /** Lean's only message: an info about `about`, which is in the text once. */
   setMessage(about: string, message: string): void
-  /** Lean's hover info for any name: `documentation`, after `delay` ms. None until this is called. */
+  /** Lean's hover info for any name, or for the number or symbol right after the position: `documentation`, after `delay` ms. None until this is called. */
   setHover(documentation: string, delay: number): void
+  /** The offsets that marked LaTeX gives for the symbols of the same math drawn without marks, or `null` if they don't match. */
+  offsets(latex: string, markedLatex: string): (number | null)[] | null
   /** What the page has logged. */
   logged(): string[]
 }
@@ -101,6 +105,8 @@ const host: EditorHost = {
     const { documentation, delay } = hovering
     const text = page.textOf(file)
     await new Promise((resolve) => setTimeout(resolve, delay))
+    const symbol = /^(?:\d+|[^\p{L}_.\s])/u.exec(text.slice(pos))?.[0]
+    if (symbol) return { contents: [documentation], from: pos, to: pos + symbol.length }
     const name = nameAt(text, pos)
     if (!name) return null
     const from = text.lastIndexOf(name, pos)
@@ -253,6 +259,7 @@ window.testHost = {
   setLineNumbers: (look) => page.setLineNumbers(look),
   setLook: (look) =>
     page.setLook({ mathSize: 1.1, mathThickness: 0.01, usesShading: 0.5, colours: {}, drawsCommentMath: true, showsPreview: true, dimsTactics: false, ...look }),
+  offsets: (latex, markedLatex) => markedSymbols(renderMath(latex, 'span'), markedLatex)?.map(({ at }) => (Number.isNaN(at) ? null : at)) ?? null,
   logged: () => logged,
 }
 

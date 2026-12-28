@@ -437,7 +437,7 @@ test("Lean's hover info shows when the mouse rests on a word, below any message 
     const top = (await frame.locator('body').boundingBox())!.y
     if (word.y - top > box.height) assert.ok(box.y < word.y, 'the hover is above the word, with room for it')
     await workbench.mouse.move(0, 0)
-    // Drawn math shows its Lean source, not Lean's hover info.
+    // Drawn math shows its Lean source, and only that where Lean has nothing to say.
     await frame.locator('.math').nth(1).hover()
     await frame.locator('.lean-source').waitFor()
     assert.equal(await frame.locator('.lean-hover').count(), 0)

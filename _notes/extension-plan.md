@@ -67,7 +67,8 @@ The brackets show where they start and end; unbracketed ones stay text, as `mul_
 
 ## If he asks: more of the infoview in MN
 Goals still shown as Lean's text (`Even n`; see `parked.md`, (f)), messages, and highlighting only the part a tactic
-changed, or Lean's hovers on drawn math (both need drawn parts matched to Lean's, so a lot more work).
+changed, or Lean's hovers on drawn math. The editor's hover matches drawn symbols to the Lean (`mathSymbols.ts`), which could be used here, but the infoview's
+hovers come from Lean's own elements, not from positions in a file.
 
 ## Risks
 - **The Lean extension's internals** may change in an update (last checked against v0.0.247), and so may its infoview's

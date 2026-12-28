@@ -34,11 +34,12 @@ export interface Piece {
 /**
  * Splits each math range into one piece per line, so the file keeps its line breaks and
  * indentation. Ranges that can't be drawn are left out, and so is math in comments if `inComments` is false.
+ * With `isMarked`, the LaTeX of math in code has its marks (`toLatexLines`).
  */
-export function findPieces(text: string, inComments = true): Piece[] {
+export function findPieces(text: string, inComments = true, isMarked = false): Piece[] {
   const pieces: Piece[] = []
   for (const { start, end, expr } of findMathRanges(text)) {
-    const lines = expr && toLatexLines(expr, text)
+    const lines = expr && toLatexLines(expr, text, isMarked)
     if (!lines) continue
     let lineStart = start
     for (const latex of lines) {

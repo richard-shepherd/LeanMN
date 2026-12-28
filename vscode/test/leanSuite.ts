@@ -138,7 +138,7 @@ test("Ctrl+Shift+Enter in our editor toggles our infoview, not the Lean extensio
   }
 })
 
-test("Lean's hover info for a tactic shows in our editor", async () => {
+test("Lean's hover info for a tactic, and for a symbol in math, shows in our editor", async () => {
   const { chromium } = await import('playwright-core')
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
   try {
@@ -157,6 +157,15 @@ test("Lean's hover info for a tactic shows in our editor", async () => {
     const hover = frame.locator('.lean-hover')
     await hover.waitFor({ timeout: 30_000 })
     assert.match((await hover.textContent()) ?? '', /subst/)
+    // Its box is over the line above. The page may not notice the mouse leaving for VS Code's window, so it goes to an empty part of the page.
+    const body = (await frame.locator('body').boundingBox())!
+    await workbench.mouse.move(body.x + body.width / 2, body.y + body.height - 30)
+    await waitFor('no hover', () => hover.count(), (n) => n === 0, 10_000)
+    // The `=` of drawn math, whose info is about all of `a = b`.
+    await frame.locator('.math').first().getByText('=').hover()
+    await hover.waitFor({ timeout: 30_000 })
+    assert.match((await hover.textContent()) ?? '', /equality/)
+    assert.match((await frame.locator('.lean-about').allTextContents()).join(''), /^\w = \w$/)
     await workbench.mouse.move(0, 0)
   } finally {
     await browser.close()

@@ -17,6 +17,7 @@ import { find, findNext, findPrevious, openFind, openReplace } from './find.ts'
 import { keepFocus } from './focus.ts'
 import { goToDefinition, runJump } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
+import { mathHover } from './mathHover.ts'
 import { lineCommandKeys, lineCommands, runLineCommand, type LineCommand } from './lineCommands.ts'
 import { lineNumbers, setLineNumbersStyle, type LineNumbersShown } from './lineNumbers.ts'
 import { normalise } from './lineEndings.ts'
@@ -75,6 +76,7 @@ export function startPage(host: EditorHost) {
         leanFeedback,
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
+        mathHover(host.hover && ((pos) => host.hover!(file, pos))),
         host.goToDefinition ? goToDefinition((pos) => host.goToDefinition!(file, pos), host.navigate?.bind(host)) : [],
         host.prepareRename && host.rename
           ? rename({ prepare: (pos) => host.prepareRename!(file, pos), rename: (pos, name) => host.rename!(file, pos, name) })

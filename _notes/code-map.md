@@ -45,12 +45,12 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `typedKeys` (what's been typed in a field, as text), `rawLean` (when a field becomes plain Lean), `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit`
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
   `highlighting`, `mathNames` (their font), `dimming`, `indentGuides`, `lineNumbers`, `focus`
-- Lean's feedback: `leanFeedback` (messages, progress, icons), `boxCoords` (where hover boxes and Rename's go when their text starts out of sight), `feedbackRanges`, `gutterIcons`, `leanHover`, `hoverHtml`
+- Lean's feedback: `leanFeedback` (messages, progress, icons), `boxCoords` (where hover boxes and Rename's go when their text starts out of sight), `feedbackRanges`, `gutterIcons`, `leanHover`, `mathHover` (the box for drawn math: its Lean, and Lean's info for the symbol under the mouse), `hoverHtml`
 - `goToDefinition`; `rename` (F2, its box); `quickFixes` (Ctrl+., its list and lightbulb, and making an `[apply]`'s edit); `tryThis` (finds the `[apply]`s in a message, and their fixes); `uses` (highlights the name at the cursor's);
   `cursorRest` (asks for the lightbulb and the uses once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
-- `math` (draws LaTeX, with numbers and names marked for colouring), `paleSymbols` (the pale `↑`, `⇑`, `•`, and minus of `∫⁻`), `primedSums` (the pale prime of `∑'`, in the sign's corner), `look` (the look's settings, as CSS variables), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
+- `math` (draws LaTeX, with numbers and names marked for colouring), `mathSymbols` (which part of the Lean the symbol under the mouse stands for), `paleSymbols` (the pale `↑`, `⇑`, `•`, and minus of `∫⁻`), `primedSums` (the pale prime of `∑'`, in the sign's corner), `look` (the look's settings, as CSS variables), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)

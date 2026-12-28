@@ -294,6 +294,19 @@ body {
   color: var(--lean-math);
 }
 
+/* What Lean's info below is about. */
+.lean-about {
+  background: var(--name-use);
+}
+
+/* Lean's info for a symbol in drawn math, below the math's Lean. The box scrolls sooner than it would alone, to leave the Lean room. */
+.lean-source ~ .lean-hover {
+  max-height: 40vh;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--rule);
+}
+
 /* Lean's messages under the mouse. They can be long, such as the goals left unsolved. */
 .lean-messages {
   max-width: min(46rem, 80vw);

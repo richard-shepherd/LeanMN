@@ -1,7 +1,7 @@
 /**
  * Lean's hover info, as in VS Code: resting the mouse on a tactic, lemma or name shows its signature and
- * documentation, asked of Lean through the host. Drawn math has its own tooltip (its Lean source), so
- * nothing is asked there, nor in an open math field.
+ * documentation, asked of Lean through the host. Drawn math has its own (`mathHover.ts`), and
+ * nothing is asked in an open math field.
  */
 import { hoverTooltip } from '@codemirror/view'
 import { hoverCoords } from './boxCoords.ts'
