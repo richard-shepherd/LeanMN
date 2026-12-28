@@ -90,7 +90,7 @@ describe('math that is asked for', () => {
     ['-- so [a^2=0 ]is', ['comment', 'a^2=0']],
     ['-- so `[3x]`', ['comment', '`3x`']],
     ['example : |', ['usual', '']],
-    ['example : 3x| = 2 := foo', ['code', '3x = 2']],
+    ['example : 3x| = 2 := foo', ['usual', '3x = 2']],
     ['example : a = b := by\n  nlinarith (|)', ['code', '']],
     ['example : a = b := by\n  nlinarith ([a - b])', ['code', 'a - b']],
     ['-- [a\n-- b]', null],

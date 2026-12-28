@@ -47,6 +47,14 @@ export function followKeys(field: MathfieldElement, seed: () => Typed | null) {
   field.addEventListener('pointerdown', () => settle(field), { capture: true })
 }
 
+/** Has `field`, which now holds what `earlier` did, go on with what was typed in that. */
+export function carryOnKeys(field: MathfieldElement, earlier: MathfieldElement, typed: Typed) {
+  const keys = all.get(field)
+  if (!keys) return
+  keys.seen = new Map(all.get(earlier)?.seen)
+  setTyped(field, typed)
+}
+
 /** Brings the text up to date with what the field made of the last key. */
 function settle(field: MathfieldElement): Keys | undefined {
   const keys = all.get(field)

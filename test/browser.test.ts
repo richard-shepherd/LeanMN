@@ -395,7 +395,7 @@ test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_0
     ['have g : ab%(n+1)=2 := by simp', 'have g : a * b % (n + 1) = 2 := by simp'],
     ['have g : 2ab = if s = 1 then a else b', 'have g : 2 * a * b = if s = 1 then a else b'],
     ['have g : a<|b| := by simp', 'have g : a < |b| := by simp'],
-    ['have g : a = |x/2| := by simp', 'have g : a = |x/2| := by simp'],
+    ['have g : a = |x/2| := by simp', 'have g : a = |x / 2| := by simp'],
     ['have g : a/|b| = 1 := by simp', 'have g : a / |b| = 1 := by simp'],
     ['have g : |a^2|>0 := by simp', 'have g : |a ^ 2| > 0 := by simp'],
   ]))
@@ -430,6 +430,93 @@ test('Ctrl+L gives what was typed, or leaves the math as it is', { timeout: 40_0
   await press('Control+l')
   expect(await page.locator('math-field').count()).toBe(1)
   await page.locator('.unsaved-note').waitFor({ timeout: 3000 })
+})
+
+test.each(['"', '$', '&', '?', '@', ';', '~'])('deleting a slip, %s, that turned math into Lean opens the field again as it was', { timeout: 40_000 }, async (slip) => {
+  const proof = 'example {a b : ℝ} : a = b := by\n  '
+  const start = async () => {
+    if (page && !page.isClosed()) await page.context().close()
+    await open(proof)
+    await page.locator('.cm-content').focus()
+    await press('Control+End')
+    await type(`have g : a^2<=a^${slip}`)
+    await fileIs(`${proof}have g : a^2<=a^${slip}\n`)
+  }
+  await start()
+  await press('Backspace')
+  await page.waitForSelector('math-field')
+  await type('2+b^2 := by simp')
+  await fileIs(`${proof}have g : a ^ 2 ≤ a ^ 2 + b ^ 2 := by simp\n`)
+  // Undo does the same, and so does deleting more than the slip.
+  await start()
+  await press('Control+z')
+  await page.waitForSelector('math-field')
+  await type('2')
+  await fileIs(`${proof}have g : a ^ 2 ≤ a ^ 2\n`)
+  await start()
+  await type('2+')
+  for (let i = 0; i < 3; i++) await press('Backspace')
+  await page.waitForSelector('math-field')
+  await type('3')
+  await fileIs(`${proof}have g : a ^ 2 ≤ a ^ 3\n`)
+  // The field still has its own undo.
+  await press('Control+z')
+  await press('Control+z')
+  await fileIs(`${proof}have g : a ^ 2 ≤\n`)
+})
+
+test('math that a slip turned into Lean is saved as math is, once it is drawn, but not after Ctrl+L', { timeout: 40_000 }, async () => {
+  const proof = 'example {a b : ℝ} : a = b := by\n  '
+  for (const [before, after, saved] of [
+    ['a^2<=a^"', '2+b^2', 'a ^ 2 ≤ a ^ 2 + b ^ 2'],
+    ['a^2<=a^', '2+b^2', 'a^2<=a^2+b^2'],
+  ] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open(proof)
+    await page.locator('.cm-content').focus()
+    await press('Control+End')
+    await type(`have g : ${before}`)
+    if (before.endsWith('"')) {
+      // Finished in Lean, so that the field doesn't open again.
+      await press('ArrowLeft')
+      await type(after)
+      await press('Delete')
+    } else {
+      await press('Control+l')
+      await type(after)
+    }
+    await type(' := by simp')
+    await fileIs(`${proof}have g : ${saved} := by simp\n`)
+  }
+  // Tidying isn't an undo step of its own.
+  await page.context().close()
+  await open(proof)
+  await page.locator('.cm-content').focus()
+  await press('Control+End')
+  await type('have g : a<=b"')
+  await press('ArrowLeft')
+  await type('+1')
+  await press('Delete')
+  await press('ArrowRight')
+  await press('Enter')
+  await fileIs(`${proof}have g : a ≤ b + 1\n`)
+  await press('Control+z')
+  await press('Control+z')
+  await vi.waitFor(async () => expect(await file()).not.toContain('b + 1'), 3000)
+})
+
+test('Ctrl+M on Lean with an empty exponent puts the cursor in it', { timeout: 30_000 }, async () => {
+  const proof = 'example {a b : ℝ} : a = b := by\n  '
+  await open(proof)
+  await page.locator('.cm-content').focus()
+  await press('Control+End')
+  await type('have g : a=b^')
+  await press('Control+l')
+  await press('Control+m')
+  await page.waitForSelector('math-field')
+  await pause(100)
+  await type('2 +1 := by simp')
+  await fileIs(`${proof}have g : a = b ^ 2 + 1 := by simp\n`)
 })
 
 test('a block comment is closed as it is typed', { timeout: 30_000 }, async () => {
@@ -1969,7 +2056,7 @@ test('integrals, as in a textbook', { timeout: 120_000 }, () =>
 
 test('integrals, as in Lean', { timeout: 60_000 }, () =>
   linesAre([
-    ['have g : 1 = \\int x in 0..1, x^2 := by simp', 'have g : 1 = ∫ x in 0..1, x^2 := by simp'],
+    ['have g : 1 = \\int x in 0..1, x^2 := by simp', 'have g : 1 = ∫ x in 0..1, x ^ 2 := by simp'],
     // At the start it's text, where `\\int` is ℤ.
     ['have g : \\integral x in 0..1, x^2 = 1 := by simp', 'have g : ∫ x in 0..1, x^2 = 1 := by simp'],
     ['have g : a = \\int x, f x := by simp', 'have g : a = ∫ x, f x := by simp'],

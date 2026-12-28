@@ -25,6 +25,8 @@ export interface Piece {
   place?: 'comment' | 'code'
   /** Set for existing text that's being turned into math. Its spacing is then tidied up. */
   isConversion?: boolean
+  /** Set for text that was typed as math: the Lean there was before that. Spellings such as `<=` are kept if they were in this, not in the text. */
+  leanBefore?: string
   /** Set if the expression can't be found in the text. Only for math that was edited and then left like that. */
   isUnfinished?: boolean
   /** Why `latex` has no Lean version, if it hasn't. The text then holds the last version that had one. */

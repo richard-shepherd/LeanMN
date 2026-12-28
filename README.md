@@ -32,7 +32,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `if x = 1 then …`, does that by itself, and stays as you typed it.
-  Math that isn't Lean yet, such as `3ab`, is converted.
+  Math that isn't Lean yet, such as `3ab`, is converted. If a key did it by mistake, as in `a^"`, deleting it or Ctrl+Z brings the math field back as it was.
+  If you carry on in Lean and it ends up drawn, it's saved as math is: `a^2<=b` as `a ^ 2 ≤ b`. After Ctrl+L, it stays as typed.
 - Ctrl+M and Ctrl+L are VS Code key bindings (**LeanMN: Edit as Math** and **Edit as Lean**), so they can be changed in
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.
 - Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,

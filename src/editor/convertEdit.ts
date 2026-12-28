@@ -4,6 +4,7 @@ import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.t
 import { findMathRanges } from '../core/scanner.ts'
 import { namesFor, namesInComment, type Names } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
+import { toLeanAsRead } from '../core/toLean.ts'
 import { isStatement, type Expr } from '../core/tree.ts'
 import { withoutBackticks, type Piece } from './pieces.ts'
 
@@ -37,7 +38,7 @@ export function namesForPiece(text: string, piece: Piece, end: number): Names {
 export function convertEdit(text: string, piece: Piece, end: number, latex: string): ConvertedEdit {
   const { place } = piece
   const original = text.slice(piece.from, piece.to)
-  const source = place === 'comment' ? withoutBackticks(original) : original
+  const source = piece.leanBefore ?? (place === 'comment' ? withoutBackticks(original) : original)
   const previous = tokenize(text.slice(piece.expression, piece.from)).at(-1)?.text
   let lean: string
   try {
@@ -56,6 +57,28 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
   // Leaving a box empty deletes it.
   const isDeleted = newText.slice(piece.expression, newEnd).trim() === ''
   return { lean, text: newText, problem: null, isFinished: isDeleted || isDrawable(newText, piece.expression, newEnd) }
+}
+
+const SPELLINGS: Record<string, string> = { '<=': '≤', '>=': '≥', '->': '→', '<->': '↔' }
+const respelled = (text: string) => tokenize(text).map((t) => SPELLINGS[t.text] ?? t.text).join(' ')
+
+/**
+ * The Lean for a drawn piece that was typed as Lean, spelled and spaced as if it had been typed as math. Nothing else changes: any
+ * brackets stay as they were typed, and so does `=>`. `piece.leanBefore` has the spellings to keep.
+ */
+export function tidied(text: string, piece: Piece, end: number): string {
+  const typed = text.slice(piece.from, piece.to)
+  const expr = parse(typed)
+  // One line of several may only make sense with the others.
+  const printed = (expr ? toLeanAsRead(expr) : convertEdit(text, piece, end, piece.latex).lean) ?? typed
+  const source = respelled(printed) === respelled(typed) ? printed : typed
+  let result = ''
+  let done = 0
+  for (const t of tokenize(source)) {
+    result += source.slice(done, t.start) + (SPELLINGS[t.text] ?? t.text)
+    done = t.end
+  }
+  return matchSpelling(result + source.slice(done), piece.leanBefore ?? '')
 }
 
 function parse(lean: string, options?: ParseOptions): Expr | null {

@@ -512,6 +512,10 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   as the first of two, as in `<=` (`noteFinished`). It writes `%` as `\%`, and a `₁` put in a subscript as `\_{1}`.
 - **Names** (`scope.ts`): a `def` with only a type may have arguments from `variable (…)`, so isn't a number. In Lean that's there already, `d a` shows that `d` is a function.
 - In `JSON.stringify`, a replacer's own result isn't passed to it again, so taking off double brackets needs a loop.
+- **Getting the field back** (session 61; `Turned` in `math.ts`): going back through the text's undo steps to before the key leaves no step for the slip. The new field takes the old one's MathLive state and undo steps (`restoreField`),
+  as its LaTeX loses an empty exponent: `a^{}` opens with the cursor after it. That was also wrong with Ctrl+M on `a^`, which now gets a `\placeholder`.
+- **A change that shouldn't be an undo step of its own** has the user event `input.type.compose`, which CodeMirror always joins to the last step (`tidyTurned`). Leaving it out of the history instead would break undoing the typing before it.
+- **After a `:`, a `\` is text,** so `have g : \integral x in 0..1, x^2 = 1` was never in a field, and stays as it was typed.
 
 ## Typing survey (session 54)
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is

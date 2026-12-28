@@ -130,9 +130,34 @@ interface Before {
 interface Model {
   at(position: number): Atom
   offsetOf(atom: Atom): number
+  getState(): object
+  setState(state: object): void
 }
 
 const modelOf = (field: MathfieldElement) => (field as unknown as { _mathfield?: { model?: Model } })._mathfield?.model
+
+/** What a field holds, with the cursor, and what it held before, for its undo. */
+export type FieldState = object[]
+
+const undoStepsOf = (field: MathfieldElement) => (field as unknown as { _mathfield?: { undoManager?: { stack: object[]; index: number } } })._mathfield?.undoManager
+
+/** For `restoreField`. LaTeX isn't enough: an empty exponent would be lost, and so would the field's undo. */
+export function stateOfField(field: MathfieldElement): FieldState {
+  const steps = undoStepsOf(field)
+  const now = modelOf(field)?.getState()
+  // The last step is what the field holds now.
+  return now ? [...(steps?.stack.slice(0, steps.index) ?? []), now] : []
+}
+
+/** Puts back what another field held. */
+export function restoreField(field: MathfieldElement, states: FieldState) {
+  const steps = undoStepsOf(field)
+  const now = states.at(-1)
+  if (!steps || !now) return
+  modelOf(field)?.setState(now)
+  steps.stack = [...states]
+  steps.index = states.length - 1
+}
 
 function beforeCursor(field: MathfieldElement): Before | null {
   const model = modelOf(field)
@@ -671,6 +696,13 @@ export function typeInto(field: MathfieldElement, key: string, names: () => Name
   if (key === '\\') field.executeCommand(['switchMode', 'latex', '', '\\'])
   else field.executeCommand(['typedText', key, { focus: true, feedback: false, simulateKeystroke: true }])
   openedWith.set(field, field.position)
+}
+
+/** Selects the first empty box, if there is one, to be typed over. */
+export function goToEmptyBox(field: MathfieldElement) {
+  if (!field.value.includes('\\placeholder')) return
+  field.position = 0
+  field.executeCommand('moveToNextPlaceholder')
 }
 
 /** Tab leaves a box, unless there's still an empty one to go to. It never leaves the field. */

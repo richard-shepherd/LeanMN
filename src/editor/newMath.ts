@@ -11,6 +11,7 @@ import { findSlot } from './slot.ts'
  */
 export function findNewMath(text: string, from: number, to: number): Piece | null {
   const comment = commentAt(text, from)
+  let isInPlace = false
   if (from === to && !comment) {
     // After `suffices`, a letter could start a name, but the user has said that it's math. A bracket can't be anything else.
     const expression = findSlot(text, from, 'x') ?? findSlot(text, from, '_') ?? findSlot(text, from, '(')
@@ -20,6 +21,7 @@ export function findNewMath(text: string, from: number, to: number): Piece | nul
     if (range) {
       from = range.start
       to = range.end
+      isInPlace = true
     }
   }
   while (from < to && /\s/.test(text[from]!)) from++
@@ -31,7 +33,7 @@ export function findNewMath(text: string, from: number, to: number): Piece | nul
   }
   const source = text.slice(from, to)
   if (source.includes('\n')) return null
-  return { from, to, latex: textToLatex(withoutBackticks(source), { partial: comment !== undefined }), expression: from, place: comment ? 'comment' : 'code', ...(from < to && { isConversion: true }) }
+  return { from, to, latex: textToLatex(withoutBackticks(source), { partial: comment !== undefined }), expression: from, ...(!isInPlace && { place: comment ? 'comment' : 'code' }), ...(from < to && { isConversion: true }) }
 }
 
 /** Reads math typed as text. It may be Lean, or written more freely, as in `a^2+3ab<=0` or `a=b=c`. */
@@ -44,6 +46,8 @@ export function textToLatex(text: string, options?: ParseOptions): string {
   return text
     .replace(/\^\s*\(([^()]*)\)/g, '^{$1}')
     .replace(/\^\s*(\d+|\p{L})/gu, '^{$1}')
+    // An exponent that's still to be typed.
+    .replace(/\^(?=\s*($|[-+*/=<>≤≥≠∧∨)\]},]))(?!\s*-\s*[\p{L}\p{N}(])/gu, '^{\\placeholder{}}')
     .replace(/(?<=[\p{L}\p{N}])_(\w+)/gu, '_{$1}')
     .replace(/(?<![\p{L}\p{N}])_/gu, '\\_')
     .replaceAll('<=', '\\le ')

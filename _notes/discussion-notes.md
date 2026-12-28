@@ -8,7 +8,8 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 60 (2026-12-28).** Resting the mouse on a symbol in math shows Lean's info for it, below the math's Lean (his request; under Lean's feedback). He tried it in VS Code: "It looks good". Session 59 did integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
+- **Last session: 61 (2026-12-28).** A slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back. Session 60 did Lean's info for the symbol under the mouse
+  in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
@@ -16,10 +17,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
   - How session 58's notation looks and types in use (`•` to `f '' s`). No other feedback is waiting: he said session 60's was all of it.
-  - **Getting back to MN after a slip** (his feedback, session 61; proposed, not agreed yet). He typed `a^2<=a^"` for `a^2<=a^2`: the `"` turned the field into raw Lean, and it stayed Lean once the `"` was deleted.
-    Reproduced, and found: Ctrl+Z there removes the whole expression; Ctrl+M reopens `a^` with the cursor after the empty exponent, so what's typed next can't be saved; and the finished line is drawn with ≤, but the file keeps `a^2<=a^2+b^2`.
-    Proposed: (1) deleting back to where the field turned into Lean, or Ctrl+Z, reopens the field as it was; (2) Ctrl+M puts the cursor in the empty exponent; (3) math that turned into Lean by itself is saved as MN would
-    save it (`a ^ 2 ≤ …`) if it ends up drawn. Not Ctrl+L's. Advised against: ignoring keys such as `"`, and going back to MN by itself whenever the text can be drawn.
+  - **Getting back to MN after a slip** (his feedback, session 61, on `a^2<=a^"`; under Typing): built, and he hasn't tried it yet.
   - Otherwise, how it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
@@ -38,7 +36,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,381 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,397 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -105,6 +103,9 @@ The keys are in the README. Here are the decisions behind them.
 - **Integrals** (`\int_0^1 x^2 dx`): Claude's choices (session 59), for him to judge, are when `\int` is ∫ and when Lean's ℤ (in the README), `\int^-` for `∫⁻`, and that the `d` only turns upright at the key after the dx.
 - **A math field turns into raw Lean by itself** when what's typed isn't supported, keeping it (user, session 55; `rawLean.ts`). What was typed only as MN allows, such as `3ab`, is
   converted. If what was typed isn't known, as after editing inside an exponent, Ctrl+L leaves the math, which says it isn't saved. Not in comments.
+- **Back from raw Lean** (user, session 61): once a key that turned the field into Lean is deleted, or undone, the field opens again as it was, with its own undo. If he carries on in Lean and it ends up drawn, it's respelled and
+  spaced as MN would be (`≤`, `a ^ 2`), but keeps its brackets, `=>`, and any `<=` that was there before. That's until the cursor leaves it, and never after Ctrl+L. Advised against, and agreed: ignoring keys such as `"`, and going back
+  to MN whenever the text could be drawn.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
   `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital,
   `\` or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { convertEdit } from '../src/editor/convertEdit.ts'
+import { convertEdit, tidied } from '../src/editor/convertEdit.ts'
 import { findPieces } from '../src/editor/pieces.ts'
 
 /** Edits the piece whose source is `source`. */
@@ -59,4 +59,20 @@ test('new math is judged without what has not been typed yet', () => {
   expect(enter('example {x : ℝ} (h : ', 'x=1')).toMatchObject({ lean: 'x = 1', problem: null, isFinished: true })
   expect(enter('example {n : ℕ} (h : ', 'Even\\,n')).toMatchObject({ lean: 'Even n', problem: null, isFinished: true })
   expect(enter('example {x : ℝ} (h : ', 'x=')).toMatchObject({ lean: 'x =', problem: null, isFinished: false })
+})
+
+test.each([
+  ['a^2<=b', '', 'a ^ 2 ≤ b'],
+  // As it was spelled before the user typed anything.
+  ['a^2<=b', 'a<=b', 'a ^ 2 <= b'],
+  ['a>=b/2', '', 'a ≥ b / 2'],
+  ['a=((b+1))', '', 'a = ((b + 1))'],
+  ['a = f b^2', '', 'a = f b ^ 2'],
+  ['a<=b->b>=a', '', 'a ≤ b → b ≥ a'],
+  ['f=fun x=>x^2', '', 'f = fun x => x ^ 2'],
+])('tidied: %s, where there was %s', (typed, leanBefore, expected) => {
+  const text = `example {a b : ℝ} {f : ℝ → ℝ} : ${typed} := by simp\n`
+  const piece = findPieces(text).at(-1)!
+  expect(text.slice(piece.from, piece.to)).toBe(typed)
+  expect(tidied(text, { ...piece, leanBefore }, piece.to)).toBe(expected)
 })

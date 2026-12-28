@@ -8,6 +8,7 @@
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Until then it's only in the saved file, which gets `textWithField`.
  * Math that's left unfinished, such as `x +`, stays drawn and can be opened again.
+ * If a key turned a field into plain Lean by mistake, deleting it, or undo, opens the field again as it was (`Turned`).
  *
  * **Positions.** While a changed field is open there are two texts: the editor's (`state.doc`), which still has the old Lean,
  * and the text to save (`textWithField`), which has the field's. Mixing them up gives wrong places only after an open field on
@@ -58,15 +59,15 @@ import { findMathRanges, tryParse } from '../core/scanner.ts'
 import { endsInFunction, endsInIntegral } from '../core/tree.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMath } from '../ui/math.ts'
-import { convertEdit, namesForPiece } from './convertEdit.ts'
+import { convertEdit, namesForPiece, tidied } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
 import { canContinue, endsWithWord, findSlot } from './slot.ts'
 import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord } from './rawLean.ts'
-import { fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
+import { carryOnKeys, fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
-  LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, setUpTyping, typeInto,
+  LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
 } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
@@ -148,6 +149,26 @@ interface Editing {
   preview?: Tooltip
 }
 
+/**
+ * A field that a key turned into plain Lean, for as long as that's being typed. The key may have been a slip, such as the `"` of
+ * `x^"`, so the field comes back once the text is what it was before the key.
+ */
+interface Turned {
+  /** What was being edited, with `from` and `to` around what's now the text for it. */
+  piece: Piece
+  /** What was in the file for it. */
+  lean: string | undefined
+  field: MathfieldElement
+  state: FieldState
+  typed: Typed
+  /** The text as it was before the key, on each side of the cursor. */
+  text: Typed
+  /** The Lean from before the field was opened. */
+  leanBefore: string
+  /** Set once undo has put that back, until the field is open again. */
+  isUndone?: boolean
+}
+
 interface MathState {
   pieces: Piece[]
   /**
@@ -158,6 +179,8 @@ interface MathState {
   editing: Editing | null
   /** The expression that the cursor is in, if it's being typed as plain Lean. It's drawn once the cursor leaves it. */
   typing: { from: number; to: number } | null
+  /** Set while `typing` is because of a key, not the user's choice (Ctrl+L). */
+  turned: Turned | null
   decorations: DecorationSet
 }
 
@@ -165,6 +188,10 @@ const setEditing = StateEffect.define<Editing | null>()
 
 /** Switches to typing the math at these positions as plain Lean. */
 const setTyping = StateEffect.define<{ from: number; to: number } | null>()
+
+const setTurned = StateEffect.define<Turned>()
+/** Undoes that, as part of undoing the change to the text. */
+const undoTurned = StateEffect.define<null>()
 
 /** Replaces the whole list of unfinished pieces. Positions are those after the change it comes with. */
 const setUnfinished = StateEffect.define<Piece[]>()
@@ -232,11 +259,12 @@ function mapPiece(piece: Piece, changes: ChangeSet): Piece {
 
 const isSamePlace = (a: Piece, b: Piece | undefined) => a.from === b?.from && a.to === b.to
 
-const withDecorations = ({ pieces, unfinished, editing, typing }: Omit<MathState, 'decorations'>): MathState => ({
+const withDecorations = ({ pieces, unfinished, editing, typing, turned }: Omit<MathState, 'decorations'>): MathState => ({
   pieces,
   unfinished,
   editing,
   typing,
+  turned,
   decorations: Decoration.set(
     [...pieces.filter((piece) => !isSamePlace(piece, editing?.piece)), ...(editing ? [editing.piece] : [])].map((piece) => {
       const widget = piece === editing?.piece ? new MathField(editing.field) : new DrawnMath(piece)
@@ -300,9 +328,24 @@ function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathStat
   return null
 }
 
+/** Follows a field that turned into Lean, until that's no longer being typed. */
+function findTurned({ turned }: MathState, tr: Transaction, typing: MathState['typing']): Turned | null {
+  if (turned && tr.docChanged) {
+    const { piece } = turned
+    const [from, to, expression] = [tr.changes.mapPos(piece.from, -1), tr.changes.mapPos(piece.to, 1), tr.changes.mapPos(piece.expression, -1)]
+    turned = { ...turned, piece: { ...piece, from, to, expression } }
+  }
+  for (const effect of tr.effects) {
+    if (effect.is(setTurned)) turned = effect.value
+    else if (effect.is(undoTurned) && turned) turned = { ...turned, isUndone: true }
+    else if (effect.is(setEditing) && effect.value) turned = null
+  }
+  return typing || turned?.isUndone ? turned : null
+}
+
 export const mathState = StateField.define<MathState>({
   create: (state) =>
-    withDecorations({ pieces: findPieces(state.doc.toString(), drawsCommentMath), unfinished: [], editing: null, typing: null }),
+    withDecorations({ pieces: findPieces(state.doc.toString(), drawsCommentMath), unfinished: [], editing: null, typing: null, turned: null }),
   update(math, tr) {
     let { pieces, unfinished, editing, typing } = math
     if (tr.docChanged) unfinished = mapUnfinished(unfinished, tr.changes)
@@ -327,7 +370,8 @@ export const mathState = StateField.define<MathState>({
       }
     }
     for (const effect of tr.effects) if (effect.is(setEditing)) editing = effect.value
-    return pieces === math.pieces && editing === math.editing ? math : withDecorations({ pieces, unfinished, editing, typing })
+    const turned = findTurned(math, tr, typing)
+    return pieces === math.pieces && editing === math.editing && turned === math.turned ? math : withDecorations({ pieces, unfinished, editing, typing, turned })
   },
   provide: (field) => [
     EditorView.decorations.from(field, (math) => math.decorations),
@@ -339,13 +383,14 @@ export const mathState = StateField.define<MathState>({
 /** Where the cursor goes in a field when it opens. */
 type Entry = 'start' | 'end' | { x: number; y: number }
 
-/** Any field that's already open has to be dealt with first, using keepChanges. */
-function startEditing(view: EditorView, piece: Piece, entry: Entry) {
+/** Any field that's already open has to be dealt with first, using keepChanges. `earlier` is a field to carry on with. */
+function startEditing(view: EditorView, piece: Piece, entry: Entry, earlier?: Turned) {
   if (view.state.readOnly) return
   const field = createField(view, piece.latex)
   view.dispatch({
     effects: [
-      setEditing.of({ piece, field }),
+      setEditing.of({ piece, field, ...(earlier?.lean !== undefined && { lean: earlier.lean }) }),
+      ...(earlier ? [setTyping.of(null)] : []),
       ...(typeof entry === 'string' ? [EditorView.scrollIntoView(piece.from)] : []),
     ],
     selection: { anchor: piece.from },
@@ -371,8 +416,77 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   // Text that's being turned into math has to be kept even if it isn't changed any more.
   originals.set(field, piece.isConversion ? null : readLatex(field))
   followKeys(field, () => leanAtCursor(view, field))
+  if (earlier) {
+    restoreField(field, earlier.state)
+    originals.set(field, originals.get(earlier.field) ?? null)
+    field.classList.toggle('tall', isTall(field.value))
+    carryOnKeys(field, earlier.field, earlier.typed)
+  }
   showPreview(view)
 }
+
+/** Whether the text is again as it was before the key that turned a field into Lean. */
+function isBeforeTurn(state: EditorState): boolean {
+  const { turned } = state.field(mathState)
+  const { main } = state.selection
+  if (!turned || turned.isUndone || !main.empty) return false
+  const { piece: { from, to }, text: { before, after } } = turned
+  return main.head === from + before.length && state.sliceDoc(from, to) === before + after
+}
+
+/** Opens a field that turned into Lean again, if undo has just put back the text it had. */
+function reopenField(view: EditorView) {
+  const { turned } = view.state.field(mathState)
+  if (turned?.isUndone) startEditing(view, turned.piece, 'end', turned)
+}
+
+function undoInText(view: EditorView): boolean {
+  const isDone = undo(view)
+  reopenField(view)
+  return isDone
+}
+
+/**
+ * Spells and spaces the math at `from` as math is, once it's drawn, as it was typed as math until a key turned it into Lean. It's
+ * part of the same undo step as the typing: a step of its own would seem to do nothing.
+ */
+function tidyTurned(view: EditorView, from: number, leanBefore: string) {
+  const { pieces, editing } = view.state.field(mathState)
+  const piece = pieces.find((p) => p.from === from && !p.place && p.problem === undefined)
+  if (editing || !piece) return
+  const { to } = piece
+  const insert = tidied(view.state.doc.toString(), { ...piece, leanBefore }, endOfExpression(pieces, piece))
+  if (insert === view.state.sliceDoc(from, to)) return
+  const moved = (pos: number) => (pos >= to ? pos + insert.length - (to - from) : Math.min(pos, from + insert.length))
+  const { anchor, head } = view.state.selection.main
+  view.dispatch({
+    changes: { from, to, insert },
+    selection: { anchor: moved(anchor), head: moved(head) },
+    effects: setTyping.of(null),
+    // CodeMirror always adds this kind of change to the last undo step.
+    userEvent: 'input.type.compose',
+  })
+}
+
+/** Deals with a field that turned into Lean, once its key has been deleted, or it's no longer being typed. */
+const followTurned = EditorView.updateListener.of(({ view, startState, state, changes, transactions }) => {
+  const { turned: old } = startState.field(mathState)
+  const { turned, editing } = state.field(mathState)
+  const isTyping = (tr: Transaction) => !tr.docChanged || tr.isUserEvent('input') || tr.isUserEvent('delete')
+  // The editor can't be changed until it's finished with this update.
+  if (turned && transactions.some((tr) => tr.isUserEvent('delete')) && isBeforeTurn(state)) {
+    queueMicrotask(() => {
+      if (!isBeforeTurn(view.state)) return
+      // Going back through the undo steps leaves none for the slip.
+      const isTurned = () => view.state.field(mathState).turned?.isUndone === undefined && view.state.field(mathState).turned !== null
+      while (isTurned() && undo(view));
+      reopenField(view)
+    })
+  } else if (old && !old.isUndone && !turned && !editing && transactions.every(isTyping)) {
+    const from = changes.mapPos(old.piece.from, -1)
+    queueMicrotask(() => tidyTurned(view, from, old.leanBefore))
+  }
+})
 
 /** What each field held when it was opened. */
 const originals = new WeakMap<MathfieldElement, string | null>()
@@ -824,7 +938,7 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     if (problem !== null || !isFinished) {
       const lean = asLean(typedText(field)!, leanAtCursor(view, field))
       const isWord = /(?<![\p{L}\p{N}_.])(by_cases!?|suffices|wlog|if)\s+$/u.test(view.state.sliceDoc(view.state.doc.lineAt(piece.from).from, piece.from))
-      if ((!isWord && !isPlainName(lean.before)) || /^\s*(have|let)I?\s*$/.test(lean.before)) return editAsLean(view, { ...lean, before: `${lean.before}:` })
+      if ((!isWord && !isPlainName(lean.before)) || /^\s*(have|let)I?\s*$/.test(lean.before)) return editAsLean(view, { ...lean, before: `${lean.before}:` }, turnedFrom(view, field, lean))
     }
   }
   const typed = key === ':' && !piece.place ? typedText(field) : null
@@ -917,6 +1031,16 @@ function leanAtCursor(view: EditorView, field: MathfieldElement): Typed | null {
 const LEAVES_BOX = /^[=≠<>≤≥∈∉⊆⊈⊂∣≡∧∨→↔↦]$/
 const ENDS_ROUND = /^[⌋⌉]$/
 
+/** What's needed to bring back the field if the key that's about to turn it into Lean is deleted. `text` is its Lean without the key. */
+function turnedFrom(view: EditorView, field: MathfieldElement, text: Typed): Turned | undefined {
+  const { editing } = view.state.field(mathState)
+  const typed = typedText(field)
+  // With nothing in it, the field was only opened by the key.
+  if (!editing || !typed || readLatex(field).trim() === '') return undefined
+  const { piece, lean } = editing
+  return { piece, lean, field, state: stateOfField(field), typed, text, leanBefore: view.state.sliceDoc(piece.from, piece.to) }
+}
+
 /** Turns the field into plain Lean if a key makes it something that isn't drawn (`rawLean.ts`). Returns true if it dealt with the key. */
 function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
   const { key } = event
@@ -933,9 +1057,11 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
     if (field.mode === 'math' && isCharacter && hasLean && isOnlyLean(before!, key, isInBrackets(field), () => namesInField(view))) {
       // The field may have taken the word for a product, or for something with no Lean, so what's before it is converted without it.
       const word = lastWord(before!)
+      const turned = turnedFrom(view, field, typed)
       for (let i = 0; i < word.trimEnd().length + (word ? 1 : 0); i++) field.executeCommand('deleteBackward')
       const lean = asLean({ ...typed, before: before!.slice(0, before!.length - word.length) }, leanAtCursor(view, field))
-      return editAsLean(view, { ...lean, before: lean.before + word + key })
+      const text = { ...lean, before: lean.before + word }
+      return editAsLean(view, { ...text, before: text.before + key }, turned && { ...turned, text })
     }
     return false
   }
@@ -970,8 +1096,9 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   }
   field.executeCommand(['complete', 'reject'])
   if (what === 'lean') {
+    setTyped(field, { ...typed, before: before! })
     const lean = asLean({ ...typed, before: before! }, leanAtCursor(view, field))
-    editAsLean(view, { ...lean, before: `${lean.before}\\${name}` })
+    editAsLean(view, { ...lean, before: `${lean.before}\\${name}` }, turnedFrom(view, field, lean))
     // The text finishes the abbreviation, or goes on with it.
     if (character) typeInText(view, character)
     return true
@@ -998,9 +1125,9 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
 
 /**
  * Turns the math at the cursor into plain Lean, to be typed as text. It's drawn again once the cursor leaves it.
- * `raw` is the text for it, if it isn't to be converted.
+ * `raw` is the text for it, if it isn't to be converted, and `turned` is for a field that's turning into Lean because of a key.
  */
-function editAsLean(view: EditorView, raw?: Typed): boolean {
+function editAsLean(view: EditorView, raw?: Typed, turned?: Turned): boolean {
   const { editing, pieces, unfinished, typing } = view.state.field(mathState)
   const { head } = view.state.selection.main
   const piece = editing?.piece ?? pieces.find((p) => p.from <= head && head <= p.to)
@@ -1026,6 +1153,8 @@ function editAsLean(view: EditorView, raw?: Typed): boolean {
   }
   if (raw && piece.place === 'comment') lean = `\`${lean}\``
   const changes = view.state.changes(lean === source ? [] : { from: piece.from, to: piece.to, insert: lean })
+  // Without a change, there'd be nothing to undo.
+  const isTurned = turned && !changes.empty
   view.dispatch({
     changes,
     effects: [
@@ -1035,6 +1164,7 @@ function editAsLean(view: EditorView, raw?: Typed): boolean {
         ? [setUnfinished.of(mapUnfinished(unfinished.filter((p) => p.expression !== piece.expression), changes))]
         : []),
       setTyping.of({ from: piece.expression, to: end + lean.length - source.length }),
+      ...(isTurned ? [setTurned.of({ ...turned, piece: { ...piece, to: piece.from + lean.length } })] : []),
     ],
     selection: { anchor: raw ? piece.from + raw.before.length + (piece.place === 'comment' ? 1 : 0) : editing ? piece.from + lean.length : head },
     annotations: isolateHistory.of('full'),
@@ -1048,7 +1178,9 @@ function editAsLean(view: EditorView, raw?: Typed): boolean {
 function editAsMath(view: EditorView): boolean {
   // It's already math.
   if (view.state.field(mathState).editing) return true
-  if (view.state.field(mathState).typing) view.dispatch({ effects: setTyping.of(null) })
+  const { typing, turned } = view.state.field(mathState)
+  if (typing) view.dispatch({ effects: setTyping.of(null) })
+  if (turned) tidyTurned(view, turned.piece.from, turned.leanBefore)
   const { from, to, head } = view.state.selection.main
   const isTouching = (p: Piece) => p.from <= to && from <= p.to
   // Math in a comment can be opened even if the settings leave it as text.
@@ -1060,7 +1192,11 @@ function editAsMath(view: EditorView): boolean {
     return true
   }
   const piece = findNewMath(view.state.doc.toString(), from, to)
-  if (piece) startEditing(view, piece, 'end')
+  if (piece) {
+    startEditing(view, piece.from === turned?.piece.from ? { ...piece, leanBefore: turned.leanBefore } : piece, 'end')
+    const field = view.state.field(mathState).editing?.field
+    if (field) goToEmptyBox(field)
+  }
   return true
 }
 
@@ -1298,6 +1434,8 @@ export function drawSource(text: string, start: number, end: number, about?: { f
 export const math: Extension = [
   mathState,
   history(),
+  followTurned,
+  invertedEffects.of((tr) => (tr.effects.some((effect) => effect.is(setTurned)) ? [undoTurned.of(null)] : [])),
   // Undoing a change to the text also brings back what was known about unfinished math.
   invertedEffects.of((tr) =>
     tr.docChanged || tr.effects.some((effect) => effect.is(setUnfinished))
@@ -1319,7 +1457,7 @@ export const math: Extension = [
   ),
   Prec.high(
     keymap.of([
-      { key: 'Mod-z', run: undo, preventDefault: true },
+      { key: 'Mod-z', run: undoInText, preventDefault: true },
       { key: 'Mod-y', run: redo, preventDefault: true },
       { key: 'Mod-Shift-z', run: redo, preventDefault: true },
       { key: 'ArrowLeft', run: moveSideways(false) },
