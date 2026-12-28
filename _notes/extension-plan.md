@@ -29,7 +29,9 @@ VS Code
 
 ## Speed (suggested in session 62, not agreed)
 Findings: `technical-notes.md`, "How fast it feels". Hover is done. Then, in this order:
-1. **Typing in text:** split the text into tokens once for each change, and share it (also in `parked.md`, "If a long file feels slow").
+1. **Typing in text:** for each key, only look again at the declaration that changed, not the whole file (he thought the whole file was overkill). Finding the math, colours, names and `findSlot` take about 12 of a key's 17 ms in the page, and
+   about a sixteenth as long on one example of 31 lines as on his 405. To take care of: a `/-` or `"` that changes everything after it, and `variable` lines above. Test it against the whole-file answer, on random edits. Sharing one set of
+   tokens (`parked.md`, "If a long file feels slow") would save less.
 2. **Selecting and copying:** log any slow moment while he works, as no test shows one.
 3. **Typing math:** profile it further, after he's tried the others. The work is spread between MathLive and our preview.
 
