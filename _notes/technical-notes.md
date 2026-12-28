@@ -262,7 +262,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   next to each other are one text only in the unmarked one, and a bracket around a big operator may be stacked from pieces in one and a single character in the other. A test does this for random math and all the fixtures and samples.
 - **What's under the mouse** goes by the symbols' boxes, not `event.target`: MathLive's boxes for stacked parts lie over each other, so the target is often a container. A text's box is as tall as its font, so the nearest middle wins.
 - **What Lean says:** its hover works at an operator (`/`, `^`, `*`), and gives the range of the whole operation. At the relation of a binder, as in `∀ ε > 0`, it's only about the syntax. It takes a few ms.
-- CodeMirror's hover only knows the position of the whole piece, so `mathHover.ts` follows the mouse itself once the box is open. All boxes at a place share one, and the first decides if it's above.
+- CodeMirror's hover only knows the position of the whole piece, so `mathHover.ts` follows the mouse itself once the box is open. The first hover after a change marks the whole file: 65 ms for 3,000 lines. All boxes at a place share one, and the first decides if it's above.
 - In `test:lean`, moving the mouse from our page straight to VS Code's window left a hover box open (`mouse.move(0, 0)`), so the test goes to an empty part of the page. Not seen by hand.
 
 ### Boxes whose text starts out of sight (session 57)

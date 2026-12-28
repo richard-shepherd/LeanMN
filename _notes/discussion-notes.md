@@ -8,14 +8,14 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 60 (2026-12-28).** Resting the mouse on a symbol in math shows Lean's info for it, below the math's Lean (his request; under Lean's feedback). Session 59 did integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
+- **Last session: 60 (2026-12-28).** Resting the mouse on a symbol in math shows Lean's info for it, below the math's Lean (his request; under Lean's feedback). He tried it in VS Code: "It looks good". Session 59 did integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How the new box for math feels in use: below the math, so over the next lines, and with Lean's info, which can be long.
+  - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
-  - How session 58's notation looks and types in use (`•` to `f '' s`), and any more feedback: he said he had some, and has given one so far, `∑'`.
+  - How session 58's notation looks and types in use (`•` to `f '' s`). No other feedback is waiting: he said session 60's was all of it.
   - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).

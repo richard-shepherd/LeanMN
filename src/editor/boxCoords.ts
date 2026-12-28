@@ -1,6 +1,7 @@
 /**
  * Where the boxes about something in the text go when its start is scrolled out of sight sideways, as with long lines
  * in a narrow tab. CodeMirror hides a box whose place is out of sight, even if the mouse is on the rest of the text.
+ * Hover boxes also keep clear of math that's taller than its line of text.
  */
 import type { EditorView, Rect } from '@codemirror/view'
 

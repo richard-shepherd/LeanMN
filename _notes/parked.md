@@ -34,7 +34,7 @@ Rerun `npm run survey` after each batch. Also check how MathLive gives `\sin`/`\
 The review (sessions 41 to 48) is finished. Its findings and plan are in git: `git show 7d4b1ff:_notes/code-review.md`, and
 `review-plan.md` there. These were left, unless they come up:
 - **When there's a big change there anyway:** splitting `extension.ts` (a class for each open editor; `LeanStarter`, `LeanReports` and `CursorStatus` in
-  files of their own) and `math.ts` (state and positions; opening and closing a field; keys; tooltips), as moves only, in a commit
+  files of their own) and `math.ts` (state and positions; opening and closing a field; keys; the preview while typing), as moves only, in a commit
   of their own. Small duplicates: `toVscode`, `at`, `delay`, `LspRange` (twice), and the bracket tables in `scanner`, `scope` and `slot`.
 - **If a long file feels slow:** one analysis per text (tokens, comments, scope), shared by drawing, colouring and typing. It
   took about 8 ms in all for 400 lines, and 31 ms for 1,575.
