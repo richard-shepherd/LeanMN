@@ -8,13 +8,13 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 62 (2026-12-28).** He finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output.
+- **Last session: 62 (2026-12-28).** He finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output. He tried that in VS Code too: "First impressions are good". The session is finished, with nothing half done.
   Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How typing in text feels now. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
+  - Any more on how typing feels, in longer use: he'll say if there is. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
@@ -147,6 +147,10 @@ The keys are in the README. Here are the decisions behind them.
   VS Code's own editor doesn't).
 - Lean is started automatically when VS Code opens with only a LeanMN tab, by briefly showing a text editor behind the
   infoview, with a Start Lean button as a fallback.
+
+### Speed
+- **The work for a key shouldn't grow with the file** (user, session 62: reading all of it again was "complete overkill"). What's found in a declaration is kept until it changes (`declarations.ts`).
+- **Slow moments are noted all the time**, in LeanMN's output (his OK), as it costs nothing until something takes 50 ms. Never what was typed.
 
 ### Look
 - Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The first two are settings.

@@ -5,7 +5,7 @@ header comment gives. Update it when a file is added, moved or split: `test/code
 after a folder list exactly its files, and that other files named here exist. Findings by area are in `technical-notes.md`.
 
 ## How math gets drawn and typed
-- **Drawing:** `scanner.ts` finds the ranges → `parser.ts` makes a tree → `toLatex.ts` → `pieces.ts` (one piece per
+- **Drawing:** `declarations.ts` splits up the file → `scanner.ts` finds the ranges in each part → `parser.ts` makes a tree → `toLatex.ts` → `pieces.ts` (one piece per
   line) → `math.ts` draws them. In the infoview: `goalMath.ts` → `drawGoals.ts`.
 - **Typing:** `slot.ts` decides whether a key opens math → `math.ts` opens a MathLive field, with keys in `typing.ts` →
   `convertEdit.ts` → `fromLatex.ts` gives the Lean, with names from `scope.ts`.
@@ -23,6 +23,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`). The infoview's binding stays last, and a `linux` key needs a `win` one |
 | A setting | `vscode/src/look.ts` (and `lineNumbers.ts`), and `vscode/package.json` |
 | The `.vsix` | `vscode/package.ts` (`npm run package:vscode`), `_install-vs.cmd` |
+| Speed | `declarations.ts` (what's kept between edits), `slowMoments.ts`; "How fast it feels" in `technical-notes.md` |
 | Colours and look | `src/ui/colours.css` (`--lean-*`, `--math-*`), `style.css`; word lists in `highlight.ts` |
 
 ## To add notation

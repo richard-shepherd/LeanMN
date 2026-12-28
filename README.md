@@ -113,7 +113,8 @@ with LeanMN, add `"workbench.editorAssociations": { "*.lean": "leanMN.editor" }`
 
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. If VS Code can't edit the file, an error message says so. Problems in the page are logged in the Output
-panel, under "LeanMN". So is any moment when the editor or the infoview was slow to respond (50 ms or more), with the time and what was slow, but not what was typed. So is anything LeanMN uses that an update of the Lean extension has removed, and a message says so.
+panel, under "LeanMN", and so is anything LeanMN uses that an update of the Lean extension has removed (a message says so too). Lines with "Slow:" are moments when the editor or the infoview took
+50 ms or more to respond: they say when, and what was slow, but not what was typed.
 
 Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
 On drawn math, it shows the math's Lean source, with Lean's info about the symbol under the mouse. That box is below the math, or above if there's little room, with the Lean source always on the side next to the math. It comes sooner than the boxes about text. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
@@ -151,7 +152,7 @@ go through VS Code's own handling as they would for a person.
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
 - `src/editor/`: the editor. `page.ts` is the editor itself, and `host.ts` its link to whatever hosts it: VS Code, or the
   browser tests' page (`test/page/`), which keeps the document in memory
-- `src/ui/`: the stylesheets, drawing math, and the settings for how it looks
+- `src/ui/`: the stylesheets, drawing math, the settings for how it looks, and noticing when a page is slow
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`), its tests (`test/`), and building and packing it
 - `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys, of the math in Lean files and of typing it (`npm run survey:typing`)
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan

@@ -32,6 +32,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Only what's changed is read again** (session 62, `declarations.ts`): what's found in a declaration is kept until its text changes, or the names before it from `variable` and `def`. For 405 lines, 7 ms became 0.8. The results are the same as from the
   whole file, on 453 real files (113,642 lines), but for one thing, on purpose: a bracket that isn't closed no longer runs on into the next declaration, whose math used to be left as text, or read wrongly.
 - **Slow moments** (`slowMoments.ts`) come from the browser's own timings, which only call us when something took 50 ms or more. It doesn't time mouse moves as inputs, but a slow frame is noted whatever caused it.
+- **Measuring the page** (session 62): Vite on the repo, `test/page/` in Edge with no window (Playwright), his 405-line file, and for each key the time to the next paint, with `Performance.getMetrics` and `Profiler` over CDP for where it goes. Not next to the
+  tests, as they share Vite's cache. Times vary by a few ms between runs. The scripts weren't kept in the repo: `bench.mjs` (each kind of key), `attr.mjs` (time by function) and `withLean.mjs` (with real Lean) are in
+  `C:\Users\richa\AppData\Local\Temp\claude\s\843110197666\scratchpad`, until Windows clears it.
 - **Measuring in real VS Code:** the clicks and keys of a script outside VS Code didn't reach our page once the infoview and Lean had started (three tries; cause not found), though the mouse did. What worked: our VS Code page (`vscode/webview`) in Edge with no
   window, a stand-in `acquireVsCodeApi`, and `lean --server` run directly, with `LEAN_PATH` set to Scratchpad's packages, so nothing there is touched.
 - **Go Back between our tabs is ours** (`vscode/src/definitions.ts`), not VS Code's: its history reopens a file *as
