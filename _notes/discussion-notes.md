@@ -8,7 +8,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 61 (2026-12-28).** A slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back. Session 60 did Lean's info for the symbol under the mouse
+- **Last session: 61 (2026-12-28).** A slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
@@ -16,9 +16,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
-  - How session 58's notation looks and types in use (`•` to `f '' s`). No other feedback is waiting: he said session 60's was all of it.
-  - **Getting back to MN after a slip** (his feedback, session 61, on `a^2<=a^"`; under Typing): built, and he hasn't tried it yet.
-  - Otherwise, how it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring?
+  - How session 58's notation looks and types in use (`•` to `f '' s`). No feedback is waiting to be dealt with.
+  - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which session 61 dealt with.
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
