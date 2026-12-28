@@ -4,10 +4,9 @@
  *
  * Hypotheses are left as code. Scope can't always tell, as after `intro x hx`, or for `h : Even n`, so then it goes by the name.
  */
-import { tokenize } from './lexer.ts'
+import { STATEMENTS, placedAt } from './declarations.ts'
 import { KEYWORDS } from './parser.ts'
-import { STATEMENTS } from './scanner.ts'
-import { Scope, type NameKind } from './scope.ts'
+import { Scope, declarationsInScope, keptInScope, type NameKind } from './scope.ts'
 import { isSingleLetter } from './toLatex.ts'
 
 export interface MathName {
@@ -32,8 +31,11 @@ function isVariable(name: string, kind: NameKind | undefined): boolean {
 }
 
 export function mathNames(text: string): MathName[] {
-  const tokens = tokenize(text)
-  const scope = new Scope(tokens)
+  return declarationsInScope(text).flatMap(({ start, declaration, before }) => placedAt(start, namesIn(declaration, before)))
+}
+
+const namesIn = keptInScope(({ tokens }, before): MathName[] => {
+  const scope = new Scope(tokens, before)
   const found: MathName[] = []
   // Outside statements, numbers are for commands such as `set_option`.
   let inStatement = false
@@ -56,4 +58,4 @@ export function mathNames(text: string): MathName[] {
     }
   })
   return found
-}
+})

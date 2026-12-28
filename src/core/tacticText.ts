@@ -1,5 +1,6 @@
-import { highlight } from './highlight.ts'
-import { tokenize } from './lexer.ts'
+import { placedAt } from './declarations.ts'
+import { highlightsIn } from './highlight.ts'
+import { declarationsInScope, keptInScope } from './scope.ts'
 
 const OPEN = new Set(['(', '[', '{', '⟨'])
 const CLOSE = new Set([')', ']', '}', '⟩'])
@@ -9,8 +10,12 @@ const CLOSE = new Set([')', ']', '}', '⟩'])
  * before it, to the end of its line, or further if a bracket is still open there. It goes by the same word list as the colours.
  */
 export function tacticText(text: string): { start: number; end: number }[] {
-  const tactics = new Set(highlight(text).filter(({ kind }) => kind === 'tactic').map(({ start }) => start))
-  const tokens = tokenize(text)
+  return declarationsInScope(text).flatMap(({ start, declaration, before }) => placedAt(start, tacticTextIn(declaration, before)))
+}
+
+const tacticTextIn = keptInScope((declaration, before) => {
+  const { text, tokens } = declaration
+  const tactics = new Set(highlightsIn(declaration, before).filter(({ kind }) => kind === 'tactic').map(({ start }) => start))
   const isNewLine = (i: number) => text.slice(tokens[i - 1]!.end, tokens[i]!.start).includes('\n')
   const found: { start: number; end: number }[] = []
   for (let i = 0; i < tokens.length; i++) {
@@ -30,4 +35,4 @@ export function tacticText(text: string): { start: number; end: number }[] {
     i = last
   }
   return found
-}
+})

@@ -8,7 +8,7 @@
  */
 import { tokenize, type Token } from './lexer.ts'
 import { KEYWORDS } from './parser.ts'
-import { STATEMENTS } from './scanner.ts'
+import { STATEMENTS, declarationsOf, type Declaration, type Placed } from './declarations.ts'
 
 /**
  * What's known about a name: a number, a function, or a hypothesis. `unknown` is for names that
@@ -33,7 +33,8 @@ const BINDER_STARTS = new Set(['∀', '∃', '!', 'fun', 'λ', 'variable'])
  */
 export class Scope {
   names = new Map<string, NameKind>()
-  private readonly lasting = new Map<string, NameKind>()
+  /** Those from `variable` and `def`. */
+  readonly lasting: Map<string, NameKind>
   private isLasting = false
   /** How many brackets are open, and the column of the last line's first token. */
   private depth = 0
@@ -42,8 +43,10 @@ export class Scope {
   private hidden: { name: string; kind: NameKind; depth: number; indent: number }[] = []
   private readonly tokens: Token[]
 
-  constructor(tokens: Token[]) {
+  /** `lasting` has the names from before `tokens`, if they start with a statement. */
+  constructor(tokens: Token[], lasting: Names = new Map()) {
     this.tokens = tokens
+    this.lasting = new Map(lasting)
   }
 
   visit(i: number) {
@@ -183,9 +186,32 @@ export class Scope {
   }
 }
 
-/** The tokens of the last text asked about, as each line of math in a file asks about all of it. */
-let last: { text: string; tokens: Token[] } | undefined
-const tokensOf = (text: string): Token[] => (last?.text === text ? last : (last = { text, tokens: tokenize(text) })).tokens
+/** Finds something in a declaration that depends on the names from before it too, and keeps it until either changes. */
+export function keptInScope<T>(find: (declaration: Declaration, before: Names) => T): (declaration: Declaration, before: Names) => T {
+  const found = new WeakMap<Declaration, { before: Names; value: T }>()
+  return (declaration, before) => {
+    let known = found.get(declaration)
+    if (!known || !isSame(known.before, before)) found.set(declaration, (known = { before, value: find(declaration, before) }))
+    return known.value
+  }
+}
+const isSame = (a: Names, b: Names) => a === b || (a.size === b.size && [...a].every(([name, kind]) => b.get(name) === kind))
+
+const lastingAfter = keptInScope(({ tokens }, before): Names => {
+  const scope = new Scope(tokens, before)
+  tokens.forEach((_, i) => scope.visit(i))
+  return isSame(scope.lasting, before) ? before : scope.lasting
+})
+
+/** The declarations of `text`, each with the names from before it, from `variable` and `def`. */
+export function declarationsInScope(text: string): (Placed & { before: Names })[] {
+  let before: Names = new Map()
+  return declarationsOf(text).map((placed) => {
+    const found = { ...placed, before }
+    before = lastingAfter(placed.declaration, before)
+    return found
+  })
+}
 
 /**
  * The names that can be used in the expression at `start` to `end`. As well as the declared ones,
@@ -193,11 +219,17 @@ const tokensOf = (text: string): Token[] => (last?.text === text ? last : (last 
  * may have been typed as math, where `n (k + 1)` is a product. In Lean, it shows that `n` is a function, whatever we took it for.
  */
 export function namesFor(text: string, start: number, end: number, isLean = true): Names {
-  const tokens = tokensOf(text)
-  const scope = new Scope(tokens)
-  let i = 0
-  for (; i < tokens.length && tokens[i]!.start < start; i++) scope.visit(i)
-  return addNames(new Map(scope.names), tokens.slice(i).filter((t) => t.start < end), isLean)
+  const all = declarationsInScope(text)
+  const own = Math.max(0, all.findLastIndex((d) => d.start < start))
+  const { declaration, start: from, before } = all[own]!
+  const scope = new Scope(declaration.tokens, before)
+  declaration.tokens.forEach((t, i) => t.start + from < start && scope.visit(i))
+  const within: Token[] = []
+  for (let i = own; i < all.length && all[i]!.start < end; i++) {
+    const { declaration, start: from } = all[i]!
+    within.push(...declaration.tokens.filter((t) => t.start + from >= start && t.start + from < end))
+  }
+  return addNames(new Map(scope.names), within, isLean)
 }
 
 /**

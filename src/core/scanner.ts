@@ -2,12 +2,13 @@
  * Finds where the math is in a Lean file, by its syntax alone: it knows the words that math follows (`have h :`, `show`, `calc`), and
  * the brackets and indentation that end it, but not what anything means. `slot.ts` uses it too, to tell where typing starts math.
  *
- * It's run on the whole file after each edit, so it has to cope with unfinished code, and be quick. What it misses, or what
+ * It's run after each edit, on the declaration that was changed (`declarations.ts`), so it has to cope with unfinished code, and be quick. What it misses, or what
  * doesn't parse, stays as text. Not handled: math as an argument of a tactic or term, as in `exact foo (a + b)`, and tactics
  * and notation of the user's own. Math in comments is found by `commentMath.ts`.
  *
  * After changing which places count, run `npm run survey:places`.
  */
+import { STATEMENTS, declarationsOf, kept } from './declarations.ts'
 import { tokenize, type Token } from './lexer.ts'
 import { UnsupportedError, isRelation, parseTokens } from './parser.ts'
 import { toLeanAsRead } from './toLean.ts'
@@ -31,7 +32,6 @@ export interface MathRange {
   problem?: string
 }
 
-export const STATEMENTS = new Set(['example', 'theorem', 'lemma', 'def', 'abbrev', 'instance'])
 /** What can come after the statement in `show a = b by simp` or `change a = b at h`. */
 const SHOW_ENDS = new Set(['by', 'from', 'at', 'with', ':=', ';', '<;>'])
 /** Tactics and terms followed by `h : statement`, or just `statement`, with what can come after it. */
@@ -54,7 +54,30 @@ const CLOSERS = new Set(Object.values(CLOSER))
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
 export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): MathRange[] {
-  const tokens = tokenize(text)
+  return declarationsOf(text).flatMap(({ start, declaration }) => rangesIn[include](declaration).map((range) => movedBy(start, range)))
+}
+
+/** The same, with only where they are, and whether they could be read, which is quicker. */
+export function findMathPlaces(text: string, include: 'math' | 'all' = 'math'): { kind: RangeKind; start: number; end: number; isRead: boolean }[] {
+  return declarationsOf(text).flatMap(({ start: from, declaration }) =>
+    rangesIn[include](declaration).map(({ kind, start, end, expr }) => ({ kind, start: start + from, end: end + from, isRead: expr !== null })),
+  )
+}
+
+/** The math in one declaration, with positions from its start. */
+export const rangesIn = {
+  math: kept(({ tokens }) => scan(tokens, 'math')),
+  all: kept(({ tokens }) => scan(tokens, 'all')),
+}
+
+/** `node` and all that's in it, with the positions moved. */
+function movedBy<T>(by: number, node: T): T {
+  if (by === 0 || typeof node !== 'object' || node === null) return node
+  if (Array.isArray(node)) return node.map((item) => movedBy(by, item)) as T
+  return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, (key === 'start' || key === 'end') && typeof value === 'number' ? value + by : movedBy(by, value)])) as T
+}
+
+function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
   const ranges: MathRange[] = []
 
   const is = (i: number, value: string) => tokens[i]?.kind !== 'string' && tokens[i]?.text === value

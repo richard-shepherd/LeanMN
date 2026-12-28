@@ -37,7 +37,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 7. `test/randomMath.ts`, so that the random tests use it. Then `npm run test:syntax` (Lean agrees) and `npm run survey` (Mathlib).
 
 ## `src/core/` (no editor)
-- `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
+- `declarations` (splits a file up, so that what's found in each part is kept until it changes: anything run at each key should use it), `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
 - `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `mathNames` (variables in the text, to look as in math), `tacticText` (what's dimmed), `completions` (which suggestions match), `renaming` (what each use becomes)
 
 ## `src/editor/` (the page)
@@ -71,6 +71,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - `test/notation.test.ts`: every operator in `tree.ts` survives each conversion, naming any that a table lacks
 - `test/roundTrip.test.ts`: Lean → MN → Lean on random math, from `test/randomMath.ts`, which `syntaxCheck` uses too
 - `test/samples.test.ts`: declarations from other people's repositories (`test/samples/`, credited there) keep their meaning, with a list of what stays as Lean
+- `test/declarations.test.ts`: after random edits, what's kept for each declaration is the same as from scratch
 - `test/documentRaces.test.ts`: both halves of the sync against random edits on both sides
 - `test/fakeVscode.ts`: stands in for VS Code's API and the Lean extension, for unit tests of `infoview.ts` and `lean.ts`
 - `vscode/test/suite.ts` in a real VS Code; `vscode/test/leanSuite.ts` with real Lean

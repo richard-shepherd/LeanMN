@@ -1,7 +1,7 @@
 import { fromLatex, matchSpelling } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
 import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.ts'
-import { findMathRanges } from '../core/scanner.ts'
+import { findMathPlaces } from '../core/scanner.ts'
 import { namesFor, namesInComment, type Names } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
 import { toLeanAsRead } from '../core/toLean.ts'
@@ -96,6 +96,6 @@ function isDrawable(text: string, start: number, end: number): boolean {
   const expr = parse(own)
   if (!expr) return false
   const isMath = isStatement(expr) || expr.kind === 'app' || expr.kind === 'paren'
-  const isCalc = () => findMathRanges(text, 'all').find((r) => r.start === start)?.kind === 'calc'
+  const isCalc = () => findMathPlaces(text, 'all').find((r) => r.start === start)?.kind === 'calc'
   return (isMath || isCalc()) && toLatexLines(expr, own) !== null
 }

@@ -55,7 +55,7 @@ import {
 import { MathfieldElement } from 'mathlive'
 import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
-import { findMathRanges, tryParse } from '../core/scanner.ts'
+import { findMathPlaces, tryParse } from '../core/scanner.ts'
 import { endsInFunction, endsInIntegral } from '../core/tree.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMath } from '../ui/math.ts'
@@ -574,7 +574,7 @@ function keepChanges(view: EditorView): ChangeSet {
   const allLines = lines.map((p) => ({ ...p, expression: lines[0]!.from }))
   // Finished math is normally found in the text, unless what should come after it is missing.
   // Types, and statements such as `Even n`, are found but aren't drawn.
-  const isFound = piece.place ? isFinished || (piece.place === 'code' && lean !== null) : isFinished && findMathRanges(text, 'all').some((r) => r.expr && r.start === allLines[0]?.from && r.end === allLines.at(-1)?.to)
+  const isFound = piece.place ? isFinished || (piece.place === 'code' && lean !== null) : isFinished && findMathPlaces(text, 'all').some((r) => r.isRead && r.start === allLines[0]?.from && r.end === allLines.at(-1)?.to)
   const others = mapUnfinished(
     unfinished.filter((p) => p.expression !== piece.expression),
     changes,

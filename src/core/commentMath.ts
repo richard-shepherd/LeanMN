@@ -1,8 +1,9 @@
+import { declarationsOf, kept, placedAt, type Declaration } from './declarations.ts'
 import { tokenize } from './lexer.ts'
 import { UnsupportedError, parseExpr } from './parser.ts'
 import type { Expr } from './tree.ts'
 
-/** Math in a comment. The positions include the backticks around it. */
+/** Math in a comment. The positions include the backticks around it, but those in `expr` are from the first of them. */
 export interface CommentMath {
   start: number
   end: number
@@ -14,16 +15,19 @@ export interface CommentMath {
  * marks code in comments, so anything else in backticks is left as it is.
  */
 export function findCommentMath(text: string): CommentMath[] {
-  const comments: { start: number; end: number }[] = []
-  tokenize(text, comments)
-  return comments.flatMap(({ start, end }) =>
+  return declarationsOf(text).flatMap(({ start, declaration }) => placedAt(start, commentMathIn(declaration)))
+}
+
+/** The same in one declaration, with positions from its start. */
+export const commentMathIn = kept(({ text, comments }: Declaration): CommentMath[] =>
+  comments.flatMap(({ start, end }) =>
     [...text.slice(start, end).matchAll(/(?<!`)`([^`\n]+)`(?!`)/g)].flatMap((match) => {
       const expr = tryParse(match[1]!)
       const from = start + match.index
       return expr && isMath(expr) ? [{ start: from, end: from + match[0].length, expr }] : []
     }),
-  )
-}
+  ),
+)
 
 /** The comment that has `pos` inside it, if there is one. */
 export function commentAt(text: string, pos: number): { start: number; end: number } | undefined {

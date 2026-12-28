@@ -1,4 +1,4 @@
-/** Splits Lean source into tokens. Shared by the range scanner (whole files) and the parser. */
+/** Splits Lean source into tokens. Shared by `declarations.ts`, which splits up whole files, and the parser. */
 
 export type TokenKind = 'num' | 'ident' | 'sym' | 'string'
 
@@ -72,7 +72,10 @@ export function nameAt(text: string, pos: number): { from: number; to: number } 
 }
 
 /** Comments aren't tokens. Their positions are added to `comments`, if it's given. */
-export function tokenize(text: string, comments?: { start: number; end: number }[]): Token[] {
+export const tokenize = (text: string, comments?: { start: number; end: number }[]): Token[] => tokenizeUntil(text, () => false, comments).tokens
+
+/** The tokens up to the first that `isNext` holds for, and where that is, or the end of the text. */
+export function tokenizeUntil(text: string, isNext: (token: Token) => boolean, comments?: { start: number; end: number }[]): { tokens: Token[]; end: number } {
   const tokens: Token[] = []
   let pos = 0
   let lineStart = 0
@@ -121,10 +124,12 @@ export function tokenize(text: string, comments?: { start: number; end: number }
       value = matchAt(SYMBOL, text, pos)!
     }
     const end = pos + value.length
-    tokens.push({ kind, text: value, start: pos, end, col: pos - lineStart, firstOnLine, afterComment })
+    const token = { kind, text: value, start: pos, end, col: pos - lineStart, firstOnLine, afterComment }
+    if (isNext(token)) return { tokens, end: pos }
+    tokens.push(token)
     firstOnLine = false
     afterComment = false
     advance(end)
   }
-  return tokens
+  return { tokens, end: text.length }
 }

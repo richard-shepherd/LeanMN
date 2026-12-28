@@ -1,6 +1,6 @@
 import { commentAt } from '../core/commentMath.ts'
 import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.ts'
-import { findMathRanges } from '../core/scanner.ts'
+import { findMathPlaces } from '../core/scanner.ts'
 import { toLatex } from '../core/toLatex.ts'
 import { withoutBackticks, type Piece } from './pieces.ts'
 import { findSlot } from './slot.ts'
@@ -17,7 +17,7 @@ export function findNewMath(text: string, from: number, to: number): Piece | nul
     const expression = findSlot(text, from, 'x') ?? findSlot(text, from, '_') ?? findSlot(text, from, '(')
     if (expression !== null) return { from, to, latex: '', expression }
     // Math that isn't drawn because it isn't valid Lean, such as `3x`.
-    const range = findMathRanges(text).find((r) => r.start <= from && from <= r.end)
+    const range = findMathPlaces(text).find((r) => r.start <= from && from <= r.end)
     if (range) {
       from = range.start
       to = range.end

@@ -3,8 +3,8 @@
  * finished math would be drawn. The rest is judgement by the key, where math and text both could come: a capital after
  * `(h : ` is more likely a type. A wrong guess costs the user a Ctrl+M or a Ctrl+L, so leave doubtful places as text.
  */
-import { tokenize } from '../core/lexer.ts'
-import { findMathRanges } from '../core/scanner.ts'
+import { declarationsOf } from '../core/declarations.ts'
+import { findMathPlaces } from '../core/scanner.ts'
 import { namesFor } from '../core/scope.ts'
 
 /** Statements whose `:` is followed by a type rather than by math. */
@@ -28,9 +28,11 @@ export function findSlot(text: string, pos: number, key: string): number | null 
 
   const at = pos + 1
   const probed = `${text.slice(0, pos)} ${key === '_' ? '_ = x' : 'x'} ${text.slice(pos)}`
-  const range = findMathRanges(probed, 'all').findLast((r) => r.start <= at && at < r.end)
+  const range = findMathPlaces(probed, 'all').findLast((r) => r.start <= at && at < r.end)
   if (!range) return null
-  const before = tokenize(probed.slice(0, at))
+  // Up to the key, from the start of its declaration, as nothing before that matters.
+  const { start, declaration } = declarationsOf(probed).findLast((d) => d.start < at)!
+  const before = declaration.tokens.filter((t) => t.start + start < at)
 
   if (range.start < at) {
     const isNewLine = text.slice(text.lastIndexOf('\n', pos - 1) + 1, pos).trim() === ''
@@ -69,7 +71,7 @@ export function endsWithWord(text: string, pos: number, typed: string): boolean 
   return ENDING_WORDS.some((word) => {
     if (!word.startsWith(typed)) return false
     const probed = `${before} ${word} ${text.slice(pos)}`
-    return findMathRanges(probed, 'all').some((r) => r.expr !== null && r.end === before.length)
+    return findMathPlaces(probed, 'all').some((r) => r.isRead && r.end === before.length)
   })
 }
 

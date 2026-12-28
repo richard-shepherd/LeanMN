@@ -1,6 +1,6 @@
-import { tokenize } from './lexer.ts'
+import { placedAt } from './declarations.ts'
 import { KEYWORDS } from './parser.ts'
-import { Scope } from './scope.ts'
+import { Scope, declarationsInScope, keptInScope } from './scope.ts'
 
 export type HighlightKind = 'comment' | 'keyword' | 'tactic' | 'constant' | 'variable' | 'string'
 
@@ -30,10 +30,13 @@ const EXTRA_KEYWORDS = new Set(
  * patterns, so it only approximates what Lean itself would say.
  */
 export function highlight(text: string): Highlight[] {
-  const comments: { start: number; end: number }[] = []
-  const tokens = tokenize(text, comments)
+  return declarationsInScope(text).flatMap(({ start, declaration, before }) => placedAt(start, highlightsIn(declaration, before)))
+}
+
+/** The same in one declaration, with positions from its start. */
+export const highlightsIn = keptInScope(({ tokens, comments }, before): Highlight[] => {
   const found: Highlight[] = comments.map((c) => ({ kind: 'comment', ...c }))
-  const scope = new Scope(tokens)
+  const scope = new Scope(tokens, before)
 
   tokens.forEach(({ kind, text: word, start, end }, i) => {
     const add = (as: HighlightKind) => found.push({ kind: as, start, end })
@@ -47,4 +50,4 @@ export function highlight(text: string): Highlight[] {
     }
   })
   return found.sort((a, b) => a.start - b.start)
-}
+})
