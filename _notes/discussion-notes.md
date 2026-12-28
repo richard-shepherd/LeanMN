@@ -8,11 +8,14 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 61 (2026-12-28).** A slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
+- **Last session: 62 (2026-12-28).** He finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback).
+  Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - How hover on math feels now: the Lean at 150 ms, next to the math, with the info beyond it. Do boxes come up too readily? With a message about the math, that's still nearest, then the Lean (Claude's choice).
+  - Whether to go on with the rest of the speed plan (`extension-plan.md`, "Speed"), suggested but not agreed. When selecting feels sluggish: is it with the mouse or the keyboard, and is Lean still checking the file?
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
@@ -26,7 +29,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
-- **Next**, not agreed yet: **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next**, not agreed yet: the rest of **the speed plan**, then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -35,7 +38,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,397 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,400 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -135,8 +138,9 @@ The keys are in the README. Here are the decisions behind them.
 ### Lean's feedback
 - **Validation comes from Lean** (user): our own messages are only for math with no Lean version. Errors, warnings and
   infos are Lean's, underlining all of any math they touch.
-- **The box for drawn math** (user, session 60): one box with the math's Lean on top, then Lean's info for the symbol under the mouse, with the part of the Lean it's about highlighted. It's **below the math**, as
-  when typing, and above only if there's no room, in the same order. Boxes about text stay above, as in VS Code. A message about math is first in the same box, so below too. The `^` of x² can't be pointed at, as it isn't drawn.
+- **The box for drawn math** (user, session 60): one box with the math's Lean, and Lean's info for the symbol under the mouse, with the part of the Lean it's about highlighted. It's **below the math**, as
+  when typing, and above only if there's little room. **The Lean is always next to the math, with the info beyond it**, so above the math it's the other way up (user, session 62): he wants the Lean at once, and it mustn't move when
+  the info comes. It shows after 150 ms (his OK, session 62), not VS Code's 300, which boxes about text keep. Those stay above, as in VS Code. A message about math is in the same box, nearest the math. The `^` of x² can't be pointed at, as it isn't drawn.
 - **Long lines** come only from Lean's linter, not our own check.
 - The ✓✓ marks, gutter icons and 🛠 follow the Lean extension's own settings, and use its icons, at VS Code's size
   (19 px). Lean's hover info looks better than VS Code's (user): keep its look.

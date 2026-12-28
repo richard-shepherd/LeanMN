@@ -2242,6 +2242,8 @@ test("resting the mouse on a symbol in math shows Lean's info for it, below the 
 test("math's Lean doesn't wait long for Lean's info, or move when it comes", async () => {
   await open('example : x + y = 2 := by\n  simp\n')
   await page.evaluate(() => testHost.setHover('About it.', 1000))
+  // CodeMirror begins a hover again if the page changes just then, as it does soon after opening.
+  await pause(400)
   await page.locator('.math').first().hover()
   await page.locator('.lean-source').waitFor()
   expect(await page.locator('.lean-hover').count()).toBe(0)
@@ -2249,6 +2251,61 @@ test("math's Lean doesn't wait long for Lean's info, or move when it comes", asy
   await page.locator('.lean-hover').waitFor()
   const after = (await page.locator('.lean-source').boundingBox())!
   expect([after.x, after.y]).toEqual([before.x, before.y])
+  // The late answer is used, not asked for again.
+  expect(await page.evaluate(() => testHost.hovers())).toBe(1)
+})
+
+const LONG_INFO = `${'About it, at some length, so that it is wide. '.repeat(4)}\n\n`.repeat(20)
+/** Where the Lean is before late info comes, and where it, the info and the whole box are after. */
+async function lateInfo(math: number) {
+  await page.evaluate((info) => testHost.setHover(info, 600), LONG_INFO)
+  await page.locator('.math').nth(math).hover()
+  await page.locator('.lean-source').waitFor()
+  await pause(100)
+  expect(await page.locator('.lean-hover').count()).toBe(0)
+  const place = async (box: string) => (await page.locator(box).boundingBox())!
+  const before = await place('.lean-source')
+  await page.locator('.lean-hover').waitFor()
+  await pause(100)
+  return { math: (await page.locator('.math').nth(math).boundingBox())!, before, after: await place('.lean-source'), info: await place('.lean-hover'), box: await place('.cm-tooltip-hover') }
+}
+
+test("above math, its Lean is next to it, and doesn't move when the info comes above that", async () => {
+  await open(`${'\n'.repeat(12)}example : x + y = 2 := by\n  simp\n`)
+  await page.setViewportSize({ width: 800, height: 420 })
+  await page.evaluate(() => testHost.setMessage('x + y = 2', 'A message.'))
+  const { math, before, after, info, box } = await lateInfo(0)
+  expect([after.x, after.y]).toEqual([before.x, before.y])
+  expect(after.y + after.height).toBeLessThanOrEqual(math.y + 1)
+  expect(info.y + info.height).toBeLessThanOrEqual(after.y)
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  // A message is nearer still, as it is below.
+  expect((await page.locator('.lean-messages').boundingBox())!.y).toBeGreaterThanOrEqual(after.y + after.height)
+})
+
+test('long info that comes late is fitted below the math, rather than moving the box above it', async () => {
+  // There's room below for some of it, and more room above.
+  await open(`${'\n'.repeat(13)}example : x + y = 2 := by\n  simp\n`)
+  await page.setViewportSize({ width: 800, height: 700 })
+  const { y } = (await page.locator('.math').first().boundingBox())!
+  await page.setViewportSize({ width: 800, height: Math.round(y) + 290 })
+  expect(y).toBeGreaterThan(290)
+  const { math, before, after, info, box } = await lateInfo(0)
+  expect([after.x, after.y]).toEqual([before.x, before.y])
+  expect(after.y).toBeGreaterThanOrEqual(math.y + math.height)
+  expect(info.y).toBeGreaterThanOrEqual(after.y + after.height)
+  expect(info.height).toBeGreaterThan(100)
+  expect(box.y + box.height).toBeLessThanOrEqual(y + 290)
+})
+
+test("info that comes late for math near the window's right edge doesn't move the box sideways", async () => {
+  await open('theorem a_name_that_is_rather_long_to_push_the_math_to_the_right : x + y = 2 := by\n  simp\n')
+  await page.setViewportSize({ width: 800, height: 700 })
+  expect((await page.locator('.math').first().boundingBox())!.x).toBeGreaterThan(500)
+  const { before, after, info, box } = await lateInfo(0)
+  expect([after.x, after.y]).toEqual([before.x, before.y])
+  expect(info.width).toBeGreaterThan(300)
+  expect(box.x + box.width).toBeLessThanOrEqual(800)
 })
 
 test("the box for math goes above it if there's no room below, and math in a comment has only its Lean", async () => {

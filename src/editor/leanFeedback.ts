@@ -5,11 +5,12 @@
  * lines where unsolved goals are. They move with the text while it's edited, until newer ones arrive.
  */
 import { RangeSet, StateEffect, StateField, type EditorState, type Extension, type Range, type Text } from '@codemirror/state'
-import { Decoration, EditorView, GutterMarker, closeHoverTooltips, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
+import { Decoration, EditorView, GutterMarker, closeHoverTooltips, gutter, hoverTooltip, type DecorationSet, type Tooltip } from '@codemirror/view'
 import type { Diagnostic, GutterLook, GutterMark, Progress, Severity } from './host.ts'
 import { hoverCoords } from './boxCoords.ts'
 import { hoverPlace, mapRange, shownRange } from './feedbackRanges.ts'
 import { gutterIcons, hasLineAbove, hasLineBelow, ICON_NAMES } from './gutterIcons.ts'
+import { MATH_HOVER_MS, isBoxAbove } from './mathHover.ts'
 import { finishField, mathState } from './math.ts'
 import { applySuggestion, canApplySuggestions, sayTextChanged } from './quickFixes.ts'
 import { messageParts } from './tryThis.ts'
@@ -100,17 +101,19 @@ function applyButton(view: EditorView, { from, to, message }: Diagnostic, text: 
   return dom
 }
 
-/** The messages under the mouse, above the Lean source of math. */
-const messageTooltip = hoverTooltip((view, pos, side) => {
+/** The messages under the mouse. Those about math share the box of its Lean source (`mathHover.ts`), and are next to the math. */
+const messagesAt = (onMath: boolean) => (view: EditorView, pos: number, side: number): Tooltip | null => {
+  const { pieces } = view.state.field(mathState)
+  const piece = side > 0 ? pieces.find((p) => p.from === pos) : undefined
+  if ((piece !== undefined) !== onMath) return null
   const found = shownDiagnostics(view.state)
     .filter(({ from, to }) => (from < pos || (from === pos && side > 0)) && (pos < to || (pos === to && side < 0)))
     .reverse()
   if (found.length === 0) return null
-  // CodeMirror puts them in one box with the math's own, `mathHover.ts`, and the first decides which side it's on.
-  const isOnMath = side > 0 && view.state.field(mathState).pieces.some((p) => p.from === pos)
   return {
     ...hoverPlace(view.state.doc, Math.min(...found.map((d) => d.from)), Math.max(...found.map((d) => d.to)), pos),
-    ...(isOnMath && { above: false }),
+    // The first in a box decides which side it's on, so it's the same as for the math's Lean.
+    ...(piece && { above: isBoxAbove(view, piece) }),
     create: () => {
       const dom = document.createElement('div')
       dom.className = 'lean-messages'
@@ -125,7 +128,10 @@ const messageTooltip = hoverTooltip((view, pos, side) => {
       return { dom, getCoords: hoverCoords(view) }
     },
   }
-})
+}
+
+/** Two, as a box about math comes sooner than one about text. */
+const messageTooltip = [hoverTooltip(messagesAt(true), { hoverTime: MATH_HOVER_MS }), hoverTooltip(messagesAt(false))]
 
 class ProgressMarker extends GutterMarker {
   override readonly elementClass: string

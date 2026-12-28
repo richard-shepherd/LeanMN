@@ -45,7 +45,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   be typed straight through.
 - A dotted red underline marks math that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
   see why. Other mistakes are left for Lean to report.
-- Rest the mouse on any math to see its Lean source and, below it, Lean's info about the symbol under the mouse, with the part of the Lean it's about highlighted.
+- Rest the mouse on any math to see its Lean source and, beyond it, Lean's info about the symbol under the mouse, with the part of the Lean it's about highlighted.
   A fraction's line is its `/`. An exponent is only itself, as `x²` has no `^` to point at.
 - Variables in the text around the math, and numbers given as arguments, look as they do in math, such as the `x` and `1` of
   `exact eq_or_ne x 1`. They're still typed and edited as text. Hypotheses stay as code, going by names such as `h1` where the type doesn't show it.
@@ -116,7 +116,7 @@ text as it's typed. Changes made elsewhere (the text editor, Claude, git) come i
 panel, under "LeanMN". So is anything LeanMN uses that an update of the Lean extension has removed, and a message says so.
 
 Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
-On drawn math, it shows the math's Lean source, with Lean's info about the symbol under the mouse. That box is below the math, or above if there's no room. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
+On drawn math, it shows the math's Lean source, with Lean's info about the symbol under the mouse. That box is below the math, or above if there's little room, with the Lean source always on the side next to the math. It comes sooner than the boxes about text. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
 some math underlines all of it. While a math field is open, its line's underlines wait until it's closed. An orange bar left of
 the line numbers marks the lines Lean is still checking (red where it stopped). Beside it are Lean's icons, as in VS Code:
 ✓✓ where a proof is finished, error and warning icons (with a line through the lines an error spans), and 🛠 at the end of

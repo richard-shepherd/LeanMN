@@ -27,6 +27,11 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
   per edit is over the whole file. Worth profiling if the user's files grow. Measured before
   session 30, when little of Mathlib's math was drawn: now about 62% of statements are, so measure again.
+- **How fast it feels** (session 62, his 405-line file, from a key to it being shown; a frame is 16.7 ms). In VS Code's own editor with real Lean: 6 ms for text, 8 for math, about 20 for ↓ or Shift+↓ held down. In our page, without a window: 13 to 18 ms
+  for text (38 for the slowest tenth), 22 for math, 18 for ↓ or Shift+↓. Dragging was the same in both, in VS Code. About half of a key's 17 ms of work in text is `tokenize`, run several times over the whole file.
+  Not the cause: Lean's messages (about 0.5 ms each), or Lean's hover (under 5 ms). Not measured: keys in our editor inside VS Code, and the infoview's drawing.
+- **Measuring in real VS Code:** the clicks and keys of a script outside VS Code didn't reach our page once the infoview and Lean had started (three tries; cause not found), though the mouse did. What worked: our VS Code page (`vscode/webview`) in Edge with no
+  window, a stand-in `acquireVsCodeApi`, and `lean --server` run directly, with `LEAN_PATH` set to Scratchpad's packages, so nothing there is touched.
 - **Go Back between our tabs is ours** (`vscode/src/definitions.ts`), not VS Code's: its history reopens a file *as
   text* when it was ever in a text editor (as while Lean starts, or after Reopen as Text). Once our jumps are used up,
   VS Code's Go Back/Forward take over.
@@ -161,7 +166,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
   decorations, so a message about part of some math underlines all of it. One
   with no length gets the word or character next to it. Hovering shows the messages and the math's
-  Lean source in one tooltip, below the math; for text, it's above the mouse's line (`hoverPlace`). They move with the text while it's edited (not growing with typing
+  Lean source in one tooltip, next to the math, below it if there's room; for text, it's above the mouse's line (`hoverPlace`). They move with the text while it's edited (not growing with typing
   at their ends, as in VS Code), until Lean sends new ones. While a math field is open, its line's
   underlines are held as they were: changing them redraws the line, which moves the field and closes
   it (found by the user). The line catches up when the field closes.
@@ -263,6 +268,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **What's under the mouse** goes by the symbols' boxes, not `event.target`: MathLive's boxes for stacked parts lie over each other, so the target is often a container. A text's box is as tall as its font, so the nearest middle wins.
 - **What Lean says:** its hover works at an operator (`/`, `^`, `*`), and gives the range of the whole operation. At the relation of a binder, as in `∀ ε > 0`, it's only about the syntax. It takes a few ms.
 - CodeMirror's hover only knows the position of the whole piece, so `mathHover.ts` follows the mouse itself once the box is open. The first hover after a change marks the whole file: 65 ms for 3,000 lines. All boxes at a place share one, and the first decides if it's above.
+- **The box mustn't move when the info comes** (session 62). CodeMirror moves a box to the other side when it stops fitting, and `strictSide` isn't passed on for hover boxes. So `goesAbove` chooses the side with room for some info, and the info is
+  fitted into what's left (`fit` in `mathHover.ts`). The order is reversed by the style sheet, by CodeMirror's `cm-tooltip-above`. The layout can't be read while CodeMirror creates a box, so its place is passed in.
+  A late answer was once thrown away and asked for again. CodeMirror still begins a hover again if the page changes while it waits for one.
 - In `test:lean`, moving the mouse from our page straight to VS Code's window left a hover box open (`mouse.move(0, 0)`), so the test goes to an empty part of the page. Not seen by hand.
 
 ### Boxes whose text starts out of sight (session 57)

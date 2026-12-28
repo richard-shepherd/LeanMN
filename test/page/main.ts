@@ -44,6 +44,8 @@ export interface TestHost {
   setMessage(about: string, message: string): void
   /** Lean's hover info for any name, or for the number or symbol right after the position: `documentation`, after `delay` ms. None until this is called. */
   setHover(documentation: string, delay: number): void
+  /** How many times Lean's hover info has been asked for. */
+  hovers(): number
   /** The offsets that marked LaTeX gives for the symbols of the same math drawn without marks, or `null` if they don't match. */
   offsets(latex: string, markedLatex: string): (number | null)[] | null
   /** What the page has logged. */
@@ -59,6 +61,7 @@ declare global {
 let page: Page
 let opened: { file: PageFile; sync: DocumentSync; edits: DocumentEdits; document: { version: number; text: string } } | undefined
 let edits = 0
+let hovers = 0
 const asked: string[] = []
 const logged: string[] = []
 let areSuggestionsHeld = false
@@ -101,6 +104,7 @@ const host: EditorHost = {
     if (file === opened?.file) opened.sync.edited()
   },
   async hover(file, pos) {
+    hovers++
     if (!hovering) return null
     const { documentation, delay } = hovering
     const text = page.textOf(file)
@@ -247,6 +251,7 @@ window.testHost = {
     const from = document.text.indexOf(about)
     page.setDiagnostics(file, document.text, [{ from, to: from + about.length, severity: 'info', message }])
   },
+  hovers: () => hovers,
   setHover: (documentation, delay) => void (hovering = { documentation, delay }),
   setRenaming: (how) => void (renamingHow = how),
   edits: () => edits,

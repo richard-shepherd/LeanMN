@@ -27,6 +27,12 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
+## Speed (suggested in session 62, not agreed)
+Findings: `technical-notes.md`, "How fast it feels". Hover is done. Then, in this order:
+1. **Typing in text:** split the text into tokens once for each change, and share it (also in `parked.md`, "If a long file feels slow").
+2. **Selecting and copying:** log any slow moment while he works, as no test shows one.
+3. **Typing math:** profile it further, after he's tried the others. The work is spread between MathLive and our preview.
+
 ## Next: validating on Mathlib, step 4 (a session of its own)
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 3 are done.
 - **Lean's parser as the judge** of what's saved, not ours, as a mistake in our parser hides itself. It needs each file's own notation and `open`s.
