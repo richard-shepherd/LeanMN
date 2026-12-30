@@ -83,7 +83,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **The scanner compares with `toLeanAsRead`,** not `toLean`, which would add brackets to `n ! ^ 2` in a file and so leave it as text.
 - **Lean that means something other than it looks stays as text:** `√f x` is `(√f) x`, and `n ! - 1` is `n` applied to `!(-1)`. For the second it's the
   space before the `!` that matters. `npm run test:syntax` shows any more as "read" failures.
-- **What finishes a typed `\command`** is `completeCommand` in `typing.ts`, for every key, as a few give Lean's symbol, not MathLive's (`LEAN_COMMANDS`). Converting them later can't work: the field also writes a ⊂ that's already
+- **What finishes a typed `\command`**, if it's one of the field's own names, is `completeCommand` in `typing.ts` (Lean's other names: `finishName` in `math.ts`), for every key, as a few give Lean's symbol, not MathLive's (`LEAN_COMMANDS`). Converting them later can't work: the field also writes a ⊂ that's already
   there as `\subset`. Only leaving the field in the middle of one doesn't go through it: MathLive then drops the command.
 - **The prime of `∑'`** (`src/ui/primedSums.ts`): MathLive draws `\sum'_{n}` with the prime above the sign, like an upper limit. `\mathop{\sum\nolimits'}\limits_{n}` looks right, but the cursor
   can't get into its range, and a macro puts the range beside the sign. So drawn math gets the `\mathop`, and in a field we replace MathLive's internal `attachLimits`. The browser tests check

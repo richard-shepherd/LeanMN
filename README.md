@@ -28,7 +28,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   and that's remembered.
 - Typing `\` and a letter in a math field lists the symbols that start that way: Lean's abbreviations, as in the text, then other names from LaTeX. The first is what a space gives. ↑ and ↓ choose
   one, and Enter, Tab or a click takes it. Only symbols that can be math are listed, apart from the first: `\l` is Lean's ←, which turns the math into plain Lean.
-  A few names mean what they do in math, not in Lean: `\times`, `\cdot`, `\div`, `\frac`, `\equiv` (≡), `\Rightarrow` (→), `\Leftrightarrow` (↔) and `\int` (∫).
+  A few names mean what they do in math, not in Lean: `\times`, `\cdot`, `\ast`, `\div`, `\frac`, `\equiv` (≡), `\Rightarrow` (→), `\Leftrightarrow` (↔) and `\int` (∫).
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:`, `)` or `]` ends it and carries on in the text, and so do words such as `by` and `at`. In brackets, or after `∃ x`, a `:` is for a type, as in `(n : ℝ)`.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
