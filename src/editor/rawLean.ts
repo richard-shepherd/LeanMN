@@ -68,12 +68,17 @@ LATEX.set('⁻¹', '^{-1}')
 /** What puts `symbol` in a field, wherever it comes. */
 export const latexOf = (symbol: string): string => LATEX.get(symbol)!
 
+/** An arrow and what it's of, such as `↑x`, `↑(a + b)` or `↑⌊x⌋₊`. */
+const COERCED = /[↑⇑]\s*([\p{L}\p{N}_'.₀-₉]+|\(([^()]|\([^()]*\))*\)|[⌊⌈][^⌊⌋⌈⌉]*[⌋⌉]₊?)$/u
+
 /** The LaTeX for the symbol of one of Lean's abbreviations after `before`, or undefined if a field can't hold it there. */
 function latexFor(symbol: string, before: string): string | undefined {
   const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(symbol)
   if (digit >= 0 && symbol.length === 1) return /[\p{L}_']$/u.test(before) ? `_{${digit}}` : undefined
   // In a field, a power after `f x` is of all of it, but Lean's `f x⁻¹` is f of x⁻¹.
   if (symbol === '⁻¹' && !isTextbook(before) && /(?<=[\p{L}\p{N}_')\]}⟩])\s+[^\s]*[\p{L}\p{N}_')\]}⟩]$|[\p{L}\p{N}_'#]\([^()]*\)$|#[^\s]*$/u.test(before)) return undefined
+  // The same goes for `↑x`: Lean's `↑x⁻¹` is ↑(x⁻¹).
+  if (symbol === '⁻¹' && !isTextbook(before) && COERCED.test(before)) return undefined
   // `⌊x⌋₊`.
   if (symbol === '₊') return /[⌋⌉]$/.test(before) ? '_{+}' : undefined
   return LATEX.get(symbol)
@@ -148,7 +153,8 @@ const characters = (text: string) => text.replace(/<->|->|[<>!]=/g, (s) => SPELL
 /** The text for what's been typed: as it was, unless it was typed as math, such as `3ab`. Then it's the Lean of that. */
 export function asLean({ before, after }: Typed, lean: Typed | null): Typed {
   // In a field, `!=` is ≠. In Lean, it's only for things such as `Bool`.
-  const typed = { before: before.replaceAll('!=', '≠'), after }
+  // The space after `\u` is only what finished it.
+  const typed = { before: before.replaceAll('!=', '≠').replace(/([↑⇑]) +(?=\S)/g, '$1'), after }
   if (!lean) return typed
   const text = typed.before + typed.after
   const converted = lean.before + lean.after

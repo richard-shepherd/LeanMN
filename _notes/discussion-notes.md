@@ -39,7 +39,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,456 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,463 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -124,6 +124,7 @@ The keys are in the README. Here are the decisions behind them.
   is never split.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.
+  Lean's own `\-1` is of the argument alone, so `f x\-1` and `\u x\-1` turn into plain Lean, `f x⁻¹` and `↑x⁻¹` (the second: user, session 63). `\u x^-1` is `(↑x)⁻¹`.
 - **Keys:** space leaves every exponent, denominator and root it's in, up to a bracket, as Lean reads it (user, session 54). The rest are Claude's choices, for him to judge: `/` takes the whole product before it, and Tab leaves one box.
 - **Math is saved while its field is open**, 0.3 s after typing stops, whatever its state, so Lean gives feedback on
   what's been typed. The editor's text changes when the field is left, as one undo step.

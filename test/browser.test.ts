@@ -376,6 +376,10 @@ test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_0
     ['have g : 3ab :: x = 1 := by simp', 'have g : 3 * a * b :: x = 1 := by simp'],
     // Lean's is f of x⁻¹, but a power in a field would be of all of `f x`. And `^` would go in the exponent.
     ['have g : f x\\-1 = 1', 'have g : f x⁻¹ = 1'],
+    // Nor is Lean's `↑x⁻¹` a power of all of `↑x`, as `^` is in a field.
+    ['have g : \\u x\\-1 = 1', 'have g : ↑x⁻¹ = 1'],
+    ['have g : 1 = \\u (a+b)\\-1 := by simp', 'have g : 1 = ↑(a + b)⁻¹ := by simp'],
+    ['have g : \\u x^-1 = 1\n', 'have g : (↑x)⁻¹ = 1'],
     ['have g : x\\-1^2 = 1', 'have g : x⁻¹^2 = 1'],
     ['have g : a=b::x := by simp', 'have g : a=b::x := by simp'],
     ['have g : a = \\lfloor b\\rfloor\\_+.primesLE', 'have g : a = ⌊ b⌋₊.primesLE'],

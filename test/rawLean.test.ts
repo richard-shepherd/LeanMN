@@ -21,6 +21,8 @@ test.each([
   // Lean's, for what a field can hold, and can't.
   ['x ', 'r', ' ', { latex: '\\implies', symbol: '→' }], ['x', 'otime', 's', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '_1', ' ', { latex: '_{1}', symbol: '₁' }], ['→', '_1', ' ', 'lean'],
   ['x : ℕ', 'infty', ')', 'lean'],
+  ['↑x', '-1', ' ', 'lean'], ['a * ↑ x', '-1', ' ', 'lean'], ['↑(a + (b))', '-1', ' ', 'lean'], ['↑⌊x⌋₊', '-1', ' ', 'lean'], ['⇑f', '-1', ' ', 'lean'],
+  ['↑x * y', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['↑(a) * (b)', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }],
   ['s ', '', ' ', { latex: '\\setminus', symbol: '\\' }],
   // Only the start of one of Lean's, if a field can hold it, and no letter follows.
   ['', 'fo', ' ', { latex: '\\forall', symbol: '∀' }], ['x ', 'ln', ' ', 'field'], ['', 'fo', 'x', 'field'],
