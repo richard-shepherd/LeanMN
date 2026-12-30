@@ -8,7 +8,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 63 (2026-12-30).** From his question about `(h : \ex`: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed, which it never did (under Typing). He hasn't tried it yet.
+- **Last session: 63 (2026-12-30).** From his question about `(h : \ex`: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed, which it never did (under Typing). He tried it in VS Code: "looks good so far". A second ¹ in `5⁻¹¹` was only the typing survey's own mistake, now put right.
   Session 62: he finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output. He tried that in VS Code too: "First impressions are good".
   Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.

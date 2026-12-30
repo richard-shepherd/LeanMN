@@ -228,7 +228,11 @@ async function type(page: Page, text: string, style: Style): Promise<boolean> {
     if (delay) await page.waitForTimeout(delay)
   }
   const characters = [...text]
+  /** Where there's a `¹` that was typed with its `⁻`. */
+  let typedAt = -1
   for (const [i, c] of characters.entries()) {
+    // Whether or not the field is still open: after `f x`, a `\-1` turns it into Lean.
+    if (i === typedAt) continue
     if (/[\x20-\x7e]/.test(c)) {
       await press(c)
       continue
@@ -262,9 +266,9 @@ async function type(page: Page, text: string, style: Style): Promise<boolean> {
     if (c === '⁻' && characters[i + 1] === '¹' && (await isFieldOpen(page))) {
       for (const key of ['\\', '-', '1']) await press(key)
       if (/[a-zA-Z]|^$/.test(characters[i + 2] ?? '')) await press(' ')
+      typedAt = i + 1
       continue
     }
-    if (c === '¹' && characters[i - 1] === '⁻' && (await isFieldOpen(page))) continue
     // The backslash may open a field, where the names are MathLive's.
     await press('\\')
     const isInField = await isFieldOpen(page)
