@@ -72,7 +72,7 @@ export const latexOf = (symbol: string): string => LATEX.get(symbol)!
 const COERCED = /[↑⇑]\s*([\p{L}\p{N}_'.₀-₉]+|\(([^()]|\([^()]*\))*\)|[⌊⌈][^⌊⌋⌈⌉]*[⌋⌉]₊?)$/u
 
 /** The LaTeX for the symbol of one of Lean's abbreviations after `before`, or undefined if a field can't hold it there. */
-function latexFor(symbol: string, before: string): string | undefined {
+export function latexFor(symbol: string, before: string): string | undefined {
   const digit = '₀₁₂₃₄₅₆₇₈₉'.indexOf(symbol)
   if (digit >= 0 && symbol.length === 1) return /[\p{L}_']$/u.test(before) ? `_{${digit}}` : undefined
   // In a field, a power after `f x` is of all of it, but Lean's `f x⁻¹` is f of x⁻¹.

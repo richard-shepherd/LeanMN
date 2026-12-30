@@ -40,7 +40,7 @@ export const LEAN_COMMANDS: Record<string, string> = { subset: '\\subseteq', ssu
 export const isIntegers = (name: string, before: string): boolean => name === 'int' && /:\s*$/.test(before)
 
 /** What's just before the `\command` being typed, if that's a `:`. */
-function textBeforeCommand(field: MathfieldElement): string {
+export function textBeforeCommand(field: MathfieldElement): string {
   let atom = modelOf(field)?.at(field.position)
   if (atom?.parent?.type === 'latexgroup') atom = atom.parent
   do atom = atom?.leftSibling

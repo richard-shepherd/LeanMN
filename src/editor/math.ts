@@ -67,13 +67,13 @@ import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot } from './slot.ts
 import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord, latexOf } from './rawLean.ts'
 import { carryOnKeys, fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
-  LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
+  LEAN_COMMANDS, caretX, commandBeforeCursor, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
 } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
 import { lineCommandOf, runLineCommand } from './lineCommands.ts'
 import { abbreviationSymbols, replaceAbbreviation } from './abbreviations.ts'
-import { typeInText } from './textEditing.ts'
+import { finishAbbreviation, typeInText } from './textEditing.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
@@ -399,7 +399,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry, earlier?: Tu
   // its contents, so that has to come before finding a position from coordinates.
   field.menuItems = []
   setUpTyping(field)
-  setUpSymbolList(field)
+  setUpSymbolList(field, { canBecomeLean: piece.place !== 'comment', finishAs: (name) => finishName(view, field, 'Enter', name) })
   // MathLive's own shortcuts with Ctrl, such as Ctrl+6 for an exponent, would keep a key from a command it's been given to
   // in the host. Those for moving, deleting and selecting aren't only for math, and stay. So do those with Alt, which type symbols.
   if (view.state.facet(hostBindsKeys)) {
@@ -1048,46 +1048,67 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   const isCharacter = [...key].length === 1
   if ((!isCharacter && key !== 'Enter' && key !== 'Tab') || event.altKey !== event.ctrlKey || event.metaKey || event.isComposing) return false
   const { editing } = view.state.field(mathState)
-  if (editing?.field !== field || editing.piece.place === 'comment' || !field.selectionIsCollapsed) return false
+  if (editing?.field !== field || !field.selectionIsCollapsed) return false
+  if (field.mode === 'latex') return finishName(view, field, key)
+  if (editing.piece.place === 'comment') return false
   const typed = typedText(field)
-  if (!typed) return false
-  const [, before, name] = (field.mode === 'latex' && /^([^]*)\\([^\s\\]*)$/.exec(typed.before)) || [null, typed.before, null]
+  if (!typed || field.mode !== 'math' || !isCharacter) return false
+  const { before } = typed
+  const hasLean = !isTextbook(before) || leanAtCursor(view, field) !== null
+  if (!hasLean || !isOnlyLean(before, key, isInBrackets(field), () => namesInField(view))) return false
+  // The field may have taken the word for a product, or for something with no Lean, so what's before it is converted without it.
+  const word = lastWord(before)
+  const turned = turnedFrom(view, field, typed)
+  for (let i = 0; i < word.trimEnd().length + (word ? 1 : 0); i++) field.executeCommand('deleteBackward')
+  const lean = asLean({ ...typed, before: before.slice(0, before.length - word.length) }, leanAtCursor(view, field))
+  const text = { ...lean, before: lean.before + word }
+  return editAsLean(view, { ...text, before: text.before + key }, turned && { ...turned, text })
+}
+
+/**
+ * Deals with `key` after the `\command` being typed, if it finishes one of Lean's abbreviations, which may turn the field into plain Lean.
+ * `chosen` is the abbreviation that was chosen from the list for it. Returns true if that's all the key should do.
+ */
+function finishName(view: EditorView, field: MathfieldElement, key: string, chosen?: string): boolean {
+  const { editing } = view.state.field(mathState)
+  if (editing?.field !== field) return false
+  const isCharacter = [...key].length === 1
   const character = isCharacter ? key : ''
-  const hasLean = !isTextbook(before!) || leanAtCursor(view, field) !== null
-  if (name === null) {
-    if (field.mode === 'math' && isCharacter && hasLean && isOnlyLean(before!, key, isInBrackets(field), () => namesInField(view))) {
-      // The field may have taken the word for a product, or for something with no Lean, so what's before it is converted without it.
-      const word = lastWord(before!)
-      const turned = turnedFrom(view, field, typed)
-      for (let i = 0; i < word.trimEnd().length + (word ? 1 : 0); i++) field.executeCommand('deleteBackward')
-      const lean = asLean({ ...typed, before: before!.slice(0, before!.length - word.length) }, leanAtCursor(view, field))
-      const text = { ...lean, before: lean.before + word }
-      return editAsLean(view, { ...text, before: text.before + key }, turned && { ...turned, text })
-    }
-    return false
-  }
-  const what = commandKey(before!, name!, key)
+  const typed = typedText(field)
+  const command = typed ? /^([^]*)\\([^\s\\]*)$/.exec(typed.before) : null
+  // If it isn't known what was typed, there's still the command.
+  const [before, name] = command ? [command[1]!, chosen ?? command[2]!] : ['', chosen ?? commandBeforeCursor(field)]
+  if (name === null) return false
+  const what = commandKey(before, name, key)
   if (what === 'wait') return false
-  if (what === 'lean' && !hasLean) {
-    const symbol = abbreviationSymbols[name!]
-    if (symbol === undefined || continuesAbbreviation(name!, key)) return false
+  if (!command || editing.piece.place === 'comment') {
+    // It can't become Lean, but it can have the symbols that a field can hold.
+    if (typeof what === 'string') return false
+    field.executeCommand(['complete', 'reject'])
+    putSymbol(field, what)
+    if (command) setTyped(field, { ...typed!, before: before + what.symbol })
+    return !isCharacter
+  }
+  if (what === 'lean' && isTextbook(before) && leanAtCursor(view, field) === null) {
+    const symbol = abbreviationSymbols[name]
+    if (symbol === undefined || continuesAbbreviation(name, key)) return false
     // It can't be typed as Lean yet, so the symbol goes in as it is. The rest of a half-read command could be saved as something else.
     field.executeCommand(['complete', 'reject'])
     field.insert(symbol)
-    setTyped(field, { ...typed, before: before! + symbol })
+    setTyped(field, { ...typed!, before: before + symbol })
     return !isCharacter || key === ' '
   }
   if (what === 'field') {
     // Any key that can't be more of the name finishes it. In Lean, a space after a letter also separates it from what's next, as in `f \a \b`.
-    const symbol = fieldSymbol(name!, before!) ?? abbreviationSymbols[name!]
-    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) && !ENDS_ROUND.test(symbol) : continuesName(name!, key))) return false
+    const symbol = fieldSymbol(name, before) ?? abbreviationSymbols[name]
+    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) && !ENDS_ROUND.test(symbol) : continuesName(name, key))) return false
     if (LEAVES_BOX.test(symbol) || ENDS_ROUND.test(symbol)) {
       // While the command is there, the cursor counts as in that, not in a box.
       field.executeCommand(['complete', 'reject'])
       if (ENDS_ROUND.test(symbol)) leaveForRound(field)
       else leaveUpperBoxes(field)
-      field.insert(LEAN_COMMANDS[name!] ?? `\\${name}`)
-      setTyped(field, { ...typed, before: before! + symbol })
+      field.insert(LEAN_COMMANDS[name] ?? `\\${name}`)
+      setTyped(field, { ...typed!, before: before + symbol })
     } else {
       noteKey(field, 'Enter')
       completeCommand(field)
@@ -1097,11 +1118,12 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   }
   field.executeCommand(['complete', 'reject'])
   if (what === 'lean') {
-    setTyped(field, { ...typed, before: before! })
-    const lean = asLean({ ...typed, before: before! }, leanAtCursor(view, field))
+    setTyped(field, { ...typed!, before })
+    const lean = asLean({ ...typed!, before }, leanAtCursor(view, field))
     editAsLean(view, { ...lean, before: `${lean.before}\\${name}` }, turnedFrom(view, field, lean))
     // The text finishes the abbreviation, or goes on with it.
     if (character) typeInText(view, character)
+    else finishAbbreviation(view)
     return true
   }
   const { piece } = editing
@@ -1115,14 +1137,19 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
     if (character) typeInText(view, character)
     return true
   }
+  putSymbol(field, what)
+  setTyped(field, { ...typed!, before: before + symbol })
+  // Any other key goes on after the symbol.
+  return !isCharacter
+}
+
+/** Puts in the symbol for one of Lean's abbreviations, outside any box that it can't be in. */
+function putSymbol(field: MathfieldElement, { symbol, latex }: { symbol: string; latex: string }) {
   if (LEAVES_BOX.test(symbol)) leaveUpperBoxes(field)
   else if (ENDS_ROUND.test(symbol)) leaveForRound(field)
   // The ₁ of `h_pos₁`, where `h_pos` is drawn with a subscript.
-  field.insert(what.latex.startsWith('_') && isInSubscript(field) ? symbol : what.latex)
+  field.insert(latex.startsWith('_') && isInSubscript(field) ? symbol : latex)
   noteFinished(field)
-  setTyped(field, { ...typed, before: before! + symbol })
-  // Any other key goes on after the symbol.
-  return !isCharacter
 }
 
 /**

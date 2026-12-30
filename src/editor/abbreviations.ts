@@ -9,11 +9,14 @@ export const abbreviationSymbols: Readonly<Record<string, string>> = Object.from
 )
 const isWord = (name: string) => /^[a-zA-Z]+$/.test(name)
 /** Shortest first, as the most used have short names, and words before the likes of `\l=` for ⇐. */
-const all = Object.keys(symbols).sort((a, b) => a.length - b.length || +isWord(b) - +isWord(a) || (a < b ? -1 : 1))
+export const abbreviationNames: readonly string[] = Object.keys(symbols).sort((a, b) => a.length - b.length || +isWord(b) - +isWord(a) || (a < b ? -1 : 1))
 
-/** The symbol for `name`, which may be only the start of an abbreviation, as in Lean, where `\fo` is ∀. */
-export const symbolStarting = (name: string): string | undefined =>
-  abbreviationSymbols[name] ?? (all.some((a) => a.startsWith(name)) ? provider.getReplacementText(name)?.replace('$CURSOR', '') : undefined)
+const byLength = Object.keys(symbols).sort((a, b) => a.length - b.length)
+/** The abbreviation that Lean takes `typed` for, which may be only the start of it: `\fo` is `\forall`. */
+export const nameStarting = (typed: string): string | undefined => byLength.find((name) => name.startsWith(typed))
+
+/** The symbol for `typed`, which may be only the start of an abbreviation. */
+export const symbolStarting = (typed: string): string | undefined => abbreviationSymbols[nameStarting(typed) ?? '']
 
 export interface Replacement {
   /** How many characters to replace before the cursor. */
@@ -42,7 +45,7 @@ function replacement(typed: string, name: string): Replacement | null {
  */
 export function replaceAbbreviation(before: string, next = ''): Replacement | null {
   const typed = abbreviationBefore(before)
-  if (!typed || (next && all.some((a) => a.startsWith(typed + next)))) return null
+  if (!typed || (next && abbreviationNames.some((a) => a.startsWith(typed + next)))) return null
   return replacement(typed, typed)
 }
 
@@ -60,7 +63,7 @@ export interface ListedAbbreviation {
 export function abbreviationsFor(typed: string): ListedAbbreviation[] {
   if (!typed) return []
   const seen = new Set<string>()
-  return all
+  return abbreviationNames
     .filter((name) => name.startsWith(typed) && !seen.has(symbols[name]!) && seen.add(symbols[name]!))
     .map((name) => ({ name, symbol: symbols[name]!.replace('$CURSOR', '') }))
 }

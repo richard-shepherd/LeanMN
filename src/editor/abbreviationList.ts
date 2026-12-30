@@ -8,7 +8,7 @@ import { Prec, StateEffect, StateField, type EditorState, type Extension, type T
 import { EditorView, showTooltip, type Tooltip } from '@codemirror/view'
 import { abbreviationBefore, abbreviationsFor, chooseAbbreviation, type ListedAbbreviation } from './abbreviations.ts'
 import { isInDrawnMath, openWithSymbol } from './math.ts'
-import { drawRow } from './symbolList.ts'
+import { drawRow, textSymbol } from './symbolList.ts'
 
 interface OpenList {
   /** Where the backslash is. */
@@ -67,12 +67,7 @@ function drawList(view: EditorView) {
     const list = view.state.field(openList)
     if (!list) return
     if (list.typed !== drawn) {
-      dom.replaceChildren(...list.items.map((item, i) => {
-        const symbol = document.createElement('span')
-        symbol.className = 'symbol'
-        symbol.textContent = item.symbol
-        return drawRow(symbol, item.name, list.typed, () => accept(view, i))
-      }))
+      dom.replaceChildren(...list.items.map((item, i) => drawRow(textSymbol(item.symbol), item.name, list.typed, () => accept(view, i))))
       drawn = list.typed
       shown = -1
     }

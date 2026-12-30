@@ -121,6 +121,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `complete`. The symbols come from `fromLatex.ts`'s tables (`SYMBOLS`), so a new one is listed by itself. MathLive has no
   `\naturals`, `\integers`, `\rationals` or `\complexes`, so those aren't listed. With no list, Tab finishes the command in
   `handleTyping`, as MathLive's own left it unfinished. Space always finishes it as typed.
+  Lean's abbreviations are listed from their own table, those for which `latexFor` (`rawLean.ts`) has LaTeX, and are finished by `finishName` in `math.ts`, as when typed. The first comes from `commandKey`, so it's what a space gives; a unit test checks
+  that for the start of every name. In a comment, or when what's been typed isn't known, a field can't become Lean, but still takes the symbols it can hold.
 - **The list for an abbreviation in the text** (`abbreviationList.ts`) is a CodeMirror tooltip with the math list's rows
   and look. It opens only as one is typed (`input.type` or `delete.backward`), not when the cursor is put after one, as
   docstrings can have `\frac`. It must come before `autocomplete` in `page.ts`: both take keys at `Prec.highest`, and

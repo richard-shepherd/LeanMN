@@ -6,7 +6,7 @@ import { replaceAbbreviation } from './abbreviations.ts'
 import { editComment } from './comments.ts'
 
 /** Replaces an abbreviation just before the cursor, if `next` ends it. Then types `next`. */
-function finishAbbreviation(view: EditorView, next = ''): boolean {
+export function finishAbbreviation(view: EditorView, next = ''): boolean {
   const { main } = view.state.selection
   if (!main.empty) return false
   const before = view.state.sliceDoc(view.state.doc.lineAt(main.head).from, main.head)

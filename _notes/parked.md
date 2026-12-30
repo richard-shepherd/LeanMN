@@ -19,9 +19,7 @@ The quick choices first, then mock-ups of the bigger ones.
 Rerun `npm run survey` after each batch.
 
 ## Smaller things offered, not done
-- The list of symbols for a `\command` in math (`symbolList.ts`) has LaTeX names and a few of Lean's (`\and`, `\or`, `\a`): it
-  could have all of Lean's abbreviations, as the text's list (`abbreviationList.ts`) has. It matters more since session 63, as `\` opens MN in more places, and Lean's
-  short forms work there: `\al` lists only α, but a space gives ∀. Not wanted: Space taking the option chosen.
+- Not wanted: Space taking the option chosen in a list of symbols.
 - Typing a search as drawn math in a math field.
 - Multi-line input: Shift+Enter to split a line (playground plan, M3 step 4).
 - Adding the checks in `typing-checks.md` to the browser test (M3 step 6).

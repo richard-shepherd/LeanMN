@@ -1,19 +1,24 @@
 /**
- * The list of symbols shown while a `\command` is typed in a math field. MathLive has its own, but of
- * all of LaTeX, much of which has no Lean version, and it can't be given another list. The command itself
- * is still MathLive's: it's in the field's math, and choosing from the list types the rest of it.
+ * The list of symbols shown while a `\command` is typed in a math field: Lean's abbreviations, as in the text's list
+ * (`abbreviationList.ts`), then the field's own names, for the symbols that a field can hold. The first is what a space gives,
+ * even if that turns the field into Lean. MathLive has a list too, but of all of LaTeX, and it can't be given another.
+ * The command itself is still MathLive's: it's in the field's math.
  */
 import type { MathfieldElement } from 'mathlive'
 import { SYMBOLS } from '../core/fromLatex.ts'
 import { renderMath } from '../ui/math.ts'
+import { abbreviationNames, abbreviationSymbols, nameStarting } from './abbreviations.ts'
+import { commandKey, latexFor } from './rawLean.ts'
 import { fieldSymbol, noteChoice } from './typedKeys.ts'
-import { ABBREVIATIONS, LEAN_COMMANDS, caretX, commandBeforeCursor, completeCommand } from './typing.ts'
+import { ABBREVIATIONS, LEAN_COMMANDS, caretX, commandBeforeCursor, completeCommand, isIntegers, textBeforeCommand } from './typing.ts'
 
 export interface ListedSymbol {
   /** What's typed for it, without the backslash. */
   name: string
   /** Its LaTeX, for drawing it. */
-  latex: string
+  latex?: string
+  /** For one with no LaTeX that can be drawn by itself, its symbol. */
+  symbol?: string
 }
 
 /** Drawn with something in them, as they're nothing on their own. */
@@ -22,24 +27,61 @@ const EXAMPLES: Record<string, string> = { frac: 'a/b', sqrt: '\\sqrt{x}', pmod:
 /** MathLive doesn't have these. `\N`, `\Z`, `\Q` and `\C` are the same. */
 const NOT_IN_MATHLIVE = ['naturals', 'integers', 'rationals', 'complexes']
 
-const lean = new Map(SYMBOLS)
-for (const name of NOT_IN_MATHLIVE) lean.delete(name)
-for (const [name, latex] of Object.entries(ABBREVIATIONS)) lean.set(name, lean.get(latex.slice(1))!)
-for (const name of Object.keys(LEAN_COMMANDS)) lean.set(name, fieldSymbol(name)!)
+/** The Lean for each of the field's own names. Where one is also Lean's, for another symbol, the field's is used, as in `\times`. */
+const own = new Map(SYMBOLS)
+for (const name of NOT_IN_MATHLIVE) own.delete(name)
+for (const [name, latex] of Object.entries(ABBREVIATIONS)) own.set(name, own.get(latex.slice(1))!)
+for (const name of Object.keys(LEAN_COMMANDS)) own.set(name, fieldSymbol(name)!)
 /** Shortest first, as the most used have short names. */
-const names = [...lean.keys()].sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
+const ownNames = [...own.keys()].sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
+const isOwn = (name: string) => own.has(name)
 
-/** Every name that can be listed. */
-export const listedNames: readonly string[] = names
+/** Every name that can be listed, apart from those that turn the field into Lean. */
+export const listedNames: readonly string[] = [
+  ...abbreviationNames.filter((name) => isOwn(name) || latexFor(abbreviationSymbols[name]!, '') !== undefined),
+  ...ownNames.filter((name) => !(name in abbreviationSymbols)),
+]
 
-/** The symbols whose names start with `typed`. Where several names give the same Lean, only the shortest is listed. */
-export function symbolsFor(typed: string): ListedSymbol[] {
-  if (!typed) return []
-  const seen = new Set<string>()
-  return names
-    .filter((name) => name.startsWith(typed) && !seen.has(lean.get(name)!) && seen.add(lean.get(name)!))
-    .map((name) => ({ name, latex: EXAMPLES[name] ?? ABBREVIATIONS[name] ?? LEAN_COMMANDS[name] ?? `\\${name}` }))
+function listed(name: string, before: string): ListedSymbol {
+  if (isIntegers(name, before)) return { name, latex: 'ℤ' }
+  if (isOwn(name)) return { name, latex: EXAMPLES[name] ?? ABBREVIATIONS[name] ?? LEAN_COMMANDS[name] ?? `\\${name}` }
+  const symbol = abbreviationSymbols[name]!
+  const latex = latexFor(symbol, '')
+  // An exponent is nothing by itself.
+  return latex === undefined || latex.startsWith('^') ? { name, symbol } : { name, latex }
 }
+
+/** The name that a space after `typed` finishes it as, if any. */
+function finishedBySpace(typed: string, canBecomeLean: boolean): string | undefined {
+  const what = commandKey('', typed, ' ')
+  if (what === 'field') return isOwn(typed) ? typed : undefined
+  return what === 'wait' || (what === 'lean' && !canBecomeLean) ? undefined : nameStarting(typed)
+}
+
+/**
+ * The symbols whose names start with `typed`, which comes after `before`. Where several names give the same Lean, only the first is
+ * listed. In a comment, a field can't become Lean.
+ */
+export function symbolsFor(typed: string, before = '', canBecomeLean = true): ListedSymbol[] {
+  if (!typed) return []
+  const first = finishedBySpace(typed, canBecomeLean)
+  const seen = new Set<string>()
+  return [...(first === undefined ? [] : [first]), ...listedNames.filter((name) => name.startsWith(typed))]
+    .filter((name) => {
+      const symbol = isOwn(name) ? fieldSymbol(name, before)! : abbreviationSymbols[name]!
+      return !seen.has(symbol) && seen.add(symbol)
+    })
+    .map((name) => listed(name, before))
+}
+
+/** What the list needs of its field. */
+interface Owner {
+  canBecomeLean: boolean
+  /** Finishes the command being typed as Lean's abbreviation `name`. */
+  finishAs: (name: string) => void
+}
+
+const owners = new WeakMap<MathfieldElement, Owner>()
 
 interface OpenList {
   typed: string
@@ -56,7 +98,8 @@ interface OpenList {
 const lists = new WeakMap<MathfieldElement, OpenList>()
 
 /** Shows the list whenever a `\command` is being typed in the field. */
-export function setUpSymbolList(field: MathfieldElement) {
+export function setUpSymbolList(field: MathfieldElement, owner: Owner) {
+  owners.set(field, owner)
   field.popoverPolicy = 'off'
   const update = () => updateList(field)
   for (const event of ['input', 'selection-change', 'mode-change']) field.addEventListener(event, update)
@@ -78,6 +121,11 @@ export function handleSymbolKey(field: MathfieldElement, event: KeyboardEvent): 
 }
 
 function accept(field: MathfieldElement, { name }: ListedSymbol) {
+  if (!isOwn(name)) {
+    closeList(field)
+    owners.get(field)!.finishAs(name)
+    return
+  }
   const rest = name.slice(lists.get(field)!.typed.length)
   noteChoice(field, name)
   closeList(field)
@@ -89,7 +137,7 @@ function updateList(field: MathfieldElement) {
   const typed = field.isConnected ? commandBeforeCursor(field) : null
   const open = lists.get(field)
   if (typed !== null && open?.typed === typed) return
-  const symbols = typed === null ? [] : symbolsFor(typed)
+  const symbols = typed === null ? [] : symbolsFor(typed, textBeforeCommand(field), owners.get(field)!.canBecomeLean)
   if (typed === null || symbols.length === 0) {
     closeList(field)
     return
@@ -140,7 +188,16 @@ function choose(list: OpenList, index: number) {
 
 function drawSymbol(field: MathfieldElement, symbol: ListedSymbol, typed: string): HTMLElement {
   // In text style, `∑` and `∏` are small enough for a row.
-  return drawRow(renderMath(`\\textstyle ${symbol.latex}`, 'span'), symbol.name, typed, () => accept(field, symbol))
+  const drawn = symbol.latex === undefined ? textSymbol(symbol.symbol!) : renderMath(`\\textstyle ${symbol.latex}`, 'span')
+  return drawRow(drawn, symbol.name, typed, () => accept(field, symbol))
+}
+
+/** A symbol for a row, in the text's font. */
+export function textSymbol(text: string): HTMLElement {
+  const symbol = document.createElement('span')
+  symbol.className = 'symbol'
+  symbol.textContent = text
+  return symbol
 }
 
 /** A row of a list of symbols, also used for Lean's abbreviations in the text (`abbreviationList.ts`). */

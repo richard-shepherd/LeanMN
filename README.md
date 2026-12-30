@@ -26,8 +26,9 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   a blank line or after a case's `·` and a space. A box says they're loading while Lean looks them up.
 - With the list open, Ctrl+Space shows a panel beside it with the chosen one's whole type and its documentation, or hides it,
   and that's remembered.
-- Typing `\` and a letter in a math field lists the symbols that start that way, only those with a Lean version. ↑ and ↓ choose one, and
-  Enter, Tab or a click takes it. Space finishes the name as typed.
+- Typing `\` and a letter in a math field lists the symbols that start that way: Lean's abbreviations, as in the text, then other names from LaTeX. The first is what a space gives. ↑ and ↓ choose
+  one, and Enter, Tab or a click takes it. Only symbols that can be math are listed, apart from the first: `\l` is Lean's ←, which turns the math into plain Lean.
+  A few names mean what they do in math, not in Lean: `\times`, `\cdot`, `\div`, `\frac`, `\equiv` (≡), `\Rightarrow` (→), `\Leftrightarrow` (↔) and `\int` (∫).
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:`, `)` or `]` ends it and carries on in the text, and so do words such as `by` and `at`. In brackets, or after `∃ x`, a `:` is for a type, as in `(n : ℝ)`.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
@@ -38,7 +39,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.
 - Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
-  They work in a math field too, as do their short forms, such as `\fo` for ∀, though its list only has its own names.
+  They work in a math field too, as do their short forms, such as `\fo` for ∀.
 - `\` starts math where a statement goes, such as after `have h : `, or in `(h : ` if the name starts with `h`, `H` or `ih`. In `{a : `, `(n : ` and the like it's text, as a type
   such as `\R` is more likely, but `\ex`, `\all` and `\not` start math after any name in round brackets, once finished.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. Backspace in an empty field deletes it. End goes to the end of the math, and again to the end of the
