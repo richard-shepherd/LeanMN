@@ -10,7 +10,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function, and so does `foo(x)`. `f x^2` is (f x)², as in Lean.
-- `x^-1` is the inverse, `x⁻¹` in Lean. Lean's `x ^ (-1)` is drawn with its brackets, to tell them apart. A function, `fun x ↦ x ^ 2` in Lean, is drawn as x ↦ x²:
+- `x^-1` is the inverse, `x⁻¹` in Lean. Lean's `x ^ (-1)` is drawn with its brackets, to tell them apart. Lean's own `\-1` after `f x` or `\u x` is of the `x` alone, so it stays as Lean. A function, `fun x ↦ x ^ 2` in Lean, is drawn as x ↦ x²:
   type `x \mapsto x^2`. Typed as `fun`, it stays as Lean until the cursor leaves it.
 - Sums and products are typed as `\sum_n` and `\prod_n`, with the range in brackets if it has a type or a set: `\sum_(n:\N)`. Lean's infinite ones, `∑'` and `∏'`, are
   `\sum'_n` and `\prod'_n`, and are drawn with a small pale prime. Backspace just after the sign deletes the prime.
@@ -38,7 +38,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   Keyboard Shortcuts, and VS Code's chords that end in them, such as Ctrl+K Ctrl+M to maximize the editor group, still work.
 - Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
-  They work in a math field too, though its list only has its own names.
+  They work in a math field too, as do their short forms, such as `\fo` for ∀, though its list only has its own names.
 - `\` starts math where a statement goes, such as after `have h : `, or in `(h : ` if the name starts with `h`, `H` or `ih`. In `{a : `, `(n : ` and the like it's text, as a type
   such as `\R` is more likely, but `\ex`, `\all` and `\not` start math after any name in round brackets, once finished.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. Backspace in an empty field deletes it. End goes to the end of the math, and again to the end of the

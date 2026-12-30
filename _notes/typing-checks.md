@@ -53,7 +53,7 @@ _ = x                          x ^ 2 = 1 ∧ y = 2 ∨ x / 2 = 3
 - `_ = 4x` Enter, then `:= by foo`: gives `_ = 4 * x := by foo`, and is drawn the whole time.
 - `_` then Backspace twice: the box goes, and the line can be deleted.
 - Clearing existing math and pressing Enter: no box is left. Typing `_=x y:=` there moves past the `:=` that's already there.
-- `(h : Even n)`, `(x : \R␣)` and `(f : \R \to \R)` stay as text. `have h : x` opens math, and so does `have h : |`.
+- `(h : Even n)`, `(x : \R␣)` and `(f : \R \to \R)` stay as text. `have h : x` opens math, and so do `have h : |` and `(h : \ex`. `(pos : \ex` opens it at the space after.
 - `|` on the line after a finished calc step stays as text.
 - `x = 1 +`, a new line, then `3x`: carries on as math.
 - `-- note` where a calc step could go: a comment, not math.

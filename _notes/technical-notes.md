@@ -477,7 +477,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **`⌊` and `⌋` are separate items in a field**, unlike `(…)`, so `/` and `⌋` have rules of their own (`selectNumerator`, `leaveForRound`).
 
 ### Functions and inverses (session 56)
-- **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean.
+- **`f x⁻¹` is f of x⁻¹ in Lean**, but a reader takes f x^{-1} for 1/f(x), so the argument is drawn in brackets. A power typed in a field is of all of `f x`, so Lean's `\-1` there turns the field into Lean. So it does after `↑x` and `⇑f` (`COERCED` in `rawLean.ts`).
 - **`fun` runs on to the end**, so it's drawn in brackets inside anything larger. Typed as Lean, it could be drawn at each space, and what's typed next would go outside those brackets:
   `f = fun x => x ^ 2` was saved as `(fun x => x) ^ 2`. `isOpenFunction` in `math.ts` keeps it as text until the cursor leaves it. The typing survey found it.
 - **Names after a `fun`, `∀` or `∃` hide earlier ones only until its bracket closes**, or a line that isn't indented further (`bound` in `scope.ts`). Before, a number `x` was unknown for the rest of the proof
@@ -535,6 +535,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
   notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
   depended on speed.
+- **Run at most two at once.** One takes 30 to 60 s, but four together took 146 s each. To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
+- **What it finds may be its own mistake:** `5⁻¹¹` was, as it typed the ¹ again once `\-1` had turned the field into Lean. Type the line by hand before looking for a fault in the editor.
 - `--only ∫` keeps to lines with that symbol. As MN, integrals are typed as in a textbook if all of an expression's can be, and `⁻¹` as `\-1`.
 - As Lean, it types Lean's own abbreviations, and the next key finishes them if it can. As MN, it types MathLive's names. It never gives up on a line, as the field becomes Lean.
 - **MathLive, found by it:** a new `\sqrt` is selected whole, unlike a fraction's first box. `x'` has its prime as an exponent, which the next `^` replaces, and so does
