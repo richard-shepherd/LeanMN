@@ -11,6 +11,10 @@ const isWord = (name: string) => /^[a-zA-Z]+$/.test(name)
 /** Shortest first, as the most used have short names, and words before the likes of `\l=` for ⇐. */
 const all = Object.keys(symbols).sort((a, b) => a.length - b.length || +isWord(b) - +isWord(a) || (a < b ? -1 : 1))
 
+/** The symbol for `name`, which may be only the start of an abbreviation, as in Lean, where `\fo` is ∀. */
+export const symbolStarting = (name: string): string | undefined =>
+  abbreviationSymbols[name] ?? (all.some((a) => a.startsWith(name)) ? provider.getReplacementText(name)?.replace('$CURSOR', '') : undefined)
+
 export interface Replacement {
   /** How many characters to replace before the cursor. */
   length: number

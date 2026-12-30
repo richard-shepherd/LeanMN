@@ -1,7 +1,8 @@
 /**
  * Whether a key opens a math field, or is ordinary text. It uses the scanner (`scanner.ts`), so that a field opens where the
  * finished math would be drawn. The rest is judgement by the key, where math and text both could come: a capital after
- * `(h : ` is more likely a type. A wrong guess costs the user a Ctrl+M or a Ctrl+L, so leave doubtful places as text.
+ * `(h : ` is more likely a type, and a `\` depends on the name, as it may be for `\ex` or `\R`. A wrong guess costs the
+ * user a Ctrl+M or a Ctrl+L, so leave doubtful places as text.
  */
 import { declarationsOf } from '../core/declarations.ts'
 import { findMathPlaces } from '../core/scanner.ts'
@@ -12,6 +13,13 @@ const DEFINITIONS = new Set(['def', 'abbrev', 'instance'])
 const STATEMENT = /^(example|theorem|lemma|def|abbrev|instance)$/
 /** Lean's words that can follow a statement with no `:=` between them, as in `show a = b by simp`. None can be a name. */
 export const ENDING_WORDS = ['by', 'from', 'at', 'with', 'then', 'generalizing']
+/**
+ * What hypotheses are nearly always called. To Lean, `(n : ℕ)` and `(h : n > 2)` are the same, so before the type is typed there's only
+ * the name to go by. In the book and six other projects, it was right for about 97% of those whose type starts with a symbol.
+ */
+const HYPOTHESIS = /^(h|H|ih|IH)/
+/** Symbols that start a statement, not a type, so that one opens math even where a `\` is left as text. */
+export const STATEMENT_SYMBOL = /^[∀∃¬]$/
 const OPERATOR = /^[-+*/^=≠<>≤≥∧∨•]$/
 
 /**
@@ -46,14 +54,24 @@ export function findSlot(text: string, pos: number, key: string): number | null 
   if (range.kind === 'let') return null
   if (range.kind === 'condition') {
     // A letter could start a name, as in `by_cases h : `, unless it's already a number's.
-    return /[\d(|-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
+    return /[\d(|\\∀∃¬-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
   }
   if (range.kind === 'goal' && DEFINITIONS.has(before.findLast((t) => STATEMENT.test(t.text))!.text)) return null
-  // `{x : …}` is nearly always followed by a type.
-  if (range.kind === 'hypothesis' && innermostBracket(before.map((t) => t.text)) !== '(') return null
+  if (range.kind === 'hypothesis') {
+    const words = before.map((t) => t.text)
+    const bracket = innermostBracket(words)
+    // `{x : …}` is nearly always followed by a type.
+    if (words[bracket] !== '(') return null
+    if (key === '\\' || STATEMENT_SYMBOL.test(key)) {
+      // The arguments of a `def` are mostly values.
+      const statement = words.findLastIndex((word) => STATEMENT.test(word))
+      if (DEFINITIONS.has(words[statement]!) && !words.includes(':=', statement)) return null
+      return key !== '\\' || HYPOTHESIS.test(words[bracket + 1]!) ? pos : null
+    }
+  }
   // Types, and predicates such as `Even n`, start with a capital or a symbol such as ℝ.
   const isVariable = /\p{Ll}/u.test(key) || namesFor(text, pos, pos).has(key)
-  return isVariable || /[\d(|-]/.test(key) ? pos : null
+  return isVariable || /[\d(|\\∀∃¬-]/.test(key) ? pos : null
 }
 
 /** Whether `key` carries on with math whose last token so far is `last`, rather than being what comes after it. */
@@ -75,9 +93,10 @@ export function endsWithWord(text: string, pos: number, typed: string): boolean 
   })
 }
 
-function innermostBracket(tokens: string[]): string | undefined {
+/** The index of the bracket that's still open at the end, or -1. */
+function innermostBracket(tokens: string[]): number {
   let depth = 0
-  return tokens.findLast((t) => {
+  return tokens.findLastIndex((t) => {
     if (')}]⦄⟩'.includes(t)) depth++
     else if ('({[⦃⟨'.includes(t)) return depth-- === 0
     return false

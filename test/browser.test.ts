@@ -378,6 +378,10 @@ test('typing that is not drawn becomes the Lean that was typed', { timeout: 60_0
     ['have g : f x\\-1 = 1', 'have g : f x⁻¹ = 1'],
     ['have g : x\\-1^2 = 1', 'have g : x⁻¹^2 = 1'],
     ['have g : a=b::x := by simp', 'have g : a=b::x := by simp'],
+    ['have g : a = \\lfloor b\\rfloor\\_+.primesLE', 'have g : a = ⌊ b⌋₊.primesLE'],
+    ['have g : a /\\Q b = 1', 'have g : a /ℚ b = 1'],
+    // The `:` is for a type, not a name for the statement.
+    ["suffices \\||\\sum' n : \\N, a\\|| = 1", "suffices ‖∑' n : ℕ, a‖ = 1"],
     ['have g : f (R := x) = 1 := by simp', 'have g : f (R := x) = 1 := by simp'],
     ['have g : a = f <| b := by simp', 'have g : a = f <| b := by simp'],
     ['have g : a = if x = 1 then 2 else 3', 'have g : a = if x = 1 then 2 else 3'],
@@ -1551,6 +1555,13 @@ test("Lean's abbreviations are listed in the text as they're typed, and can be c
   // Below the line, starting at the backslash.
   const line = (await page.locator('.cm-line').last().boundingBox())!
   expect((await list.boundingBox())!.y).toBeGreaterThan(line.y + line.height / 2)
+  // It narrows as more is typed.
+  await type('e')
+  await vi.waitFor(async () => expect((await rows())[0]!.replace(/\s+/g, ' ')).toBe('≤ \\le'))
+  expect((await rows()).every((row) => row.includes('\\le'))).toBe(true)
+  expect(await page.locator('.symbol-list .chosen').innerText()).toContain('\\le')
+  await press('Backspace')
+  await vi.waitFor(async () => expect((await rows())[0]!.replace(/\s+/g, ' ')).toBe('← \\l'))
   await press('Tab')
   expect(await list.count()).toBe(0)
   await type(' h\\l')
@@ -1578,6 +1589,52 @@ test("Lean's abbreviations are listed in the text as they're typed, and can be c
   await press('ArrowRight')
   await pause(100)
   expect(await list.count()).toBe(0)
+})
+
+test.each([
+  // A `\\` starts math for a hypothesis, going by its name.
+  ['(h : \\ex b, a=b', '(h : ∃ b, a = b'],
+  ['(h : \\fo b, a=b', '(h : ∀ b, a = b'],
+  ['(hx : \\neg a=1', '(hx : ¬a = 1'],
+  ['(h : \\int_0^1 x dx = 1', '(h : ∫ x in 0..1, x = 1'],
+  ['(h : \\R)', '(h : ℝ)'],
+  ["(h : \\sum' n : \\N, a = 1", "(h : ∑' n : ℕ, a = 1"],
+  ['(h : \\sum n : \\N, a = 1', '(h : ∑ n : ℕ, a = 1'],
+  ['(h : \\||\\sum n : \\N, a\\|| = 1', '(h : ‖∑ n : ℕ, a‖ = 1'],
+  ['(h : \\int x : \\R, x = 1', '(h : ∫ x : ℝ, x = 1'],
+  // Otherwise, only once the symbol starts a statement.
+  ['(pos : \\all b, a^2=b', '(pos : ∀ b, a ^ 2 = b'],
+  ['(pos : \\fo b, a^2=b', '(pos : ∀ b, a ^ 2 = b'],
+  ['(n : \\N) (m : \\int)', '(n : ℕ) (m : ℤ)'],
+  ['{b : \\Q} (h : \\ex c, b=c', '{b : ℚ} (h : ∃ c, b = c'],
+])('\\ after a colon: %s', { timeout: 30_000 }, async (typed, saved) => {
+  await open('')
+  await page.locator('.cm-content').focus()
+  await type(`example {a : \\Q} ${typed}`)
+  await fileIs(`example {a : ℚ} ${saved}\n`)
+})
+
+test('a symbol chosen from the list in the text opens math if it starts a statement', { timeout: 30_000 }, async () => {
+  for (const choose of [() => press('Enter'), () => press('Tab'), () => page.locator('.symbol-name').filter({ hasText: /^\\ex$/ }).click()]) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open('')
+    await page.locator('.cm-content').focus()
+    await type('example {a : ℚ} (pos : \\ex')
+    expect(await page.locator('math-field').count()).toBe(0)
+    await choose()
+    await page.waitForSelector('math-field')
+    expect(await page.locator('.symbol-list').count()).toBe(0)
+    await type(' b, a^2=b')
+    await fileIs('example {a : ℚ} (pos : ∃ b, a ^ 2 = b\n')
+  }
+  // Not a type, nor after Ctrl+L.
+  await page.context().close()
+  await open('')
+  await page.locator('.cm-content').focus()
+  await type('example (n : \\N')
+  await press('Enter')
+  expect(await page.locator('math-field').count()).toBe(0)
+  await fileIs('example (n : ℕ\n')
 })
 
 const PROOF = 'example : True := by\n  \n'
@@ -2057,8 +2114,7 @@ test('integrals, as in a textbook', { timeout: 120_000 }, () =>
 test('integrals, as in Lean', { timeout: 60_000 }, () =>
   linesAre([
     ['have g : 1 = \\int x in 0..1, x^2 := by simp', 'have g : 1 = ∫ x in 0..1, x ^ 2 := by simp'],
-    // At the start it's text, where `\\int` is ℤ.
-    ['have g : \\integral x in 0..1, x^2 = 1 := by simp', 'have g : ∫ x in 0..1, x^2 = 1 := by simp'],
+    ['have g : \\integral x in 0..1, x^2 = 1 := by simp', 'have g : ∫ x in 0..1, x ^ 2 = 1 := by simp'],
     ['have g : a = \\int x, f x := by simp', 'have g : a = ∫ x, f x := by simp'],
     ['have g : 1 = \\int x, f x \\partial\\mu := by simp', 'have g : 1 = ∫ x, f x ∂μ := by simp'],
   ]))

@@ -9,7 +9,7 @@ import { FIELD_COMMANDS, INTEGRAL_PROBLEM, SYMBOLS } from '../core/fromLatex.ts'
 import { KEYWORDS, UnsupportedError, parseExpr } from '../core/parser.ts'
 import type { Names } from '../core/scope.ts'
 import type { Expr } from '../core/tree.ts'
-import { abbreviationSymbols } from './abbreviations.ts'
+import { abbreviationSymbols, symbolStarting } from './abbreviations.ts'
 import { ENDING_WORDS } from './slot.ts'
 import { fieldSymbol, type Typed } from './typedKeys.ts'
 import { ABBREVIATIONS, LEAN_COMMANDS } from './typing.ts'
@@ -44,6 +44,8 @@ export function isOnlyLean(before: string, key: string, isInBrackets: boolean, n
   }
   // With no spaces, `a <|b|` and `|a|> b` are more likely about absolute values.
   if (key === ' ') return / <\|$/.test(before) || (/ \|>$/.test(before) && before.split('|').length % 2 === 0)
+  // `⌊x⌋₊.primesLE` isn't drawn, and the field would take the dot for a product.
+  if (/[\p{L}_]/u.test(key) && /[⌋⌉]₊?\.$/.test(before)) return true
   return /[\p{L}\p{N}_(⟨|\\-]/u.test(key) && AFTER_WORD.test(before)
 }
 
@@ -62,6 +64,9 @@ LATEX.set('→', '\\implies')
 LATEX.set('‖', '\\Vert')
 LATEX.set('ᶜ', '^{\\complement}')
 LATEX.set('⁻¹', '^{-1}')
+
+/** What puts `symbol` in a field, wherever it comes. */
+export const latexOf = (symbol: string): string => LATEX.get(symbol)!
 
 /** The LaTeX for the symbol of one of Lean's abbreviations after `before`, or undefined if a field can't hold it there. */
 function latexFor(symbol: string, before: string): string | undefined {
@@ -87,11 +92,11 @@ export const continuesAbbreviation = (name: string, key: string) => key.length =
  * - field: leave it to the field, as it's one of its own commands, or nobody's
  * - wait: it may still become a symbol that a field can hold
  * - lean: carry on as plain Lean
- * - or the LaTeX for the symbol that the key finishes, to go in before the key
+ * - or the symbol that the key finishes, and its LaTeX, to go in before the key
  */
-export function commandKey(before: string, name: string, key: string): 'field' | 'wait' | 'lean' | { latex: string } {
+export function commandKey(before: string, name: string, key: string): 'field' | 'wait' | 'lean' | { latex: string; symbol: string } {
   // Lean's set difference is a backslash by itself.
-  if (name === '' && key === ' ') return { latex: '\\setminus' }
+  if (name === '' && key === ' ') return { latex: '\\setminus', symbol: '\\' }
   if (key.length === 1 && key !== ' ') {
     const next = name + key
     if (/^[a-zA-Z]+$/.test(next) && fieldNames.some((n) => n.startsWith(next))) return 'field'
@@ -100,12 +105,20 @@ export function commandKey(before: string, name: string, key: string): 'field' |
   }
   // Mathlib's `ℕ∞` is a name.
   if (fieldSymbol(name) === '∞' && before.endsWith('ℕ')) return 'lean'
+  // Nothing is divided by a type, so it's someone's own notation, such as `a /ℚ n`.
+  if (/\/\s*$/.test(before) && /^[ℕℤℚℝℂ]$/.test(fieldSymbol(name) ?? '')) return 'lean'
   const symbol = abbreviationSymbols[name]
   // As in `isOnlyLean`.
   if (symbol === '⁻¹' && key === '^') return 'lean'
-  if (symbol === undefined || isFieldName(name)) return 'field'
+  if (isFieldName(name)) return 'field'
+  if (symbol === undefined) {
+    // Only the start of one, such as `\fo`. Not before a letter, which makes it another name, maybe one of MathLive's.
+    const short = /^[a-zA-Z]$/.test(key) ? undefined : symbolStarting(name)
+    const latex = short && latexFor(short, before)
+    return latex ? { latex, symbol: short } : 'field'
+  }
   const latex = latexFor(symbol, before)
-  return latex === undefined ? 'lean' : { latex }
+  return latex === undefined ? 'lean' : { latex, symbol }
 }
 
 /** Whether something without a Lean version is only unfinished, so should stay as it's drawn. */

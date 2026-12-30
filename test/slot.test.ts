@@ -44,6 +44,22 @@ describe('where math opens', () => {
     ['|', 'example : a = b := by\n  calc |', 'new'],
     ['|', 'example : a = b := by\n  calc\n    |', 'new'],
     ['|', 'example : a =\n    |', 'continue'],
+    // `\ex`, for a statement.
+    ['\\', 'example {a : ℚ}\n    (h : |', 'new'],
+    ['\\', 'example (n : ℕ) (hn : |)', 'new'],
+    ['\\', 'example : |', 'new'],
+    ['\\', 'example : |  := by simp', 'new'],
+    ['\\', 'example : a = b := by\n  have h : |\n  simp', 'new'],
+    ['\\', 'example : a = b := by\n  have ih (h : |)', 'new'],
+    ['\\', 'example : a = b := by\n  by_cases h : |', 'new'],
+    ['\\', 'example : a = b := by\n  obtain ⟨x, hx⟩ : |', 'new'],
+    ['\\', 'example : a = b := by\n  suffices |', 'new'],
+    ['\\', 'example : a = b := by\n  show |', 'new'],
+    ['\\', 'example : a = b := by\n  change |', 'new'],
+    ['\\', 'def f (n : ℕ) : n = n := by\n  rintro (h : |)', 'new'],
+    // Once the symbol is known, it says more than the name.
+    ['∀', 'example (pos : |', 'new'],
+    ['¬', 'example (n : |)', 'new'],
   ])('%s in %j: %s', (key, text, expected) => expect(typing(key, text)).toBe(expected))
 })
 
@@ -53,6 +69,16 @@ describe('where typing stays as text', () => {
     ['x', 'example {|'],
     ['x', 'example {x : |'], // a type
     ['\\', 'example (x : |'], // \R
+    ['\\', 'example {h : |}'],
+    ['\\', 'example (x : ℝ) (y : |)'],
+    ['\\', 'def f (h : |)'],
+    ['∀', 'def f (g : |)'],
+    ['∀', 'example {f : |}'],
+    ['\\', 'def f (x : ℝ) : |'],
+    ['\\', 'example : a = b := by\n  let y : |'],
+    ['\\', 'example : a = b := by\n  rw [|]'],
+    ['\\', 'example : a = b := by\n  exact fun (h : |)'],
+    ['\\', '-- example : |'],
     ['ℝ', 'example (x : |'],
     ['E', 'example {n : ℕ} (h : |'], // Even n
     ['x', 'def f (x : ℝ) : |'],

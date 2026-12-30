@@ -8,12 +8,14 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 62 (2026-12-28).** He finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output. He tried that in VS Code too: "First impressions are good". The session is finished, with nothing half done.
+- **Last session: 63 (2026-12-30).** From his question about `(h : \ex`: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed, which it never did (under Typing). He hasn't tried it yet.
+  Session 62: he finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output. He tried that in VS Code too: "First impressions are good".
   Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - How `\` opening MN feels, and whether going by the `h` of a name is right in use.
   - Any more on how typing feels, in longer use: he'll say if there is. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
@@ -37,7 +39,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,410 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,456 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -108,9 +110,13 @@ The keys are in the README. Here are the decisions behind them.
   spaced as MN would be (`≤`, `a ^ 2`), but keeps its brackets, `=>`, and any `<=` that was there before. That's until the cursor leaves it, and never after Ctrl+L. Advised against, and agreed: ignoring keys such as `"`, and going back
   to MN whenever the text could be drawn.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
-  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital,
-  `\` or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next
+  `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital
+  or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next
   case of an `induction` (Claude's choice; he was told).
+- **`\` opens MN where a statement goes** (user, session 63: `(h : \ex` should be math, `{a : \Q}` shouldn't): in goals, after `have h : `, `by_cases`, `show` and so on, and in
+  `(h : ` if the name starts with `h`, `H` or `ih`, as he always names hypotheses. To Lean, `(n : ℕ)` and `(h : n > 2)` are the same, so there's only the name to go by. In `(pos : \ex` it's text until the
+  symbol turns out to be ∀, ∃ or ¬, which opens MN with it. It's text in `{x : `, the arguments of a `def`, and tactics. So `\int` is ∫ where a statement goes, and ℤ where a type does.
+- **Lean's short forms work in MN**, as `\fo` for ∀, for symbols it can draw (user, session 63).
 - **Lean's words end the math** where one can follow it (`ENDING_WORDS` in `slot.ts`): `by`, `from`, `at` and so on, at the space after them.
   If all the letters are variables (`at` in `1/2 at^2`), only once something other than an operator follows. `]` ends it too.
 - **Letters:** next to each other, multiplied only if all are declared variables; otherwise one name, as in Lean (`xy`).

@@ -19,7 +19,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Angles are typed as `\angle ABC` or `\angle A B C`, and floors and ceilings with `\lfloor`, `\rfloor`, `\lceil` and `\rceil`, with `_+` after for `⌊x⌋₊`. The image of a set, `f '' s`, is drawn as f[s],
   and its preimage, `f ⁻¹' s`, as f⁻¹[s]. `f[s]` can be typed if `f` is declared as a function, or either as in Lean.
 - Integrals are typed as in a textbook, `\int_0^1 x^2 dx`, or as in Lean, `\int x in 0..1, x^2`. A set goes below the sign, as in `\int_s f x dx`, a measure is typed `d\mu(x)`, and `∫⁻` is `\int^-`.
-  Until its `dx`, an integral has no Lean version, so isn't saved. After a `:`, and in the text, `\int` is Lean's ℤ, unless `_` or `^` follows. `\integral` is always ∫.
+  Until its `dx`, an integral has no Lean version, so isn't saved. Where a type goes, as in `{n : \int}`, and in the text, `\int` is Lean's ℤ, unless `_` or `^` follows. `\integral` is always ∫.
 - Space leaves an exponent, fraction or root (`\sqrt`), and any that it's in, as in Lean: `a/b^n +1` has only `b^n` below. Tab or → leaves just one. `<=`, `->`, `\le`, `\and` and so on give symbols. `|x|` and `n!` are typed as they are.
 - Typing a name in the text lists Lean's suggestions, from its second letter or after a dot, with their types. ↑ and ↓
   choose one, Enter or Tab puts it in, and Esc closes the list. Ctrl+Space lists them at any time, such as the tactics on
@@ -39,6 +39,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - Lean's abbreviations work in the text, such as `\R` for ℝ, and are listed as they're typed, shortest first. ↑ and ↓ choose one,
   Enter, Tab or a click takes it, and Esc closes the list. Space finishes the abbreviation as typed.
   They work in a math field too, though its list only has its own names.
+- `\` starts math where a statement goes, such as after `have h : `, or in `(h : ` if the name starts with `h`, `H` or `ih`. In `{a : `, `(n : ` and the like it's text, as a type
+  such as `\R` is more likely, but `\ex`, `\all` and `\not` start math after any name in round brackets, once finished.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. Backspace in an empty field deletes it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
 - `:`, a closing bracket, or a word such as `by` or `from` where Lean has one after the math, also finishes it: `rw [show a = b by ring]` can

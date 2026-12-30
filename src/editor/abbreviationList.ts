@@ -7,7 +7,7 @@
 import { Prec, StateEffect, StateField, type EditorState, type Extension, type Transaction } from '@codemirror/state'
 import { EditorView, showTooltip, type Tooltip } from '@codemirror/view'
 import { abbreviationBefore, abbreviationsFor, chooseAbbreviation, type ListedAbbreviation } from './abbreviations.ts'
-import { isInDrawnMath } from './math.ts'
+import { isInDrawnMath, openWithSymbol } from './math.ts'
 import { drawRow } from './symbolList.ts'
 
 interface OpenList {
@@ -60,29 +60,30 @@ function drawList(view: EditorView) {
   dom.className = 'symbol-list'
   // Clicking in the list, or on its scroll bar, mustn't take the focus from the text.
   dom.addEventListener('mousedown', (event) => event.preventDefault())
-  const list = view.state.field(openList)!
-  dom.append(...list.items.map((item, i) => {
-    const symbol = document.createElement('span')
-    symbol.className = 'symbol'
-    symbol.textContent = item.symbol
-    return drawRow(symbol, item.name, list.typed, () => accept(view, i))
-  }))
+  let drawn: string | null = null
   let shown = -1
-  const showChosen = (chosen: number) => {
-    if (chosen === shown) return
+  // CodeMirror keeps this element as more is typed, so its rows have to be drawn again for that.
+  const show = () => {
+    const list = view.state.field(openList)
+    if (!list) return
+    if (list.typed !== drawn) {
+      dom.replaceChildren(...list.items.map((item, i) => {
+        const symbol = document.createElement('span')
+        symbol.className = 'symbol'
+        symbol.textContent = item.symbol
+        return drawRow(symbol, item.name, list.typed, () => accept(view, i))
+      }))
+      drawn = list.typed
+      shown = -1
+    }
+    if (list.chosen === shown) return
     dom.children[shown]?.classList.remove('chosen')
-    dom.children[chosen]?.classList.add('chosen')
-    dom.children[chosen]?.scrollIntoView({ block: 'nearest' })
-    shown = chosen
+    dom.children[list.chosen]?.classList.add('chosen')
+    dom.children[list.chosen]?.scrollIntoView({ block: 'nearest' })
+    shown = list.chosen
   }
-  return {
-    dom,
-    mount: () => showChosen(view.state.field(openList)?.chosen ?? 0),
-    update: () => {
-      const chosen = view.state.field(openList)?.chosen
-      if (chosen !== undefined) showChosen(chosen)
-    },
-  }
+  show()
+  return { dom, mount: () => { shown = -1; show() }, update: show }
 }
 
 /** Puts the symbol for the `index`th abbreviation listed in place of what's typed. */
@@ -92,6 +93,7 @@ function accept(view: EditorView, index: number): boolean {
   if (!list || !item) return false
   const { length, insert, cursor } = chooseAbbreviation(list.typed, item.name)
   const to = list.from + length
+  if (openWithSymbol(view, list.from, insert)) return true
   view.dispatch({
     changes: { from: list.from, to, insert },
     selection: { anchor: list.from + cursor },

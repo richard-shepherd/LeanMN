@@ -63,8 +63,8 @@ import { convertEdit, namesForPiece, tidied } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
-import { canContinue, endsWithWord, findSlot } from './slot.ts'
-import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord } from './rawLean.ts'
+import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot } from './slot.ts'
+import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord, latexOf } from './rawLean.ts'
 import { carryOnKeys, fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
   LEAN_COMMANDS, caretX, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
@@ -72,7 +72,7 @@ import {
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
 import { lineCommandOf, runLineCommand } from './lineCommands.ts'
-import { abbreviationSymbols } from './abbreviations.ts'
+import { abbreviationSymbols, replaceAbbreviation } from './abbreviations.ts'
 import { typeInText } from './textEditing.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
@@ -937,8 +937,9 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     const { problem, isFinished } = convertEdit(view.state.doc.toString(), piece, endOfExpression(pieces, piece), latex)
     if (problem !== null || !isFinished) {
       const lean = asLean(typedText(field)!, leanAtCursor(view, field))
+      // After these, a name can come first. It's as it was typed, as the Lean of `ab` may be `a * b`.
       const isWord = /(?<![\p{L}\p{N}_.])(by_cases!?|suffices|wlog|if)\s+$/u.test(view.state.sliceDoc(view.state.doc.lineAt(piece.from).from, piece.from))
-      if ((!isWord && !isPlainName(lean.before)) || /^\s*(have|let)I?\s*$/.test(lean.before)) return editAsLean(view, { ...lean, before: `${lean.before}:` }, turnedFrom(view, field, lean))
+      if (!isPlainName(isWord ? typedText(field)!.before : lean.before) || /^\s*(have|let)I?\s*$/.test(lean.before)) return editAsLean(view, { ...lean, before: `${lean.before}:` }, turnedFrom(view, field, lean))
     }
   }
   const typed = key === ':' && !piece.place ? typedText(field) : null
@@ -1106,19 +1107,20 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   const { piece } = editing
   const count = (text: string, part: string) => text.split(part).length
   const earlier = view.state.sliceDoc(piece.expression, piece.from)
-  if (abbreviationSymbols[name!] === '⟩' && !isInBrackets(field) && count(earlier, '⟨') <= count(earlier, '⟩')) {
+  const { symbol } = what
+  if (symbol === '⟩' && !isInBrackets(field) && count(earlier, '⟨') <= count(earlier, '⟩')) {
     // It closes a bracket in the text around the math, as in `obtain ⟨k, rfl : n = 2 * k⟩`.
     stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
     typeText(view, '⟩')
     if (character) typeInText(view, character)
     return true
   }
-  if (LEAVES_BOX.test(abbreviationSymbols[name!] ?? '')) leaveUpperBoxes(field)
-  else if (ENDS_ROUND.test(abbreviationSymbols[name!] ?? '')) leaveForRound(field)
+  if (LEAVES_BOX.test(symbol)) leaveUpperBoxes(field)
+  else if (ENDS_ROUND.test(symbol)) leaveForRound(field)
   // The ₁ of `h_pos₁`, where `h_pos` is drawn with a subscript.
-  field.insert(what.latex.startsWith('_') && isInSubscript(field) ? abbreviationSymbols[name!]! : what.latex)
+  field.insert(what.latex.startsWith('_') && isInSubscript(field) ? symbol : what.latex)
   noteFinished(field)
-  setTyped(field, { ...typed, before: before! + (abbreviationSymbols[name!] ?? '\\') })
+  setTyped(field, { ...typed, before: before! + symbol })
   // Any other key goes on after the symbol.
   return !isCharacter
 }
@@ -1233,6 +1235,7 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
   const { pieces: allPieces, typing } = view.state.field(mathState)
   if (!main.empty || typing) return false
   if ((key === '_' || key === '^') && startIntegral(view, key)) return true
+  if (startStatement(view, key)) return true
   // Next to math in a comment, typing is more of the comment.
   const pieces = allPieces.filter((p) => !p.place)
   const canBeMath = /[^\s:;,)\]}]/.test(key)
@@ -1278,23 +1281,57 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
 }
 
 /**
- * Opens a field for an integral at the start of some math, once its `\int` has the `_` or `^` of a limit. A `\` there is typed as text,
- * as it's often a type, and in text `\int` is Lean's ℤ.
+ * Opens a field at the start of some math with `symbol` in it, in place of the `\command` typed as text from `from` to the cursor.
+ * Returns false if `key` wouldn't open one there.
+ */
+function replaceWithField(view: EditorView, from: number, key: string, symbol: string, latex: string): boolean {
+  const { head } = view.state.selection.main
+  const text = view.state.sliceDoc(0, from) + view.state.sliceDoc(head)
+  const expression = findSlot(text, from, key)
+  if (expression === null) return false
+  view.dispatch({ changes: { from, to: head }, selection: { anchor: from }, userEvent: 'input.type' })
+  startEditing(view, { from, to: from, latex: '', expression }, 'end')
+  const field = view.state.field(mathState).editing?.field
+  if (field) {
+    field.insert(latex)
+    setTyped(field, { before: symbol, after: '' })
+  }
+  return true
+}
+
+/**
+ * Opens a field with `symbol`, chosen for the abbreviation typed from `from` to the cursor, if it shows that this is a statement: after
+ * `(pos : `, a `\` is typed as text, as it may be for a type, but not once it's a ∀. Returns false if it doesn't.
+ */
+export function openWithSymbol(view: EditorView, from: number, symbol: string): boolean {
+  const { editing, typing } = view.state.field(mathState)
+  return !editing && !typing && STATEMENT_SYMBOL.test(symbol) && replaceWithField(view, from, symbol, symbol, latexOf(symbol))
+}
+
+/** The same when `key` finishes the abbreviation. */
+function startStatement(view: EditorView, key: string): boolean {
+  const { head } = view.state.selection.main
+  const found = replaceAbbreviation(view.state.sliceDoc(view.state.doc.lineAt(head).from, head), key)
+  if (!found || !openWithSymbol(view, head - found.length, found.insert)) return false
+  const field = view.state.field(mathState).editing?.field
+  if (field) {
+    noteKey(field, key)
+    typeInto(field, key, () => namesInField(view))
+  }
+  return true
+}
+
+/**
+ * Opens a field for an integral at the start of some math, once its `\int` has the `_` or `^` of a limit. That's where a `\` is
+ * typed as text (`slot.ts`), in which `\int` is Lean's ℤ.
  */
 function startIntegral(view: EditorView, key: string): boolean {
   const { head } = view.state.selection.main
   const sign = /\\int(egral)?$/.exec(view.state.sliceDoc(view.state.doc.lineAt(head).from, head))?.[0]
   if (!sign) return false
-  const from = head - sign.length
-  const text = view.state.sliceDoc(0, from) + view.state.sliceDoc(head)
-  const expression = findSlot(text, from, '(')
-  if (expression === null) return false
-  view.dispatch({ changes: { from, to: head }, selection: { anchor: from }, userEvent: 'input.type' })
-  startEditing(view, { from, to: from, latex: '', expression }, 'end')
+  if (!replaceWithField(view, head - sign.length, '(', '∫', '\\int')) return false
   const field = view.state.field(mathState).editing?.field
   if (!field) return true
-  field.insert('\\int')
-  setTyped(field, { before: '∫', after: '' })
   noteKey(field, key)
   typeInto(field, key, () => namesInField(view))
   return true

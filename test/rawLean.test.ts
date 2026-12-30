@@ -11,6 +11,7 @@ test.each([
   ['a = if ', 'x', true], ['a = if', 'x', false], ['a = gif ', 'x', false],
   ['x(a', ',', true], ['f(a', ',', false],
   ['x⁻¹', '^', true], ['x', '^', false],
+  ['⌊b⌋₊.', 'p', true], ['⌊b⌋₊', 'p', false], ['b.', 'p', false],
   ['lift.', '{', true], ['a = ', '{', false],
 ])('isOnlyLean: %s then %s', (before, key, expected) => expect(isOnlyLean(before, key, true, () => names)).toBe(expected))
 
@@ -18,9 +19,13 @@ test.each([
   // The field's own.
   ['x ', 'l', 'e', 'field'], ['x ', 'alpha', ' ', 'field'],
   // Lean's, for what a field can hold, and can't.
-  ['x ', 'r', ' ', { latex: '\\implies' }], ['x', 'otime', 's', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}' }], ['x', '_1', ' ', { latex: '_{1}' }], ['→', '_1', ' ', 'lean'],
+  ['x ', 'r', ' ', { latex: '\\implies', symbol: '→' }], ['x', 'otime', 's', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '_1', ' ', { latex: '_{1}', symbol: '₁' }], ['→', '_1', ' ', 'lean'],
   ['x : ℕ', 'infty', ')', 'lean'],
-  ['s ', '', ' ', { latex: '\\setminus' }],
+  ['s ', '', ' ', { latex: '\\setminus', symbol: '\\' }],
+  // Only the start of one of Lean's, if a field can hold it, and no letter follows.
+  ['', 'fo', ' ', { latex: '\\forall', symbol: '∀' }], ['x ', 'ln', ' ', 'field'], ['', 'fo', 'x', 'field'],
+  // Someone's own notation.
+  ['a /', 'Q', ' ', 'lean'], ['x : ', 'Q', ' ', 'field'],
   // Its own, though they're Lean's symbols, not LaTeX's.
   ['s ', 'subset', ' ', 'field'], ['s ', 'ssubset', ' ', 'field'],
   // Nobody's.

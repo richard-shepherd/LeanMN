@@ -125,7 +125,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   and look. It opens only as one is typed (`input.type` or `delete.backward`), not when the cursor is put after one, as
   docstrings can have `\frac`. It must come before `autocomplete` in `page.ts`: both take keys at `Prec.highest`, and
   Lean's suggestions, quietly pending after a letter, took Esc first. Order: shortest first, then words before the
-  likes of `\l=`.
+  likes of `\l=`. CodeMirror keeps a tooltip's element while its `create` is the same function, so its rows have to be redrawn as more is typed.
 - **MathLive's `input` event comes before it draws**, in the next frame. So the cursor's place on the page is one letter
   behind until then (`updateList` in `symbolList.ts` waits).
 
@@ -528,7 +528,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Getting the field back** (session 61; `Turned` in `math.ts`): going back through the text's undo steps to before the key leaves no step for the slip. The new field takes the old one's MathLive state and undo steps (`restoreField`),
   as its LaTeX loses an empty exponent: `a^{}` opens with the cursor after it. That was also wrong with Ctrl+M on `a^`, which now gets a `\placeholder`.
 - **A change that shouldn't be an undo step of its own** has the user event `input.type.compose`, which CodeMirror always joins to the last step (`tidyTurned`). Leaving it out of the history instead would break undoing the typing before it.
-- **After a `:`, a `\` is text,** so `have g : \integral x in 0..1, x^2 = 1` was never in a field, and stays as it was typed.
+- **What follows `(name : `** (session 63): in the book and six other projects, of the types that start with a symbol, about 1,780 were statements and 36 not where the name starts with `h`, `H` or `ih`, and about 100 and 3,280 for other names.
+- **When more math opens fields, Lean that MN can't draw goes through them too.** `⌊b⌋₊.primesLE` and `a /ℚ n` were taken for products, and `suffices ‖∑' n : ℕ` got a `:=`. `npm run survey:typing` found all three, with `--seed 1` to `3`: compare with the last commit.
 
 ## Typing survey (session 54)
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
