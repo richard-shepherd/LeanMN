@@ -912,6 +912,36 @@ test('variables in the text look as they do in math, and are still typed and sav
   expect(await page.locator('math-field').count()).toBe(0)
 })
 
+test('number types look the same in math as in the text, and a quantifier has a little space after it', { timeout: 30_000 }, async () => {
+  await open('-- so `∃ b : ℚ, b = 1` holds\nexample {a : ℚ} (h : ∃ b : ℚ, a = b) (g : ∃! b : ℚ, a = b) : ∀ b : ℚ, a = b := by\n  simp\n')
+  const types = await page.locator('.cm-line').nth(1).evaluate((line) => {
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() === 'ℚ' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP))
+    const found = []
+    while (walker.nextNode()) {
+      const { fontFamily, fontSize, fontStyle, color, webkitTextStrokeWidth } = getComputedStyle(walker.currentNode.parentElement!)
+      const range = document.createRange()
+      range.selectNodeContents(walker.currentNode)
+      const width = Math.round(range.getBoundingClientRect().width * 10) / 10
+      found.push({ font: fontFamily.split(',')[0], size: Math.round(parseFloat(fontSize) * 10) / 10, fontStyle, color, stroke: webkitTextStrokeWidth, width })
+    }
+    return found
+  })
+  expect(types).toHaveLength(4)
+  for (const type of types.slice(1)) expect(type).toEqual(types[0])
+  const colours = await page.locator('.math.in-comment').evaluate((math) => [math, math.querySelector('.number-type')!].map((e) => getComputedStyle(e).color))
+  expect(colours[1]).toBe(colours[0])
+
+  // The space between `∃` and `b`, as a part of the math's size.
+  const gaps = await page.locator('.math:not(.in-comment)').evaluateAll((all) =>
+    all.map((math) => {
+      const name = math.querySelector('.lean-variable')!
+      const sign = [...math.querySelectorAll('.ML__cmr')].findLast((e) => e.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING)!
+      return (name.getBoundingClientRect().left - sign.getBoundingClientRect().right) / parseFloat(getComputedStyle(math).fontSize)
+    }))
+  expect(gaps).toHaveLength(3)
+  for (const gap of gaps) expect(gap).toBeCloseTo(1 / 6, 1)
+})
+
 /** The middle of `word` in the `line`th line on the screen. */
 async function middleOf(line: number, word: string) {
   return page.locator('.cm-line').nth(line).evaluate((el, w) => {

@@ -16,10 +16,21 @@
   --math-scale: 1.1;
   --math-size: calc(var(--math-scale) * 1em);
   --math-thickness: 0.01em;
+  /* The font of the text around the math. */
+  --code-font: 'Cascadia Code', Consolas, monospace;
 }
 
 .math {
   color: var(--lean-math);
+}
+
+/* ℕ, ℚ and so on in math look as they do in the text. */
+.math .number-type {
+  font-family: var(--code-font);
+  font-size: calc(1em / var(--math-scale));
+  -webkit-text-stroke-width: 0;
+  /* So that it doesn't make its line taller. */
+  line-height: 0;
 }
 
 .lean-comment {

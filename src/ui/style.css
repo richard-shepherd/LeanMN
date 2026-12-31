@@ -234,7 +234,7 @@ body {
 
 /* Math in a comment is all one colour, like the rest of the comment. Remove this to use the usual colours. */
 .math.in-comment,
-.math.in-comment :is(.lean-constant, .lean-variable) {
+.math.in-comment :is(.lean-constant, .lean-variable, .lean-keyword) {
   color: var(--lean-comment);
 }
 

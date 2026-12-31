@@ -8,7 +8,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 64 (2026-12-31).** He typed `(h : \ex a : \R,at<0)`, and `at` was taken for Lean's word, as `a` wasn't known yet. Names that math binds itself now count as he types (under Typing). He hasn't tried it.
+- **Last session: 64 (2026-12-31).** He typed `(h : \ex a : \R,at<0)`, and `at` was taken for Lean's word, as `a` wasn't known yet. Names that math binds itself now count as he types (under Typing). He tried it in VS Code: "looks good". Then a thin space after `∃`, and ℚ looking the same in math as in the text (under Drawing). He's seen the space only in a mock-up, and hasn't tried either.
   Session 63: from his question about `(h : \ex`: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed, which it never did (under Typing). He tried that in VS Code: "looks good so far". Then `\u x\-1` was made to turn into plain Lean, and MN's list to have Lean's abbreviations (under Typing). He hasn't tried those two. The session is finished, with nothing half done.
   Session 62: he finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output. He tried that in VS Code too: "First impressions are good".
   Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
@@ -17,7 +17,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
-  - Whether `∃ a : ℝ, at < 0` now types as he expects (session 64).
+  - How the thin space after `∃` and `∀`, and ℚ in the code font in math, look in use (session 64). While math is being edited, its ℚ is still in the math's font, and there's no space after `∃`.
   - How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`.
   - Whether to make the first in the text's list always what a space gives too: it isn't for 27 rare starts, such as `\bi` and `\(` (told, not asked for).
   - Any more on how typing feels, in longer use: he'll say if there is. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
@@ -43,7 +43,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,626 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,627 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -86,6 +86,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **What matters only to Lean is small and pale** (user, session 58): the prime of `∑'` and `∏'`, in the sign's corner, the minus of `∫⁻`, the dot of `•`, a little larger than `*`'s, and the arrows `↑` and `⇑`. Discreet, but not hidden, as
   `∑' b, f b = ∑ b, f b` and `↑(m / n) = ↑m / ↑n` would look the same on both sides.
   `∠ A B C` is spaced, and `f '' s` is f[s]. `a * b • c` is drawn as a · (b • c), and `a • b * c` as (a • b)c, as Lean groups them (Claude's choice), and `ab • v` typed is `(a * b) • v`.
+- **A thin space after `∃`, `∃!` and `∀`** (user, session 64), as the variable leans into the sign. **ℕ, ℤ, ℚ, ℝ and ℂ in math look as they do in the text**: blue, in the code font, at the text's size and weight (user, session 64, from mock-ups). In the math's
+  font in both places, they stood out too much.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.

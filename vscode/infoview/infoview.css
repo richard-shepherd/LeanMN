@@ -63,6 +63,10 @@
 }
 
 /* Goals in MN (see `drawGoals.ts`), sized as in the editor. */
+.mn-drawn {
+  --code-font: var(--vscode-editor-font-family);
+}
+
 .mn-hidden {
   display: none;
 }
