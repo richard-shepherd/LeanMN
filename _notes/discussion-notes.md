@@ -8,8 +8,9 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 64 (2026-12-31).** From his feedback: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
-  He's checked both in VS Code. The session is finished, with nothing half done.
+- **Session 65 (2026-12-31), under way.** From his feedback: math after `use` is drawn and typed as MN (under Drawing and Typing). Built and tested; he hasn't tried it yet.
+  Session 64: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
+  He's checked both in VS Code.
   Session 63: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed (under Typing): "looks good so far". Then `\u x\-1` was made to turn into plain Lean, and MN's list to have Lean's abbreviations. He hasn't said whether he's tried those two.
   Session 62: speed, as he found LeanMN sluggish at times (`technical-notes.md`, "How fast it feels"). Hover on math: "It feels much better". Typing in text: "First impressions are good". Slow moments are noted in LeanMN's output.
   Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back: "Looks good". Session 60 did Lean's info for the symbol under the mouse
@@ -35,7 +36,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
-- **Asked in session 65, for him to decide:** should `x+1` in `use x+1` be MN? He has no view yet. Claude suggests yes, for each argument that's math, with proofs, `⟨…⟩` and `f x` left as Lean (what people write: `technical-notes.md`, "What follows `use`").
+  - How `use x+1` in MN looks and types (session 65), above all whether a field opening even for `use 7` or `use x` gets in the way. In `use 6, 5` the 6 is in the math's font and the 5 isn't, as before (told).
+  - Whether he'd want `a^(t+2)*b` to leave the exponent at the `)` (`extension-plan.md`, "Known, and rare"; told).
 - **Next**, not agreed yet: what the slow moments show, or **typing math** (`extension-plan.md`, "Speed"), then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
@@ -45,7 +47,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,627 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,649 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -90,6 +92,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   `∠ A B C` is spaced, and `f '' s` is f[s]. `a * b • c` is drawn as a · (b • c), and `a • b * c` as (a • b)c, as Lean groups them (Claude's choice), and `ab • v` typed is `(a * b) • v`.
 - **A thin space after `∃`, `∃!` and `∀`** (user, session 64), as the variable leans into the sign. **ℕ, ℤ, ℚ, ℝ and ℂ in math look as they do in the text**: blue, in the code font, at the text's size and weight (user, session 64, from mock-ups). In the math's
   font in both places, they stood out too much.
+- **What `use` is given is math** (user, session 65), each argument by itself, if it has an operator or other notation: `use x + 1`, `use (y - 2) / 3, h`, and pairs. Names, numbers, `f x`, `fun`, `⟨x, hx⟩` and proofs stay as Lean. The commas show where each ends,
+  unlike in `mul_comm a b`. `exists`, `refine ⟨x + 1, ?_⟩` and bracketed arguments are left for now.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
   italic. `_` is drawn as part of the calc step.
@@ -121,6 +125,8 @@ The keys are in the README. Here are the decisions behind them.
   `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital
   or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next
   case of an `induction` (Claude's choice; he was told).
+- **After `use `, and each of its commas, a field opens** (user, session 65), as it can't be known at the `x` that `+1` is coming. Not for a capital, `h`, `⟨` or `_`, unless it's a declared variable. A comma or `;` ends it. `by` there is Lean's, even if `b` and `y` are variables,
+  except that `use by` and Enter is b·y (Claude's choice).
 - **`\` opens MN where a statement goes** (user, session 63: `(h : \ex` should be math, `{a : \Q}` shouldn't): in goals, after `have h : `, `by_cases`, `if`, `show` and so on, and in
   `(h : ` if the name starts with `h`, `H` or `ih`: he thinks he always starts hypotheses with `h`, and is happy with exceptions, as long as they're rare and safe. To Lean, `(n : ℕ)` and `(h : n > 2)` are the same, so there's only the name to go by. In `(pos : \ex` it's text until the
   symbol turns out to be ∀, ∃ or ¬, which opens MN with it. It's text in `{x : `, the arguments of a `def`, and tactics. So `\int` is ∫ where a statement goes, and ℤ where a type does.

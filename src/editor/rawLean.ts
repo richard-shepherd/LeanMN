@@ -22,6 +22,13 @@ const AFTER_WORD = new RegExp(`(?<![\\p{L}\\p{N}_'.])(${WORDS.join('|')}) +$`, '
 /** The word at the end of `before`, with the space after it, if it's one that starts something other than math. */
 export const lastWord = (before: string): string => AFTER_WORD.exec(before)?.[0] ?? ''
 
+/**
+ * Whether `before` is the `by` that starts a proof given to `use`, now that `key` comes after it. Elsewhere `by` only ends math, so at the
+ * start it's a product, if `b` and `y` are variables. At Enter it could be either, but the first thing given is rarely a proof.
+ */
+export const startsProof = (before: string, key: string, isFirst: boolean): boolean =>
+  key === 'Enter' ? !isFirst && before.trim() === 'by' : /^\s*\(?by +$/.test(before) && /[\p{L}\p{N}_(⟨\\]/u.test(key)
+
 /** Whether `key`, typed after `before`, makes something that a field can't hold. */
 export function isOnlyLean(before: string, key: string, isInBrackets: boolean, names: () => Names): boolean {
   // `f[s]`, the image of a set, is only math: in Lean, it's `f '' s`. Lean's `a[i]` is an item of a list, and a function has none.
@@ -33,7 +40,8 @@ export function isOnlyLean(before: string, key: string, isInBrackets: boolean, n
   if (key === ':') return before.endsWith(':')
   // `x⁻¹ ^ 2` is (x⁻¹)², but the field would add to the exponent.
   if (key === '^') return /⁻¹\s*$/.test(before)
-  if (key === '/') return before.endsWith('/')
+  // `l ++ m` joins lists.
+  if (key === '/' || key === '+') return before.endsWith(key)
   if (key === '{') return before.endsWith('.')
   // `(R := ℝ)`. Otherwise `:=` ends the math, and any bracket that was never closed.
   if (key === '=') return isInBrackets && /\(\s*[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*:$/u.test(before)

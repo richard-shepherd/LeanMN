@@ -89,6 +89,20 @@ test('show and change', () => {
   expect(scan('example (h : 2 * change - a = b) : c = d := e')).toEqual(['hypothesis: 2 * change - a = b', 'goal: c = d'])
 })
 
+test('each thing given to use, if it has some notation', () => {
+  expect(scan('  use x+1\n  linarith')).toEqual(['argument: x+1'])
+  expect(scan('  · use a * b, -3, (y - 2) / 3 <;> simp')).toEqual(['argument: a * b', 'argument: -3', 'argument: (y - 2) / 3'])
+  expect(scan('by use! x ^ 2; simp')).toEqual(['argument: x ^ 2'])
+  expect(scan('  constructor <;> (use x + 1)')).toEqual(['argument: x + 1'])
+  expect(scan('  use (0, 1), {0}, f (a, b) + 1')).toEqual(['argument: (0, 1)', 'argument: {0}', 'argument: f (a, b) + 1'])
+  expect(scan('  use a +\n    b, c * d\n  simp')).toEqual(['argument: a +\n    b', 'argument: c * d'])
+  // Names, numbers, functions and proofs.
+  expect(scan('  use 7, x, (x : ℝ), f x, max a (b + 1), hx, (hx), h.le, _, ⟨x + 1, hx⟩, fun n ↦ n + 1, by simp, (by simp)\n  simp')
+    .filter((r) => !r.startsWith('!'))).toEqual([])
+  expect(scan('  use\n  simp')).toEqual([])
+  expect(scan('  exact foo.use a + b')).toEqual([])
+})
+
 test('calc starting with a bare term', () => {
   expect(scan('calc a + 1\n  _ = b := c')).toEqual(['calc: a + 1', 'calc: _ = b'])
 })
@@ -121,6 +135,6 @@ test('CRLF gives the same ranges as LF', () => {
 })
 
 test('unfinished input does not crash', () => {
-  for (const text of ['example (', 'example (h :', 'have', 'have h :', 'obtain', 'obtain ⟨h :', 'by_cases', 'by_cases!', 'suffices', 'suffices h :', 'if', 'if h :', 'rintro (', 'variable', 'variable (h :', 'let', 'def', 'def p :=', 'def p : Prop :=', 'show', 'change', 'show (', 'calc', 'calc (', '/- a', '"a', 'example : a = )'])
+  for (const text of ['example (', 'example (h :', 'have', 'have h :', 'obtain', 'obtain ⟨h :', 'by_cases', 'by_cases!', 'suffices', 'suffices h :', 'if', 'if h :', 'rintro (', 'variable', 'variable (h :', 'let', 'def', 'def p :=', 'def p : Prop :=', 'show', 'change', 'use', 'use x,', 'use (', 'show (', 'calc', 'calc (', '/- a', '"a', 'example : a = )'])
     expect(() => scan(text)).not.toThrow()
 })

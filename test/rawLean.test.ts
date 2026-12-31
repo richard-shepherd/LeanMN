@@ -10,6 +10,7 @@ test.each([
   ['a<|', ' ', false], ['a = f <|', ' ', true], ['a <|', 'b', false],
   ['a = if ', 'x', true], ['a = if', 'x', false], ['a = gif ', 'x', false],
   ['x(a', ',', true], ['f(a', ',', false],
+  ['s +', '+', true], ['s', '+', false],
   ['x⁻¹', '^', true], ['x', '^', false],
   ['⌊b⌋₊.', 'p', true], ['⌊b⌋₊', 'p', false], ['b.', 'p', false],
   ['lift.', '{', true], ['a = ', '{', false],

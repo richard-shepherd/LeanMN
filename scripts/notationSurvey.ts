@@ -5,7 +5,8 @@
  *
  * A statement left plain counts only its first stumbling block, so after that is dealt with,
  * the next one shows up. Types such as `ℕ → ℕ` aren't drawn, so they're left out of the counts. So are statements that are
- * only a name applied to something, such as `Even n`, which can't be told from types, though they aren't drawn either.
+ * only a name applied to something, such as `Even n`, which can't be told from types, though they aren't drawn either. What `use` is given
+ * isn't a statement, so is only checked for converting back.
  *
  * For Mathlib, it also lists what's left plain in the statements of famous theorems, from Mathlib's lists of them, as those are what
  * someone is likely to look at.
@@ -119,7 +120,8 @@ function survey(files: string[], famousNames: ReadonlySet<string>): Counts {
       }
     }
     if (file.replaceAll('\\', '/').startsWith(ARCHIVE) && famousNames.size) continue
-    for (const { start, end, expr, problem } of ranges) {
+    for (const { kind, start, end, expr, problem } of ranges) {
+      if (kind === 'argument') continue
       const source = text.slice(start, end)
       if (expr) drawn++
       else if (!STATEMENT.test(source)) types++

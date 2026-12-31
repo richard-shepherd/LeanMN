@@ -508,6 +508,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **What follows `use`** (session 65; `exists` counted too), by argument, as a number or name / math with an operator / the rest: *The Mechanics of Proof* 66 / 28 / 5% (117 `use`s), *Glimpse of Lean* 52 / 13 / 35%,
   *Formalising Mathematics* 55 / 25 / 20%, *Mathematics in Lean* 55 / 22 / 23%, Compfiles 49 / 20 / 32%, Tao 46 / 12 / 42%, Mathlib 39 / 12 / 49%. *How To Prove It* has none. The rest is `f x`, `max a b`, `fun`, `⟨…⟩`, and proofs (`h`, `by simp`),
   which the book never has after `use`. Our parser reads all of the book's arguments. In Mathlib, 673 of 3,112 have a comma.
+- **After `use`'s arguments were drawn** (session 65): 417 more lines drawn in the teaching sources, Compfiles, and Mathlib's `NumberTheory` and `Analysis`, all converting back. The typing survey's random pick changed with it, so its seeds give other lines than before.
 - **Samples from them are in `test/samples/`**, none from *The Mechanics of Proof*'s repository, as it has no licence.
 - **In the wild:** Hugging Face's `MathCorpus/lean-source` has whole files from public repositories with open licences (6.09 million files, 20.1 GB). It doesn't say which were written by AI.
   `internlm/Lean-Github` (2024) is by theorem, from 100+ repositories.

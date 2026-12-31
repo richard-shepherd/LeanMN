@@ -1,9 +1,9 @@
 /**
- * Finds where the math is in a Lean file, by its syntax alone: it knows the words that math follows (`have h :`, `show`, `calc`), and
+ * Finds where the math is in a Lean file, by its syntax alone: it knows the words that math follows (`have h :`, `show`, `calc`, `use`), and
  * the brackets and indentation that end it, but not what anything means. `slot.ts` uses it too, to tell where typing starts math.
  *
  * It's run after each edit, on the declaration that was changed (`declarations.ts`), so it has to cope with unfinished code, and be quick. What it misses, or what
- * doesn't parse, stays as text. Not handled: math as an argument of a tactic or term, as in `exact foo (a + b)`, and tactics
+ * doesn't parse, stays as text. Not handled: math as an argument of a term, or of a tactic other than `use`, as in `exact foo (a + b)`, and tactics
  * and notation of the user's own. Math in comments is found by `commentMath.ts`.
  *
  * After changing which places count, run `npm run survey:places`.
@@ -17,9 +17,9 @@ import { isStatement, type Expr } from './tree.ts'
 /**
  * `have` is for any statement after a name in a proof, as in `by_cases h : a = b`. `condition` is for one
  * with no name, where there could be one, as in `if a < b then`, and for the body of a definition.
- * `let` is for what's nearly always a type.
+ * `let` is for what's nearly always a type. `argument` is for each thing that `use` is given, which can be a value or a proof.
  */
-export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc' | 'condition' | 'let'
+export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc' | 'condition' | 'let' | 'argument'
 
 /** A stretch of the file that holds a math statement. */
 export interface MathRange {
@@ -43,13 +43,15 @@ const NAMED_STATEMENTS: Record<string, Set<string>> = {
 }
 /** What can't be in the condition of an `if`. */
 const IF_ENDS = new Set(['then', 'else', ':=', '=>', ';', 'by'])
+/** What can come after the arguments of `use`. */
+const USE_ENDS = new Set([';', '<;>'])
 const BODY_ENDS = new Set(['where', 'deriving', 'termination_by', 'decreasing_by'])
 const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '⦄', '⟨': '⟩' }
 const CLOSERS = new Set(Object.values(CLOSER))
 
 /**
  * Finds the math in a Lean file: hypothesis types, goals, calc steps, the statements after `have`, `obtain`,
- * `show`, `by_cases` and so on, the conditions of `if`, and definitions that are statements.
+ * `show`, `by_cases` and so on, the conditions of `if`, definitions that are statements, and what `use` is given.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
@@ -105,7 +107,10 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
     const result = tryParse(part)
     // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as math yet.
     // A calc block may start with a bare term, so calc steps don't need a relation.
-    if (include !== 'all' && typeof result !== 'string' && !isStatement(result) && result.kind !== 'paren' && kind !== 'calc') return
+    if (include !== 'all' && typeof result !== 'string') {
+      const isMath = kind === 'calc' || (kind === 'argument' ? hasNotation(result) : isStatement(result) || result.kind === 'paren')
+      if (!isMath) return
+    }
     ranges.push(typeof result === 'string' ? { ...range, expr: null, problem: result } : { ...range, expr: result })
   }
 
@@ -195,6 +200,14 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
     } else if (token.text === 'show' || (token.text === 'change' && isTactic(i))) {
       const isEnd = (j: number) => SHOW_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
       add('show', i + 1, findOutsideBrackets(i + 1, isEnd))
+    } else if ((token.text === 'use' || token.text === 'use!') && (isTactic(i) || is(i - 1, '('))) {
+      const isEnd = (j: number) => USE_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
+      for (let from = i + 1; ; ) {
+        const to = findOutsideBrackets(from, (j) => is(j, ',') || isEnd(j))
+        add('argument', from, to)
+        if (!is(to, ',')) break
+        from = to + 1
+      }
     } else if (token.text === 'calc' && tokens[i + 1] && !isCalcContinuation(i + 1)) {
       calcStep(i + 1)
     } else if (isCalcContinuation(i)) {
@@ -206,6 +219,15 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
   const unique = new Map<number, MathRange>()
   for (const range of ranges) if (!unique.get(range.start)?.expr) unique.set(range.start, range)
   return [...unique.values()]
+}
+
+/**
+ * Whether something given to `use` is worth drawing. Names, numbers and `f x` would look much the same, and may be proofs, as `⟨x, hx⟩`
+ * nearly always has one. A `fun` is more often a program than math.
+ */
+function hasNotation(e: Expr): boolean {
+  if (e.kind === 'paren' || e.kind === 'typed') return hasNotation(e.body)
+  return !['num', 'name', 'hole', 'app', 'field', 'anonymous', 'fun'].includes(e.kind)
 }
 
 /** The tree, or the reason there isn't one. */

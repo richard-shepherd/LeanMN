@@ -64,8 +64,8 @@ import { convertEdit, namesForPiece, tidied } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
-import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot } from './slot.ts'
-import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord, latexOf } from './rawLean.ts'
+import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot, isArgument } from './slot.ts'
+import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord, latexOf, startsProof } from './rawLean.ts'
 import { carryOnKeys, fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
   LEAN_COMMANDS, caretX, commandBeforeCursor, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
@@ -871,6 +871,9 @@ export const hostBindsKeys = Facet.define<boolean, boolean>({ combine: (values) 
 export const runMathCommand = (view: EditorView, command: 'editAsMath' | 'editAsLean'): boolean =>
   command === 'editAsMath' ? editAsMath(view) : editAsLean(view)
 
+const isGivenToUse = (view: EditorView, piece: Piece): boolean =>
+  !piece.place && isArgument(view.state.doc.toString(), piece.expression, endOfExpression(view.state.field(mathState).pieces, piece))
+
 /** Deals with keys that finish with a field and carry on in the text. Returns false for any others. */
 function endField(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
   const { editing, pieces } = view.state.field(mathState)
@@ -933,7 +936,8 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
       return true
     }
   }
-  if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place)) return false
+  const isArgumentEnd = /^[,;]$/.test(key) && isGivenToUse(view, piece)
+  if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place, isArgumentEnd)) return false
   if (key === ':' && !piece.place && typedText(field)) {
     // After something that isn't finished, as in `∑' n : ℕ`, it can't be the start of `:=`.
     const { problem, isFinished } = convertEdit(view.state.doc.toString(), piece, endOfExpression(pieces, piece), latex)
@@ -1054,8 +1058,12 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   if (field.mode === 'latex') return finishName(view, field, key)
   if (editing.piece.place === 'comment') return false
   const typed = typedText(field)
-  if (!typed || field.mode !== 'math' || !isCharacter) return false
+  if (!typed || field.mode !== 'math') return false
   const { before } = typed
+  if (typed.after === '' && startsProof(before, key, !/,\s*$/.test(view.state.sliceDoc(0, editing.piece.from))) && isGivenToUse(view, editing.piece)) {
+    return editAsLean(view, { before: isCharacter ? before + key : before.trimEnd(), after: '' }, isCharacter ? turnedFrom(view, field, typed) : undefined)
+  }
+  if (!isCharacter) return false
   const hasLean = !isTextbook(before) || leanAtCursor(view, field) !== null
   if (!hasLean || !isOnlyLean(before, key, isInBrackets(field), () => namesInField(view))) return false
   // The field may have taken the word for a product, or for something with no Lean, so what's before it is converted without it.

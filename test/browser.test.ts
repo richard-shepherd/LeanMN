@@ -186,6 +186,7 @@ example {x : ℝ} : x = 1 := by
 
 /** Types each line at the end of a proof, and checks what's saved. Opening a page for each would be slow. */
 async function linesAre(lines: readonly (readonly [typed: string, lean: string])[]) {
+  // With `b` and `y`, `by` could be a product.
   const proof = 'example {a b n s t x y : ℝ} (f : ℝ → ℝ) (h : a = b) : a = b := by\n  '
   await open(proof)
   for (const [typed, lean] of lines) {
@@ -211,6 +212,33 @@ test('words such as `by`, and `]`, end the math', { timeout: 60_000 }, () =>
     // `at` could be a product here, as `a` and `t` are variables.
     ['change s=1/2 at^2 at h', 'change s = 1 / 2 * a * t ^ 2 at h'],
     ['change s=1/2 at + 1 at h', 'change s = 1 / 2 * a * t + 1 at h'],
+  ]))
+
+test('what use is given', { timeout: 90_000 }, () =>
+  linesAre([
+    ['use x+1\n', 'use x + 1'],
+    ['use 2x^2 +2x-1\n', 'use 2 * x ^ 2 + 2 * x - 1'],
+    ['use y-2/3\n', 'use y - 2 / 3'],
+    ['use (-3a,2a)\n', 'use (-3 * a, 2 * a)'],
+    ['use a+1, b/2,h\n', 'use a + 1, b / 2,h'],
+    ['use a^2, x\n', 'use a ^ 2, x'],
+    ['use \\sqrt x, \\pi/2\n', 'use √x, π / 2'],
+    ['use x+1; simp', 'use x + 1; simp'],
+  ]))
+
+test('names, proofs and functions given to use', { timeout: 90_000 }, () =>
+  linesAre([
+    ['use 7\n', 'use 7'],
+    ['use x\n', 'use x'],
+    ['use f x\n', 'use f x'],
+    ['use x, by simp', 'use x, by simp'],
+    ['use x, (by simp)', 'use x, (by simp)'],
+    ['use x+1, by\n\n  simp', 'use x + 1, by\n    simp'],
+    ['use by\n', 'use b * y'],
+    ['use s ++ t, h', 'use s ++ t, h'],
+    ['use \\<x+1, h\\>\n', 'use ⟨x + 1, h⟩'],
+    ['use fun n \\mapsto n+1\n', 'use fun n ↦ n+1'],
+    ['use foo.bar h, Finset.range 3', 'use foo.bar h, Finset.range 3'],
   ]))
 
 test("commands that are another symbol in Lean give Lean's, and names are read as Lean does", { timeout: 60_000 }, () =>

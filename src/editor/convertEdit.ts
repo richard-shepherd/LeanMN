@@ -96,6 +96,7 @@ function isDrawable(text: string, start: number, end: number): boolean {
   const expr = parse(own)
   if (!expr) return false
   const isMath = isStatement(expr) || expr.kind === 'app' || expr.kind === 'paren'
-  const isCalc = () => findMathPlaces(text, 'all').find((r) => r.start === start)?.kind === 'calc'
-  return (isMath || isCalc()) && toLatexLines(expr, own) !== null
+  // These needn't be statements.
+  const isTerm = () => ['calc', 'argument'].includes(findMathPlaces(text, 'all').find((r) => r.start === start)?.kind ?? '')
+  return (isMath || isTerm()) && toLatexLines(expr, own) !== null
 }
