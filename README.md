@@ -9,7 +9,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
-  declared variables, and otherwise make one name. `f x` applies a function, and so does `foo(x)`. `f x^2` is (f x)², as in Lean.
+  declared variables, or the math's own, as in `∃ a : ℝ, at < 0`, and otherwise make one name. `f x` applies a function, and so does `foo(x)`. `f x^2` is (f x)², as in Lean.
 - `x^-1` is the inverse, `x⁻¹` in Lean. Lean's `x ^ (-1)` is drawn with its brackets, to tell them apart. Lean's own `\-1` after `f x` or `\u x` is of the `x` alone, so it stays as Lean. A function, `fun x ↦ x ^ 2` in Lean, is drawn as x ↦ x²:
   type `x \mapsto x^2`. Typed as `fun`, it stays as Lean until the cursor leaves it.
 - Sums and products are typed as `\sum_n` and `\prod_n`, with the range in brackets if it has a type or a set: `\sum_(n:\N)`. Lean's infinite ones, `∑'` and `∏'`, are
@@ -52,6 +52,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   A fraction's line is its `/`. An exponent is only itself, as `x²` has no `^` to point at.
 - Variables in the text around the math, and numbers given as arguments, look as they do in math, such as the `x` and `1` of
   `exact eq_or_ne x 1`. They're still typed and edited as text. Hypotheses stay as code, going by names such as `h1` where the type doesn't show it.
+  ℕ, ℤ, ℚ, ℝ and ℂ are the other way round: in math, they look as they do in the text.
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
   Lean itself), read-only for a library's file. The name is selected, in the middle of the window. Holding Ctrl underlines the name under the mouse. Alt+← and Alt+→ go back and
   forward, as in VS Code, including between those tabs. These keys are VS Code key bindings (**LeanMN: Go to Definition**, **Go Back** and **Go Forward**).

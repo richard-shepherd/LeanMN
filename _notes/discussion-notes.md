@@ -8,16 +8,17 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 64 (2026-12-31).** He typed `(h : \ex a : \R,at<0)`, and `at` was taken for Lean's word, as `a` wasn't known yet. Names that math binds itself now count as he types (under Typing). He tried it in VS Code: "looks good". Then a thin space after `∃`, and ℚ looking the same in math as in the text (under Drawing). He's seen the space only in a mock-up, and hasn't tried either.
-  Session 63: from his question about `(h : \ex`: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed, which it never did (under Typing). He tried that in VS Code: "looks good so far". Then `\u x\-1` was made to turn into plain Lean, and MN's list to have Lean's abbreviations (under Typing). He hasn't tried those two. The session is finished, with nothing half done.
-  Session 62: he finds LeanMN sluggish at times: hover, typing, and selecting and copying. It was measured against VS Code's own editor (`technical-notes.md`, "How fast it feels"), and hover on math was changed (under Lean's feedback). He tried it in VS Code: "It feels much better". Then typing in text was made to look again only at the declaration being typed in, and slow moments are noted in LeanMN's output. He tried that in VS Code too: "First impressions are good".
-  Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back (under Typing). He tried it in VS Code: "Looks good". Session 60 did Lean's info for the symbol under the mouse
+- **Last session: 64 (2026-12-31).** From his feedback: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
+  He's checked both in VS Code. The session is finished, with nothing half done.
+  Session 63: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed (under Typing): "looks good so far". Then `\u x\-1` was made to turn into plain Lean, and MN's list to have Lean's abbreviations. He hasn't said whether he's tried those two.
+  Session 62: speed, as he found LeanMN sluggish at times (`technical-notes.md`, "How fast it feels"). Hover on math: "It feels much better". Typing in text: "First impressions are good". Slow moments are noted in LeanMN's output.
+  Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back: "Looks good". Session 60 did Lean's info for the symbol under the mouse
   in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
-  - How the thin space after `∃` and `∀`, and ℚ in the code font in math, look in use (session 64). While math is being edited, its ℚ is still in the math's font, and there's no space after `∃`.
+  - Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
   - How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`.
   - Whether to make the first in the text's list always what a space gives too: it isn't for 27 rare starts, such as `\bi` and `\(` (told, not asked for).
   - Any more on how typing feels, in longer use: he'll say if there is. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.

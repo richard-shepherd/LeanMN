@@ -104,7 +104,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   throwaway `playwright-core` script outside the repo.
 - **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.
 - **Running the tests faster:** `npm run check` (`scripts/checkAll.ts`) runs the browser tests in three parts at once, as
-  they take most of `npm test` (~40 s). Six parts is no faster. They have to stay independent of each other.
+  they take most of `npm test` (~40 s). Six parts is no faster. They have to stay independent of each other. Run it by itself: next to `test:syntax` and
+  `survey:typing`, three browser tests passed their 30 s limit (session 64).
 - `npm run test:lean` uses the newest toolchain elan has. Running `lean --version` outside a project once installed
   `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
 - After the folder rename, a VS Code window may remember a tab under an old editor name and load forever: close it and
@@ -515,6 +516,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **`node vscode/test/run.ts --packaged`** runs the `test:vscode` tests on what's in the `.vsix`. Pack it first.
 - **A development window** (`--extensionDevelopmentPath`) leaves out a folder that's open in another window, so opens empty (from VS Code 1.148's `mainImpl.js`).
 - **The look's settings** are CSS variables set on the page's root (`src/ui/look.ts`), replacing those in the style sheets. A colour that CSS doesn't know is ignored.
+- **ℕ, ℤ, ℚ, ℝ and ℂ in drawn math** (session 64): MathLive draws ℚ as a `Q` in a font of its own (class `ML__bb`), so `renderMath` puts in the real character, in the text's font (`--code-font`, which the infoview sets to VS Code's). A field, in MathLive's shadow DOM, isn't changed.
+  The thin space after `∃` is put in there too, as for `∧`, not in `toLatex`, where it would be an item in the field for the cursor and Backspace.
 - **Dimming** marks the text between the math, as opacity on a mark round the math would dim it too. It goes by the tactics' word list.
 - **Variables in the math's font** (session 53; `mathNames.ts` in `src/core` and `src/editor`) are marks, not widgets, apart from the colouring, as `highlight` also
   colours the Lean shown on hover, which stays as code. The mark is on all of a name: on only the `x` of `x₂`, it split the highlight of the name's uses in

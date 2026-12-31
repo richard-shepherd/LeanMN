@@ -52,7 +52,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
   `cursorRest` (asks for the lightbulb and the uses once the cursor stops); `find`, `findMatches`, `searchAsLean`; small helpers: `tidy`, `minimalChange`, `lineEndings`
 
 ## `src/ui/`
-- `math` (draws LaTeX, with numbers and names marked for colouring), `mathSymbols` (which part of the Lean the symbol under the mouse stands for), `paleSymbols` (the pale `↑`, `⇑`, `•`, and minus of `∫⁻`), `primedSums` (the pale prime of `∑'`, in the sign's corner), `look` (the look's settings, as CSS variables), `slowMoments` (notes when a page is slow, for LeanMN's output), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
+- `math` (draws LaTeX, with numbers and names marked for colouring, ℚ and so on as in the text, and spacing that MathLive lacks), `mathSymbols` (which part of the Lean the symbol under the mouse stands for), `paleSymbols` (the pale `↑`, `⇑`, `•`, and minus of `∫⁻`), `primedSums` (the pale prime of `∑'`, in the sign's corner), `look` (the look's settings, as CSS variables), `slowMoments` (notes when a page is slow, for LeanMN's output), and the stylesheets, `style.css`, and `colours.css` (shared with the infoview)
 
 ## `vscode/src/` (the extension)
 - `extension` (the custom editor, commands, status bar, starting Lean), `messages` (to and from the page), `positions`, `documentEdits` (makes the page's edits)
