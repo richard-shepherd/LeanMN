@@ -105,7 +105,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.
 - **Running the tests faster:** `npm run check` (`scripts/checkAll.ts`) runs the browser tests in three parts at once, as
   they take most of `npm test` (~40 s). Six parts is no faster. They have to stay independent of each other. Run it by itself: next to `test:syntax` and
-  `survey:typing`, three browser tests passed their 30 s limit (session 64).
+  `survey:typing`, three browser tests passed their 30 s limit (session 64). Two typing surveys and a browser test at once also timed out (session 65), so one of those at a time.
 - `npm run test:lean` uses the newest toolchain elan has. Running `lean --version` outside a project once installed
   `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
 - After the folder rename, a VS Code window may remember a tab under an old editor name and load forever: close it and
@@ -449,7 +449,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 ## Which math is scanned, and the surveys
 - **Places** (`src/core/scanner.ts`): `have`, `obtain`, `by_cases`, `suffices`, `replace`, `wlog`, `haveI`, `let`/`set` with
   a statement as the type, hypotheses in `rintro`, `intro` and `variable`, `if … then`, and a `def`'s body when it's a
-  statement (or its type is `Prop`). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
+  statement (or its type is `Prop`), and what `use` is given (not a statement, so `npm run survey` leaves it out of its count). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
   name could come first (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-`
   or a number variable's letter opens it; other math is drawn once it's typed.
 - **`npm run survey:places`** counts `=`, `≤`, `∀` etc. outside the places scanned. After session 32, inside: the book
@@ -541,6 +541,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **A change that shouldn't be an undo step of its own** has the user event `input.type.compose`, which CodeMirror always joins to the last step (`tidyTurned`). Leaving it out of the history instead would break undoing the typing before it.
 - **What follows `(name : `** (session 63): in the book and six other projects, of the types that start with a symbol, about 1,780 were statements and 36 not where the name starts with `h`, `H` or `ih`, and about 100 and 3,280 for other names.
 - **When more math opens fields, Lean that MN can't draw goes through them too.** `⌊b⌋₊.primesLE` and `a /ℚ n` were taken for products, and `suffices ‖∑' n : ℕ` got a `:=`. `npm run survey:typing` found all three, with `--seed 1` to `3`: compare with the last commit.
+  After `use` (session 65), it was `by simp`, taken for b·y·simp (`startsProof` in `rawLean.ts`), and the `++` of lists. If a change adds places, the seed picks other lines, so type the lines that differ on the last commit too: a `git worktree` outside the repo, with a junction to
+  `node_modules` (delete the junction before removing the worktree). `--only 'use '` picks the lines with that in them.
 
 ## Typing survey (session 54)
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is

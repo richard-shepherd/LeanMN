@@ -8,7 +8,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Session 65 (2026-12-31), under way.** From his feedback: math after `use` is drawn and typed as MN (under Drawing and Typing). Built and tested; he hasn't tried it yet.
+- **Last session: 65 (2026-12-31).** From his feedback: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good". The session is finished, with nothing half done.
   Session 64: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
   He's checked both in VS Code.
   Session 63: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed (under Typing): "looks good so far". Then `\u x\-1` was made to turn into plain Lean, and MN's list to have Lean's abbreviations. He hasn't said whether he's tried those two.
@@ -36,8 +36,8 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
-  - How `use x+1` in MN looks and types (session 65), above all whether a field opening even for `use 7` or `use x` gets in the way. In `use 6, 5` the 6 is in the math's font and the 5 isn't, as before (told).
-  - Whether he'd want `a^(t+2)*b` to leave the exponent at the `)` (`extension-plan.md`, "Known, and rare"; told).
+  - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
+  - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; the 5 of `use 6, 5` in the math's font, as the 6 is; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
 - **Next**, not agreed yet: what the slow moments show, or **typing math** (`extension-plan.md`, "Speed"), then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
