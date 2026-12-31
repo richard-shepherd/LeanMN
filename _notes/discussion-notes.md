@@ -35,6 +35,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
+- **Asked in session 65, for him to decide:** should `x+1` in `use x+1` be MN? He has no view yet. Claude suggests yes, for each argument that's math, with proofs, `⟨…⟩` and `f x` left as Lean (what people write: `technical-notes.md`, "What follows `use`").
 - **Next**, not agreed yet: what the slow moments show, or **typing math** (`extension-plan.md`, "Speed"), then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
