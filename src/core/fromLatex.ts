@@ -1,5 +1,5 @@
 import { KEYWORDS, UnsupportedError, parseExpr } from './parser.ts'
-import { HAS_IMAGES, type Names } from './scope.ts'
+import { HAS_IMAGES, withBinders, type Names } from './scope.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type IntegralOp, type Levels, type Next, type SetMapOp } from './tree.ts'
 
 /**
@@ -11,7 +11,7 @@ import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, typ
  * be the brackets that toLatex leaves out (`boxNeedsBrackets`, `endNeedingBrackets` and `barsNeedBrackets`).
  *
  * `previous` is the Lean token before the line, if the expression started on an earlier one.
- * `names` says which letters are variables, and which names are functions.
+ * `names` says which letters are variables, and which names are functions. Those that the line binds itself, as in `∃ a : ℝ,`, are added as it's read.
  * Throws UnsupportedError for anything that has no Lean version yet, including empty boxes.
  */
 export function fromLatex(latex: string, previous?: string, names: Names = new Map()): string {
@@ -29,6 +29,17 @@ export function endsWithFunction(latex: string, names: Names): boolean {
     if (e instanceof UnsupportedError) return false
     throw e
   }
+}
+
+/** `names`, with those that the math binds itself, such as the `a` of `∃ a : ℝ, at < 0`. If it isn't finished, those before the problem. */
+export function namesWithin(latex: string, names: Names): Names {
+  const line = new Line(tokens(latex), names)
+  try {
+    line.read()
+  } catch (e) {
+    if (!(e instanceof UnsupportedError)) throw e
+  }
+  return line.allNames
 }
 
 /**
@@ -311,7 +322,10 @@ const bracketed = ({ text, prec }: Lean, minPrec: number) => (prec < minPrec ? `
 
 class Line {
   private readonly tokens: string[]
-  private readonly names: Names
+  /** The names that can be used here. A bracket's own end with it. */
+  private names: Names
+  /** The same, with those whose bracket has closed. */
+  allNames: Names
   private pos = 0
   private text = ''
   private prec: number = PREC.atom
@@ -334,7 +348,7 @@ class Line {
   /** An integral that would take in what comes next, with any brackets it has. As for `ending`. */
   private integralEnd: { start: number; end: number; hasMeasure: boolean } | null = null
   /** `current` and `product` as they were at each open bracket, and where the bracket is. */
-  private readonly outside: { current: Line['current']; product: Line['product']; start: number; min: number }[] = []
+  private readonly outside: { current: Line['current']; product: Line['product']; start: number; min: number; names: Names }[] = []
   /** The open brackets. For each, whether it holds a function's argument. */
   private readonly open: boolean[] = []
   /** What closes each open bracket: `)`, `}`, `|` or `‖`. */
@@ -349,7 +363,7 @@ class Line {
    * as in `∀ x > 2n`. Before one, names next to each other are separate names, not a product.
    * A type can have its own, as in `∀ f : ∀ i, α i, p f`.
    */
-  private readonly quantifiers: { depth: number; isBound: boolean; isFunction?: boolean; /** The bracket depth where a `:` has come, as in `∀ (h : a = 2n)` or `∀ i : Fin(2n)`. What follows is a type. */ typed?: number }[] = []
+  private readonly quantifiers: { depth: number; /** Where its names start in the text. */ start: number; isBound: boolean; isFunction?: boolean; /** The bracket depth where a `:` has come, as in `∀ (h : a = 2n)` or `∀ i : Fin(2n)`. What follows is a type. */ typed?: number }[] = []
 
   /** Whether what's next is one of the names after a `∀` or `∃`, which only have spaces between them. */
   private get isInNames() {
@@ -362,9 +376,21 @@ class Line {
     return this.quantifiers.at(-1)
   }
 
+  private endBinders() {
+    this.bind(this.quantifiers.pop()!.start)
+  }
+
+  /** Adds the names declared in the text from `start`. */
+  private bind(start: number) {
+    const binders = this.text.slice(start)
+    this.names = withBinders(this.names, binders)
+    this.allNames = withBinders(this.allNames, binders)
+  }
+
   constructor(tokens: string[], names: Names, previous = '') {
     this.tokens = tokens
     this.names = names
+    this.allNames = names
     this.last = /[\p{L}\p{N}_')]$/u.test(previous) ? 'operand' : previous
   }
 
@@ -390,7 +416,7 @@ class Line {
   private item(token: string) {
     if (this.startsFunction()) {
       this.prefix('fun ', 0)
-      this.quantifiers.push({ depth: this.open.length, isBound: false, isFunction: true })
+      this.quantifiers.push({ depth: this.open.length, start: this.text.length, isBound: false, isFunction: true })
     }
     if (this.last === 'operand' && this.text && this.isBeforeSet(this.pos - 1)) this.setMap(token === '^' ? "⁻¹'" : "''")
     else if (token === '\\,') this.space = true
@@ -442,6 +468,9 @@ class Line {
     // The first `∣` in a set is the one in `{x | p x}`.
     else if (token === '\\mid' && this.closers.at(-1) === '}' && !this.separated.at(-1) && this.binders?.depth !== this.open.length) {
       this.separated[this.separated.length - 1] = true
+      // Not `{2n | n ∈ s}`, whose names come later.
+      const start = this.outside.at(-1)!.start + 1
+      if (/^\s*[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*([:∈<>≤≥≠]|$)/u.test(this.text.slice(start))) this.bind(start)
       this.operator('|')
     } else if (token in DELIMITERS) this.delimiter(DELIMITERS[token]!)
     else if (token in BIG_OPS) this.bigOp(BIG_OPS[token]!)
@@ -483,7 +512,7 @@ class Line {
     } else if (MAPS_TO.has(token)) {
       if (!this.isAtFunction()) throw new UnsupportedError(`no variable before '↦'`)
       this.text = `${this.text.trimEnd()} ↦ `
-      this.quantifiers.pop()
+      this.endBinders()
       this.product = null
       this.last = '↦'
       this.space = false
@@ -497,7 +526,7 @@ class Line {
         symbol = '∃!'
       }
       this.prefix(`${symbol} `, 0)
-      this.quantifiers.push({ depth: this.open.length, isBound: false })
+      this.quantifiers.push({ depth: this.open.length, start: this.text.length, isBound: false })
     } else if (token === ':' && (this.binders || this.open.length > 0)) {
       if (this.binders && this.open.length >= this.binders.depth) this.binders.typed ??= this.open.length
       this.operator(':')
@@ -511,7 +540,7 @@ class Line {
       this.callable = 'no'
     } else if ((token === ',' || token === '{,}') && this.binders?.depth === this.open.length) {
       this.text = `${this.text.trimEnd()}, `
-      this.quantifiers.pop()
+      this.endBinders()
       this.product = null
       this.last = ','
       this.space = false
@@ -967,7 +996,7 @@ class Line {
     const op = isPrimed ? primed! : symbol
     this.tokens.splice(this.pos, 0, ...binders, ',')
     this.prefix(`${op} `, bigOpPrec(op))
-    this.quantifiers.push({ depth: this.open.length, isBound: false })
+    this.quantifiers.push({ depth: this.open.length, start: this.text.length, isBound: false })
   }
 
   /** `\\int_{a}^{b} f\\,x\\,\\differentialD x`, which is `∫ x in a..b, f x`. Its variable is only known from its end, so all of it is read at once. */
@@ -1275,7 +1304,7 @@ class Line {
     this.separated.push(false)
     // `||` is one token, Lean's "or".
     if (symbol === '|' && this.text.endsWith('|')) this.text += ' '
-    this.outside.push({ current: this.current, product: this.product, start: this.text.length, min: isArgument ? PREC.atom : levelAfter(this.last) })
+    this.outside.push({ current: this.current, product: this.product, start: this.text.length, min: isArgument ? PREC.atom : levelAfter(this.last), names: this.names })
     if (isTight(this.last) && !isArgument) this.current.prec = PREC.prefix
     this.product = null
     this.text += symbol
@@ -1292,6 +1321,7 @@ class Line {
     if (outside) {
       this.current = outside.current
       this.product = outside.product
+      this.names = outside.names
     }
     this.separated.pop()
     if (isArgument === undefined || this.closers.pop() !== closer) this.isBalanced = false
@@ -1309,6 +1339,8 @@ class Line {
       // In `f (∫ x, g x)`, they're always drawn.
       if (closer === ')' && !isArgument && outside.min < PREC.atom && integral?.start === outside.start + 1) this.integralEnd = { ...integral, start: outside.start, end: this.text.length }
     }
+    // The next bracket can use the `a` of `∃ (a : ℝ) (h : 2ab = 1),`.
+    if (closer === ')' && this.isInNames && this.binders!.depth === this.open.length) this.bind(this.binders!.start)
     this.last = 'operand'
     this.space = false
     // After `f (x)`, another argument needs a space: `f (x) (y + 1)` with none is a product.

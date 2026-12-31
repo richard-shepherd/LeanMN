@@ -247,6 +247,23 @@ export function namesInComment(text: string, pos: number, lean: string): Names {
   return addNames(new Map(scope.names), tokenize(lean))
 }
 
+/**
+ * `names`, with those that `binders` declares too, which is what comes after a `∀`, `∃` or `∑`, such as `a b : ℝ` or `x ∈ s`. If their
+ * type doesn't show what they are, what's already known is kept: that may come from how the math uses them (`addNames`).
+ */
+export function withBinders(names: Names, binders: string): Names {
+  const tokens = tokenize(`∀ ${binders}`)
+  const scope = new Scope(tokens)
+  tokens.forEach((_, i) => scope.visit(i))
+  const all = new Map(names)
+  for (const [name, kind] of scope.names) {
+    const known = names.get(name) ?? 'proof'
+    const isKept = (kind === 'unknown' && known !== 'proof') || (kind === 'value' && known === 'function')
+    if (!isKept) all.set(name, kind)
+  }
+  return all
+}
+
 /** In `Names`, shows that the math already has the image or preimage of a set, so that f[s] is one, whatever f is. */
 export const HAS_IMAGES = "''"
 

@@ -117,6 +117,30 @@ describe('tells names from products', () => {
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 })
 
+// None of i, u and v is declared outside the math.
+describe('knows the names that the math binds itself', () => {
+  test.each([
+    ['\\exists u\\,v:\\mathbb{R},uv<0', '∃ u v : ℝ, u * v < 0'],
+    ['\\forall u:\\mathbb{R},\\exists v:\\mathbb{R},uv=t', '∀ u : ℝ, ∃ v : ℝ, u * v = t'],
+    ['\\exists\\left(u:\\mathbb{R}\\right)\\left(h:tu=1\\right),ut<0', '∃ (u : ℝ) (h : t * u = 1), u * t < 0'],
+    ['\\exists u>0,\\frac{tu}{2}<1', '∃ u > 0, t * u / 2 < 1'],
+    ['u\\mapsto ut', 'fun u ↦ u * t'],
+    ['\\sum_{i:\\mathbb{N}}it', '∑ i : ℕ, i * t'],
+    ['\\left\\{u:\\mathbb{R}\\mid ut<0\\right\\}', '{u : ℝ | u * t < 0}'],
+    ['\\exists u:\\mathbb{R}\\to\\mathbb{R},u\\left(t+1\\right)=0', '∃ u : ℝ → ℝ, u (t + 1) = 0'],
+    ['\\exists u:t<0,ut=1', '∃ u : t < 0, ut = 1'], // u is a hypothesis
+    ['\\exists u\\,ut:\\mathbb{R},ut=1', '∃ u ut : ℝ, ut = 1'], // ut is a name of its own
+    ['\\left(\\exists u:\\mathbb{R},ut=1\\right)\\land vt=1', '(∃ u : ℝ, u * t = 1) ∧ vt = 1'],
+    ['\\left(\\exists u:\\mathbb{R},ut=1\\right)\\land ut=1', '(∃ u : ℝ, u * t = 1) ∧ ut = 1'], // u has ended
+  ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
+
+  test('even if they spell a word that Lean reserves', () => {
+    const onlyT: Names = new Map([['t', 'value']])
+    expect(fromLatex('\\exists a:\\mathbb{R},at<0', undefined, onlyT)).toBe('∃ a : ℝ, a * t < 0')
+    expect(() => fromLatex('\\exists b:\\mathbb{R},at<0', undefined, onlyT)).toThrow()
+  })
+})
+
 describe('tells functions from products', () => {
   test.each([
     ['a\\left(x+1\\right)', 'a * (x + 1)'],

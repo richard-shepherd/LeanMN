@@ -1657,6 +1657,11 @@ test.each([
   ['(pos : \\fo b, a^2=b', '(pos : ∀ b, a ^ 2 = b'],
   ['(n : \\N) (m : \\int)', '(n : ℕ) (m : ℤ)'],
   ['{b : \\Q} (h : \\ex c, b=c', '{b : ℚ} (h : ∃ c, b = c'],
+  // Names that the math binds itself can be multiplied too, even if they spell one of Lean's words.
+  ['{t : \\R} (h : \\ex b : \\R,bt<0) : t \\ne 0', '{t : ℝ} (h : ∃ b : ℝ, b * t < 0) : t ≠ 0'],
+  ['{t : \\R} (h : \\ex a : \\R,at<0) : t \\ne 0', '{t : ℝ} (h : ∃ a : ℝ, a * t < 0) : t ≠ 0'],
+  ['{t : \\R} (h : \\ex a : \\R, at < 0) : t \\ne 0', '{t : ℝ} (h : ∃ a : ℝ, a * t < 0) : t ≠ 0'],
+  ['{t : \\R} (h : \\ex c : \\R, t = 1/2 ct + 1', '{t : ℝ} (h : ∃ c : ℝ, t = 1 / 2 * c * t + 1'],
 ])('\\ after a colon: %s', { timeout: 30_000 }, async (typed, saved) => {
   await open('')
   await page.locator('.cm-content').focus()

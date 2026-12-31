@@ -484,6 +484,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `f = fun x => x ^ 2` was saved as `(fun x => x) ^ 2`. `isOpenFunction` in `math.ts` keeps it as text until the cursor leaves it. The typing survey found it.
 - **Names after a `fun`, `∀` or `∃` hide earlier ones only until its bracket closes**, or a line that isn't indented further (`bound` in `scope.ts`). Before, a number `x` was unknown for the rest of the proof
   after any `fun x`. Binders in brackets, `fun (x : ℝ) ↦`, still last until the next statement.
+- **Names that a field's own math binds aren't in the file until it's left**, so `fromLatex` adds them as it reads (`withBinders` in `scope.ts`): after `∀`, `∃`, `∑` and so on, `↦`, and the `|` of a set. Before session 64, `∃ a : ℝ, at<0`
+  couldn't be converted, and `∃ a b : ℝ, ab<0` was saved with a name `ab`. Keys go by them too (`namesWithin`), or the `at ` there would end the math. Patterns, as in `fun ⟨x, y⟩ ↦`, aren't dealt with.
 - **Ctrl+M after `suffices ` didn't open a statement unless a number `x` was declared**, so `from` didn't end it. It asks about `(` as well now.
 - **`fun x : ℝ ↦ x` can't be typed as math without brackets**, as the `:` ends the math. It works in brackets, or typed as Lean.
 

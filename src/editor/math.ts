@@ -53,6 +53,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { MathfieldElement } from 'mathlive'
+import { namesWithin } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
 import { findMathPlaces, tryParse } from '../core/scanner.ts'
@@ -821,11 +822,12 @@ export function keepFieldIfReplaced(view: EditorView, newText: string) {
   if (findIncoming(view.state, newText)?.isInField) leaveChangedField(view)
 }
 
+/** The names that can be used in the field, with those that its own math binds, which aren't in the file yet. */
 function namesInField(view: EditorView): Names {
   const { pieces, editing } = view.state.field(mathState)
   if (!editing) return new Map()
-  const { piece } = editing
-  return namesForPiece(view.state.doc.toString(), piece, endOfExpression(pieces, piece))
+  const { piece, field } = editing
+  return namesWithin(readLatex(field), namesForPiece(view.state.doc.toString(), piece, endOfExpression(pieces, piece)))
 }
 
 const isModKey = (letter: string) => (event: KeyboardEvent) =>
