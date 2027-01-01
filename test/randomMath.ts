@@ -104,7 +104,7 @@ export function pairs(): Expr[] {
 export function randomExpr(random: () => number, depth: number, brackets = 0, sort: Sort = random() < 0.5 ? 'number' : 'statement'): Expr {
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!
   const e = ((): Expr => {
-    if (depth === 0 || random() < 0.2) return sort === 'number' && random() < 0.3 ? at({ kind: 'num', text: pick(['1', '2', '10']) }) : name(pick(LEAVES[sort]))
+    if (depth === 0 || random() < 0.2) return sort === 'number' && random() < 0.3 ? at({ kind: 'num', text: pick(['1', '2', '10', '0', '0x1F', '0xa', '0b10']) }) : name(pick(LEAVES[sort]))
     const { takes, make } = pick(CONSTRUCTS.filter(({ gives }) => gives === sort))
     return make(...takes.map((part) => randomExpr(random, depth - 1, brackets, part)))
   })()

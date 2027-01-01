@@ -8,13 +8,15 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). Then getting back to MN after a slip, such as `\nd ` after Shift+Enter, was harder than he expected, and is fixed (under Typing, "Back from raw Lean" and "A misspelt name").
-  He's tried both in VS Code: "it looks good", and he'll say if he finds more in use. Nothing is half done, and no feedback is waiting to be dealt with.
+- **Last session: 70 (2027-01-01).** Hexadecimal, binary and octal numbers, from his `use 12, 0x333` (under Typing, "Numbers in another base"). Built and tested, but not yet tried by him.
+- **Session 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). Then getting back to MN after a slip, such as `\nd ` after Shift+Enter, was harder than he expected, and is fixed (under Typing, "Back from raw Lean" and "A misspelt name").
+  He's tried both in VS Code: "it looks good", and he'll say if he finds more in use.
 - **Before that:** session 68: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`), and agrees with our grouping for 270,000 expressions. Session 67: math in `⟨…⟩` and after `set x := ` and `let x := `.
   Session 66: colours and fonts of numbers, and `\pi y`. He's tried sessions 60 to 65, and said they look good. Earlier sessions are in git, and what was decided in them is below.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - How `0x333` types and looks (session 70). In the open field its `x` is italic, as in any name there; it's upright and in the number colour once the field closes.
   - How typing on several lines feels in longer use (session 69): whether Enter after `∧` or a comma going to a new line is ever unwanted, and whether the new line should be lined up with the math, as it is, or only indented.
   - How session 68's fixes type, which he hadn't tested at the end of that session: `α ≤i β` and `dsimp% x` left as text, no space added to `SL(2, ℤ)` and `ℕ∞`, `G →* H` and `- -a` saved as typed, `|a - b| / 2`, and a `-`, `:` or comma after `a_1`.
   - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or get a space or a `*` as now (asked, session 68; not answered). Claude suggested joining `s(` and `C(`, but not `V(`, as V could be a variable.
@@ -33,7 +35,7 @@ rather than adding to it. This is the only one of these read every session, so t
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,765 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,792 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser, on random math (`npm run test:syntax`) and on all that's drawn in Mathlib (`npm run survey:lean`).
 
@@ -127,6 +129,8 @@ The keys are in the README. Here are the decisions behind them.
 - **Letters:** next to each other, multiplied only if all are declared variables; otherwise one name, as in Lean (`xy`). Variables that the math binds itself count, up to the end of its bracket: `∃ a : ℝ, at < 0` (user, session 64).
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`
   is never split.
+- **Numbers in another base** (user, session 70): `0x333`, `0b101` and `0o17` are numbers, as in Lean, even if `x` and `a` are variables and it's `0xa`: an exception to multiplying declared variables side by side. For the product he types `0*xa`, drawn as 0·xa, with the dot kept
+  so that it can't be taken for the number. `0x` and `0b` without a digit after them are still products. `1e5` stays 1·e5, as `e5` could be a name. `2^0x1F` is 2⁰·x1F, as a letter leaves an exponent, so it's typed `2^(0x1F)`.
 - **`\pi y` is π·y** (user, session 66), though other names take what follows a space as an argument, as π is never declared. Not if π is declared as something else, or the math already applies it, as `π F` and `π ⌊x⌋₊` do in Mathlib.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.

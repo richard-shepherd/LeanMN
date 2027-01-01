@@ -544,6 +544,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **ℕ, ℤ, ℚ, ℝ and ℂ in drawn math** (session 64): MathLive draws ℚ as a `Q` in a font of its own (class `ML__bb`), so `renderMath` puts in the real character, in the text's font (`--code-font`, which the infoview sets to VS Code's). A field, in MathLive's shadow DOM, isn't changed.
   The thin space after `∃` is put in there too, as for `∧`, not in `toLatex`, where it would be an item in the field for the cursor and Backspace.
 - **MathLive puts neighbours in the same font in one piece of text** (session 66): `−6`, `(6,`, `6!`, `−foo`. So `renderMath` colours the numbers and names within a text, each in a `span` of its own if there's anything else there.
+  But each `f` gets an element of its own, so `0xff` is marked as a number before it's drawn, with `\class` (session 70).
 - **Dimming** marks the text between the math, as opacity on a mark round the math would dim it too. It goes by the tactics' word list.
 - **Variables in the math's font** (session 53; `mathNames.ts` in `src/core` and `src/editor`) are marks, not widgets, apart from the colouring, as `highlight` also
   colours the Lean shown on hover, which stays as code. The mark is on all of a name: on only the `x` of `x₂`, it split the highlight of the name's uses in
@@ -558,6 +559,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   as the first of two, as in `<=` (`noteFinished`). It writes `%` as `\%`, and a `₁` put in a subscript as `\_{1}`.
   It keeps the cursor in a subscript after `a_1`, so we leave it at what can't be in one (`leaveSubscript`, session 68). Code that moves the cursor while typing has to note what was typed again (`setTyped`), as that's remembered
   for each cursor position: without it, math that can't be drawn can't go back to what was typed, and part of it is lost.
+- **`0x1F`, `0b101` and `0o17`** (session 70): Lean reads `0x3` as a number even if `x3` is a variable, and `0x` or `0b2` is an error, so a product is never lost. `0 * x * a` needs its dot, or editing the line would make it `0xa` (`wouldBeHex` in `toLatex.ts`). They're drawn as
+  `\mathrm{0x1F}`, whose `\mathrm` is dropped as it's read back (`tokens` in `fromLatex.ts`), as elsewhere it starts a name. `0xff_ff` stays as text, as a `_` in a field is a subscript. Lean turns them into decimal at once, so goals show 819 for `0x333`.
 - **`π`** (`kindOf` in `scope.ts`, session 66) counts as a number unless it's declared, or applied in the Lean that's there (`addNames`). `npm run survey` found that `π ⌊x⌋₊` has to count as applied: 6 lines of Mathlib would have been saved as products if edited.
 - **Names** (`scope.ts`): a `def` with only a type may have arguments from `variable (…)`, so isn't a number. In Lean that's there already, `d a` shows that `d` is a function.
 - In `JSON.stringify`, a replacer's own result isn't passed to it again, so taking off double brackets needs a loop.

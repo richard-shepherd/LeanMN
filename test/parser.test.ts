@@ -229,7 +229,9 @@ test.each(['√f x', 'a * √f x + 1', 'n ! - 1', '(n + 1) ! - 1', 'n !ᶜ', 'f 
 test.each(['√(f x)', '√x', '√|x|', 'f x * √y', '(n !) - 1', '(n + 1)! - 1', 'n ! + 1', '(n !)ᶜ', '-n !'])('what Lean reads, so is drawn: %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
 
 // Typing `1e5` in MN is 1·e5, so editing the line would change these.
-test.each(['1e5 + x', '1.5e-3 = x', '2E3', '1_000 + x', '0x1F + x', 'f 0x1F', 'f 1_000'])('a number that MN has no way to write stays as text: %s', (text) => expect(() => parseExpr(text)).toThrow())
+test.each(['1e5 + x', '1.5e-3 = x', '2E3', '1_000 + x', '0xFF_FF + x', 'f 1_000', '0b12'])('a number that MN has no way to write stays as text: %s', (text) => expect(() => parseExpr(text)).toThrow())
+
+test.each(['0x1F + x', 'f 0x1f', '2 ^ 0b101', '0o17 * a', '0XfF'])('a number in another base is drawn: %s', (text) => expect(toLean(parseExpr(text))).toBe(text))
 
 test('toLean brackets a ∀ that something follows', () => {
   const at = { start: 0, end: 0 }

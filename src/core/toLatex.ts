@@ -11,6 +11,7 @@
  * It can also mark each part with where its own symbol is in the Lean, so that `ui/mathSymbols.ts` can tell what the mouse is on.
  */
 import { AMBIGUOUS_LETTERS } from './fromLatex.ts'
+import { hasBase } from './lexer.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, endNeedingBrackets, isMinusOne, isStatement, isTakenFrom, needsBrackets, type Binder, type Box, type CoeOp, type Expr, type LogicOp, type Mark, type Next, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
@@ -101,6 +102,8 @@ class Renderer {
   private readonly source: string
   /** Brackets that aren't drawn, as Lean needs them only for the token that comes next. */
   private readonly hidden: Set<Expr>
+  /** Products that need a dot because of what comes after them (see `wouldBeHex`). */
+  private readonly dotted = new Set<Expr>()
   /** The text that the marks are offsets in, if there are to be any. `source` is empty where line breaks can't be kept. */
   private readonly markedSource: string | undefined
 
@@ -123,7 +126,7 @@ class Renderer {
   private unmarked(e: Expr): string {
     switch (e.kind) {
       case 'num':
-        return e.text
+        return hasBase(e.text) ? `\\mathrm{${e.text}}` : e.text
       case 'name':
         return nameLatex(e.text)
       case 'hole':
@@ -287,6 +290,7 @@ class Renderer {
   }
 
   private product(e: InfixExpr): string {
+    if (wouldBeHex(e.left, e.right)) this.dotted.add(e.left)
     let left = this.bracketed(e.left, PREC.mul, PREC.mul)
     // `n % 2 * k` would be read as n mod 2k, and `a • b * c` as a • (bc). These brackets aren't in the Lean, so they have to be on
     // one line, as each line is typed by itself. If they aren't, a break is lost here, and toLatexLines notices.
@@ -298,7 +302,7 @@ class Renderer {
     const right = isNegative ? brackets(this.latex(e.right)) : isScaled ? brackets(this.latex(e.right).replaceAll('\n', ' ')) : this.bracketed(e.right, PREC.mul + 1, 'last')
     // Across a line break, factors aren't next to each other, so they need a visible operator.
     const isSplit = this.breaks(e.left.end, e.right.start) !== ''
-    return isNegative || isScaled || isSplit || needsDot(e.left, this.hidden.has(e.right) && e.right.kind === 'paren' ? e.right.body : e.right)
+    return isNegative || isScaled || isSplit || this.dotted.has(e) || needsDot(e.left, this.hidden.has(e.right) && e.right.kind === 'paren' ? e.right.body : e.right)
       ? this.join(e, left, '\\cdot', right)
       : `${left} ${right}`
   }
@@ -367,15 +371,29 @@ type InfixExpr = Extract<Expr, { kind: 'binary' | 'relation' | 'logic' }>
 /** Brackets grow to fit their contents, unless those are split over several lines. */
 const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\left(${latex}\\right)`)
 
+/** What's drawn last. The layout ends a fraction or an exponent. */
+function lastDrawn(e: Expr): Expr {
+  while (e.kind === 'neg' || e.kind === 'card' || e.kind === 'coe' || (e.kind === 'binary' && e.op !== '/' && e.op !== '^')) e = e.kind === 'binary' ? e.right : e.arg
+  return e
+}
+
+/** Whether `left` is 0 · x, and with `right` next to it would be a number, as in 0xa. So it's drawn as 0 · xa. */
+function wouldBeHex(left: Expr, right: Expr): boolean {
+  if (left.kind !== 'binary' || left.op !== '*' || left.right.kind !== 'name' || !/^x$/i.test(left.right.text)) return false
+  const zero = lastDrawn(left.left)
+  let first = right
+  while (first.kind === 'binary' && first.op !== '/') first = first.left
+  return zero.kind === 'num' && zero.text === '0' && first.kind === 'name' && /^[a-f]/i.test(first.text)
+}
+
 /** Whether two factors would be misread if simply written next to each other. */
 function needsDot(left: Expr, right: Expr): boolean {
-  let last = left
-  // What's drawn last. The layout ends a fraction or an exponent.
-  while (last.kind === 'neg' || last.kind === 'card' || last.kind === 'coe' || (last.kind === 'binary' && last.op !== '/' && last.op !== '^')) last = last.kind === 'binary' ? last.right : last.arg
+  const last = lastDrawn(left)
   let first = right
   while (first.kind === 'binary' || first.kind === 'factorial' || first.kind === 'mark' || first.kind === 'coe') first = first.kind === 'binary' ? first.left : first.arg
   return (
     first.kind === 'num' || // 4·3, not 43
+    (last.kind === 'num' && hasBase(last.text)) || // 0x1 · a, not 0x1a
     isFunction(right) || // f · (x ↦ x), not f(x ↦ x)
     last.kind === 'app' || // f x · y, not f x y
     first.kind === 'app' ||

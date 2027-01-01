@@ -6,7 +6,7 @@
  * read differently from how it would look, such as `√f x`, must fail, as must anything not supported (`UnsupportedError`).
  * It then stays as text.
  */
-import { tokenize, type Token } from './lexer.ts'
+import { hasBase, tokenize, type Token } from './lexer.ts'
 import {
   BIG_OPS,
   BINARY,
@@ -113,8 +113,8 @@ export function parseTokens(tokens: Token[], { partial = false }: ParseOptions =
     if (!t) return null
     const { start, end, text } = t
     if (t.kind === 'num') {
-      // `1e5` and `0x1F`: typed as MN, these would be products.
-      if (!/^\d+(\.\d+)?$/.test(text)) fail()
+      // `1e5`: typed as MN, it would be a product. And a `_` would be a subscript.
+      if (!/^\d+(\.\d+)?$/.test(text) && !(hasBase(text) && !text.includes('_'))) fail()
       pos++
       return { kind: 'num', text, start, end }
     }

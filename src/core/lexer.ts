@@ -34,6 +34,8 @@ const LETTERED = /(?<=\s)(?:(?:[≤<](?:ir|[ismrc])|=QL|∘(?:SL|[Lr])|→(?:C[o
 /** `dsimp% x` and `T% f` are Lean's notation, though `n%2` is a remainder. */
 const PERCENT = new RegExp(`${IDENT_PART}%(?=\\s+[\\p{L}(⟨{\\[↑⇑])`, 'uy')
 const NUMBER = /0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d+(?:_+\d+)*(?:\.\d+(?:_+\d+)*)?(?:[eE][+-]?\d+)?/y
+/** Whether a number is written in hexadecimal, binary or octal: `0x1F`, `0b101` or `0o17`. */
+export const hasBase = (number: string) => /^0[xXbBoO]/.test(number)
 const STRING = /"(?:\\[^]|[^"\\])*"?/y
 /** `r"…"`, in which `\` is an ordinary character, or `r#"…"#`, which can have a `"` in it. */
 const RAW_STRING = /r(#*)"(?:[^]*?"\1|[^]*)/uy

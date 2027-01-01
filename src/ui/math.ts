@@ -26,6 +26,9 @@ function markWithin(text: Text) {
   }
 }
 
+/** `0x1F`, as `toLatex` draws it. It's marked before it's drawn, as MathLive puts each `f` in an element of its own. */
+const IN_BASE = /\\mathrm\{0[xXbBoO][\da-fA-F]+\}/g
+
 /** Draws LaTeX, with numbers and names marked up so that they can be coloured. */
 export function renderMath(latex: string, tag: 'span' | 'div'): HTMLElement {
   const el = document.createElement(tag)
@@ -35,6 +38,7 @@ export function renderMath(latex: string, tag: 'span' | 'div'): HTMLElement {
     .replace(/\\(?:land|lor)(?![a-zA-Z])/g, '\\;$&\\;')
     // It has none between `∃` and its variable, which leans into it.
     .replace(/\\exists!|\\(?:forall|exists)(?![a-zA-Z])/g, '$&\\,')
+    .replace(IN_BASE, '\\class{lean-constant}{$&}')
   el.innerHTML = convertLatexToMarkup(spaced, { defaultMode: 'math' })
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   const texts: Text[] = []
@@ -42,6 +46,7 @@ export function renderMath(latex: string, tag: 'span' | 'div'): HTMLElement {
   for (const node of texts) {
     const text = node.data.trim()
     const parent = node.parentElement!
+    if (parent.closest('.lean-constant')) continue
     if (parent.classList.contains('ML__bb') && /^[NZQRC]+$/.test(text)) {
       // As in the text around the math, where the math's font makes them stand out too much.
       node.data = text.replace(/./g, (letter) => NUMBER_TYPES[letter]!)

@@ -380,6 +380,43 @@ test("Lean that looks like the start of math stays as it's typed", { timeout: 30
   }
 })
 
+test('hexadecimal, binary and octal numbers', { timeout: 60_000 }, async () => {
+  for (const [typed, lean, drawn] of [
+    ['12, 0x333', '12, 0x333', '12 0x333'],
+    ['0xFf+1', '0xFf + 1', '0xFf 1'],
+    ['0xaff-0xf', '0xaff - 0xf', '0xaff 0xf'],
+    ['0b101*a', '0b101 * a', '0b101'],
+    ['2^(0x1F) +0o17', '2 ^ (0x1F) + 0o17', '2 0x1F 0o17'],
+    ['1/0x1F +a', '1 / 0x1F + a', '0x1F 1'],
+    ['a=0xa x', 'a = 0xa * x', '0xa'],
+    // Products, with a dot where it would look like a number.
+    ['0*xa', '0 * x * a', '0'],
+    ['0x+a', '0 * x + a', '0'],
+  ] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    const before = 'example (x a : ℕ) : ∃ a b : ℕ, 2 ^ a = 5 * b + 1 := by\n  use '
+    await open(before)
+    await goToEnd()
+    await type(typed)
+    await press('Enter')
+    await fileIs(`${before}${lean}\n`)
+    const line = page.locator('.cm-line').nth(1)
+    expect((await line.locator('.math .lean-constant, .math-name').allTextContents()).join(' '), typed).toBe(drawn)
+  }
+  // Drawn, then edited.
+  const before = 'example (x a : ℕ) : '
+  await open(`${before}0x1F * a = 0 * x * a := by\n  simp\n`)
+  expect((await page.locator('.math').first().innerText()).replace(/\s/g, '')).toBe('0x1F⋅a=0⋅xa')
+  await openMath(0)
+  await press('End')
+  await type('+1')
+  await press('Home')
+  for (let i = 0; i < 3; i++) await press('ArrowRight')
+  await type('2')
+  await press('Enter')
+  await fileIs(`${before}0x12F * a = 0 * x * a + 1 := by\n  simp\n`)
+})
+
 test('what comes after a subscript is not drawn in it', { timeout: 60_000 }, async () => {
   for (const [typed, lean] of [
     ['a_1-x', 'a₁ - x'], ['a_1*x', 'a₁ * x'], ['a_1/2', 'a₁ / 2'], ['a_1^2', 'a₁ ^ 2'], ['a_12+x', 'a₁₂ + x'], ['|a_1|', '|a₁|'],

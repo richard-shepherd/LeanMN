@@ -14,6 +14,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   type `x \mapsto x^2`. Typed as `fun`, it stays as Lean until the cursor leaves it.
 - Sums and products are typed as `\sum_n` and `\prod_n`, with the range in brackets if it has a type or a set: `\sum_(n:\N)`. Lean's infinite ones, `∑'` and `∏'`, are
   `\sum'_n` and `\prod'_n`, and are drawn with a small pale prime. Backspace just after the sign deletes the prime.
+- `0x1F`, `0b101` and `0o17` are numbers, as in Lean, even if `x` is a variable. For 0 times `xa`, type `0*xa`. In an exponent they need brackets, as in `2^(0x1F)`.
 - Scalar multiples (`\smul`) and coercions (`\u n` or `\coe n`, and `\u=f`) are drawn with a small pale dot or arrow: they matter to Lean, but aren't usually written. `ab \smul v` is
   `(a * b) • v`, as it looks.
 - Angles are typed as `\angle ABC` or `\angle A B C`, and floors and ceilings with `\lfloor`, `\rfloor`, `\lceil` and `\rceil`, with `_+` after for `⌊x⌋₊`. The image of a set, `f '' s`, is drawn as f[s],

@@ -19,8 +19,11 @@ export function fromLatex(latex: string, previous?: string, names: Names = new M
   return new Line(tokens(latex), names, previous).read().text
 }
 
-/** Digits are separate tokens, because `\frac12` is a half. */
-const tokens = (latex: string): string[] => latex.match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? []
+/**
+ * Digits are separate tokens, because `\frac12` is a half. A number drawn as `\mathrm{0x1F}` is only its characters, as anywhere else `\mathrm`
+ * starts a name. Once it's edited, it may not be a number: `\mathrm{0x}`.
+ */
+const tokens = (latex: string): string[] => latex.replace(/\\mathrm(?=\{\d)/g, '').match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? []
 
 /** Whether the math ends with a function (declared, or `isLikelyFunction`), or one that's being given its arguments. */
 export function endsWithFunction(latex: string, names: Names): boolean {
@@ -440,7 +443,8 @@ class Line {
     else if (/^\s/.test(token) || SPACES.has(token)) return
     else if (token === '{') {
       this.pos--
-      this.tokens.splice(this.pos, 0, ...this.argument())
+      const contents = this.argument()
+      this.tokens.splice(this.pos, 0, ...contents)
     } else if (token === '\\left' || token === '\\right') {
       if (this.peek() === '.') this.pos++
       else this.side = token === '\\left' ? 'open' : 'close'
@@ -564,8 +568,9 @@ class Line {
       this.callable = 'no'
     }
     else if (/^\d$/.test(token)) {
-      let text = token
-      while (/^\d$/.test(this.peek() ?? '') || (this.peek() === '.' && /^\d$/.test(this.tokens[this.pos + 1] ?? ''))) {
+      const digits = token === '0' ? this.digitsInBase() : null
+      let text = token + (digits ?? '')
+      while (digits === null && (/^\d$/.test(this.peek() ?? '') || (this.peek() === '.' && /^\d$/.test(this.tokens[this.pos + 1] ?? '')))) {
         text += this.tokens[this.pos++]
       }
       this.operandWithPower({ text, prec: PREC.atom })
@@ -573,6 +578,32 @@ class Line {
     // Not a decimal point, so it's a dot for multiplication, as in `2.(x + 1)`.
     else if (token === '.' && this.last === 'operand') this.operator('*')
     else this.name(token)
+  }
+
+  /**
+   * The rest of a number such as `0x1F`, `0b101` or `0o17`, after its 0, or null if it isn't one: `0x` alone is 0 · x. Lean never takes these
+   * for products, even if `x1` is a variable. All the digits after `0b` and `0o` count, so that Lean reports the 2 of `0b12`.
+   */
+  private digitsInBase(): string | null {
+    const base = this.peek() ?? ''
+    const [first, digit] = /^x$/i.test(base) ? [/^[\da-f]$/i, /^[\da-f]$/i] : /^b$/i.test(base) ? [/^[01]$/, /^\d$/] : /^o$/i.test(base) ? [/^[0-7]$/, /^\d$/] : []
+    let at = this.pos + 1
+    if (!first || !digit || !first.test(this.tokens[at] ?? '')) return null
+    let text = base
+    while (at < this.tokens.length) {
+      if (digit.test(this.tokens[at]!)) text += this.tokens[at++]
+      else {
+        // What was drawn before a digit was typed in the middle: `\\mathrm{0x1}2\\mathrm{FF}`.
+        const start = this.tokens[at] === '\\mathrm' ? at + 1 : at
+        const end = this.tokens[start] === '{' ? this.tokens.indexOf('}', start) : -1
+        const rest = this.tokens.slice(start + 1, Math.max(end, 0))
+        if (rest.length === 0 || !rest.every((token) => digit.test(token))) break
+        text += rest.join('')
+        at = end + 1
+      }
+    }
+    this.pos = at
+    return text
   }
 
   /** Whether this is among a function's variables, outside any brackets of theirs. */
