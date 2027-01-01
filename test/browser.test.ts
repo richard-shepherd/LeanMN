@@ -417,6 +417,20 @@ test('hexadecimal, binary and octal numbers', { timeout: 60_000 }, async () => {
   await fileIs(`${before}0x12F * a = 0 * x * a + 1 := by\n  simp\n`)
 })
 
+test('a pause while typing changes nothing, as MathLive would make 2e+1 a power of 10', { timeout: 30_000 }, async () => {
+  for (const [typed, lean] of [['2e+1', '2 * e + 1'], ['x=2e-1', 'x = 2 * e - 1'], ['1e5', '1 * e5'], ['0x1e5', '0x1e5']] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    const before = 'example (x e : ℝ) : ∃ a : ℝ, a = a := by\n  use '
+    await open(before)
+    await goToEnd()
+    await type(typed)
+    // It waits for a second after a digit.
+    await pause(1300)
+    await press('Enter')
+    await fileIs(`${before}${lean}\n`)
+  }
+})
+
 test('what comes after a subscript is not drawn in it', { timeout: 60_000 }, async () => {
   for (const [typed, lean] of [
     ['a_1-x', 'a₁ - x'], ['a_1*x', 'a₁ * x'], ['a_1/2', 'a₁ / 2'], ['a_1^2', 'a₁ ^ 2'], ['a_12+x', 'a₁₂ + x'], ['|a_1|', '|a₁|'],

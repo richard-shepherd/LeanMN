@@ -82,6 +82,8 @@ import { finishAbbreviation, typeInText } from './textEditing.ts'
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
+// Or a second after typing `2e+1`, it becomes 2 × 10⁺¹, though `e` may be a variable.
+MathfieldElement.scientificNotationTemplate = null
 
 const isTall = (latex: string) => latex.includes('\\frac')
 

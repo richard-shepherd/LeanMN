@@ -8,7 +8,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 70 (2027-01-01).** Hexadecimal, binary and octal numbers, from his `use 12, 0x333` (under Typing, "Numbers in another base"). He's tried them in VS Code: "looks good". Nothing is half done, but checking the notes found an older fault, which is next.
+- **Last session: 70 (2027-01-01).** Hexadecimal, binary and octal numbers, from his `use 12, 0x333` (under Typing, "Numbers in another base"). He's tried them in VS Code: "looks good". Then an older fault, found while checking the notes: after a pause, `2e+1` with a variable `e` became 2 × 10⁺¹. Fixed, and not yet tried by him. Nothing is half done.
 - **Session 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). Then getting back to MN after a slip, such as `\nd ` after Shift+Enter, was harder than he expected, and is fixed (under Typing, "Back from raw Lean" and "A misspelt name").
   He's tried both in VS Code: "it looks good", and he'll say if he finds more in use.
 - **Before that:** session 68: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`), and agrees with our grouping for 270,000 expressions. Session 67: math in `⟨…⟩` and after `set x := ` and `let x := `.
@@ -23,8 +23,7 @@ rather than adding to it. This is the only one of these read every session, so t
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
   - Older questions, at the end of `parked.md`: how things built up to session 67 look and feel, and what he'd want.
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
-- **Next, first:** `2e+1` with a variable `e` becomes 2 × 10⁺¹ after a pause of a second, and is saved so (`extension-plan.md`, "To fix first"). He was told at the end of session 70; get his OK, as it also settles what `1e5` gives.
-- **Then:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
+- **Next:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -33,7 +32,7 @@ rather than adding to it. This is the only one of these read every session, so t
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,792 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,793 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser, on random math (`npm run test:syntax`) and on all that's drawn in Mathlib (`npm run survey:lean`).
 
@@ -128,7 +127,7 @@ The keys are in the README. Here are the decisions behind them.
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`
   is never split.
 - **Numbers in another base** (user, session 70): `0x333`, `0b101` and `0o17` are numbers, as in Lean, even if `x` and `a` are variables and it's `0xa`: an exception to multiplying declared variables side by side. For the product he types `0*xa`, drawn as 0·xa, with the dot kept
-  so that it can't be taken for the number. `0x` and `0b` without a digit after them are still products. `1e5` was to stay 1·e5, as `e5` could be a name (agreed), but after a pause it's 1 × 10⁵ ("To fix first" in `extension-plan.md`). `2^0x1F` is 2⁰·x1F, as a letter leaves an exponent, so it's typed `2^(0x1F)`.
+  so that it can't be taken for the number. `0x` and `0b` without a digit after them are still products. `1e5` is 1·e5, as `e5` could be a name. `2^0x1F` is 2⁰·x1F, as a letter leaves an exponent, so it's typed `2^(0x1F)`.
 - **`\pi y` is π·y** (user, session 66), though other names take what follows a space as an argument, as π is never declared. Not if π is declared as something else, or the math already applies it, as `π F` and `π ⌊x⌋₊` do in Mathlib.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.

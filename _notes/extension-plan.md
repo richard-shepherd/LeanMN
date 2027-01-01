@@ -27,12 +27,6 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## To fix first: MathLive's own scientific notation
-Found at the end of session 70, and older than it. A second after a digit is typed, if all that's before the cursor in its box or brackets is like `2e3`, MathLive rewrites it as 2 × 10³. With a variable `e`, `2e+1` is saved as `2 * 10 ^ (+ 1)`, and `x=2e+1` and `2e-1` go wrong too: a silent change,
-against the aim under Typing. Not `x+2e+1`, `(2e+1)` or `0x1e5`. Typed without a pause, it's right, which is why no test or survey saw it. If the field closes within that second, MathLive also throws an error (`contentEditable` of undefined).
-- **Proposed:** turn it off, with `MathfieldElement.scientificNotationTemplate = null`, and a browser test that waits over a second. Then `1e5` is always `1 * e5`, as he agreed, believing it was so already.
-- **To ask him:** whether that's what he wants for `1e5`, or Lean's number, kept as typed when `e` isn't a variable (Lean has it for ℝ and ℚ, not ℕ).
-
 ## Speed: closed
 Closed by him in session 67, as it's all seemed fine since session 62's changes. Only reopen it if he reports a problem. Then ask what LeanMN's output says for that time (lines with "Slow:"), or whether it says nothing, and whether it was with the mouse or the keyboard.
 Findings: `technical-notes.md`, "How fast it feels". Hover and typing in text are done, and slow moments are noted in LeanMN's output (session 62).

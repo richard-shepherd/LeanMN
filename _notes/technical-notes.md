@@ -587,7 +587,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   That one also logs "Mathfield not mounted", from Ctrl+M (`editAsMath`, `startEditing`), as it did before session 69. Not looked into.
   After a change to typing, repeat the same seed: it showed that the first fix for subscripts lost part of 6 lines, which the tests and the 240 lines hadn't.
   After session 70, seed 1 and `survey:lean` are the same. The wide one wasn't run.
-- **The surveys type without pauses,** so they miss what MathLive does on a timer, such as making `1e5` 1 × 10⁵ (session 70). `page.waitForTimeout(1500)` after typing shows it.
+- **The surveys type without pauses,** so they miss what MathLive does on a timer. A second after a digit, it made `2e+1` 2 × 10⁺¹, until that was turned off (`scientificNotationTemplate` in `math.ts`, session 70). `page.waitForTimeout(1500)` after typing shows it.
 - **Beside `survey:lean`,** it was fine with `LEANMN_WORKERS` at 4 for this and 8 for that: both done in 2 min 12 s, with 24 GB for Lean (session 70). `npm run check` with `npm run test:syntax` is fine too.
 - **Otherwise, run one at a time.** One takes 30 to 60 s, but four together took 146 s each, and two with a browser test timed out (session 65). To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
 - **What it finds may be its own mistake:** `5⁻¹¹` was, as it typed the ¹ again once `\-1` had turned the field into Lean. Type the line by hand before looking for a fault in the editor.
