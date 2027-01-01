@@ -27,10 +27,11 @@ VS Code
 - The Lean extension's clients are reached through `vscode/src/lean.ts`. We also use its files, settings, key and the infoview's markup in
   other files: `vscode/src/leanCheck.ts` lists all of it.
 
-## Speed
+## Speed: closed
+Closed by him in session 67, as it's all seemed fine since session 62's changes. Only reopen it if he reports a problem. Then ask what LeanMN's output says for that time (lines with "Slow:"), or whether it says nothing, and whether it was with the mouse or the keyboard.
 Findings: `technical-notes.md`, "How fast it feels". Hover and typing in text are done, and slow moments are noted in LeanMN's output (session 62).
-1. **Selecting and copying:** no test shows them slow. Go by what's noted while he works. If nothing is when it feels sluggish, it's either under 50 ms, so add a finer check for a while, or outside our pages.
-2. **Typing math: closed** (user, session 67), as it seems fine to him. Only reopen it if he reports a problem. Then profile it further: a key takes 15 to 20 ms of work, and is shown in about 20 (35 for the slowest tenth). It's spread between MathLive, our handling of keys, and the preview.
+1. **Selecting and copying:** no test shows them slow. Go by what's noted while he works. If nothing is noted when it feels sluggish, it's either under 50 ms, so add a finer check for a while, or outside our pages.
+2. **Typing math:** profile it further. A key takes 15 to 20 ms of work, and is shown in about 20 (35 for the slowest tenth). It's spread between MathLive, our handling of keys, and the preview.
    How to measure it: `technical-notes.md`, "Measuring the page".
 
 ## Next: validating on Mathlib, step 4 (a session of its own)
