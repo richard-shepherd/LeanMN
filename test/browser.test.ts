@@ -970,6 +970,18 @@ test('number types look the same in math as in the text, and a quantifier has a 
   for (const gap of gaps) expect(gap).toBeCloseTo(1 / 6, 1)
 })
 
+test('numbers and names in math have their colours next to a minus sign, a bracket or a comma', { timeout: 30_000 }, async () => {
+  await open('example {foo a₁ bar₁ : ℝ} (h : -foo = (-6, 5)) (g : |6| = -bar₁) : ∃ m n : ℤ, m = 1 := by\n  use -6, -2.5\n  -- so `-6 = 1`\n')
+  const drawn = await page.locator('.math').evaluateAll((all) =>
+    all.map((math) => ['.lean-constant', '.lean-variable'].map((c) => [...math.querySelectorAll(c)].map((e) => e.textContent).join(' '))))
+  expect(drawn).toEqual([['6 5', 'f oo'], ['6 1', 'bar'], ['1', 'm n m'], ['6', ''], ['2.5', ''], ['6 1', '']])
+  const colours = await page.locator('.math').evaluateAll((all) =>
+    all.slice(3).map((math) => [math, math.querySelector('.lean-constant')!].map((e) => getComputedStyle(e).color)))
+  // The minus sign is left as it is in `−x`, and a comment is all one colour.
+  expect(colours[0]![1]).not.toBe(colours[0]![0])
+  expect(colours[2]![1]).toBe(colours[2]![0])
+})
+
 /** The middle of `word` in the `line`th line on the screen. */
 async function middleOf(line: number, word: string) {
   return page.locator('.cm-line').nth(line).evaluate((el, w) => {
