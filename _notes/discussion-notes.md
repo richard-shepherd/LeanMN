@@ -27,7 +27,7 @@ rather than adding to it. This is the only one of these read every session, so t
     Checked against how Lean prints them, but not looked at in a real infoview.
   - How session 58's notation looks and types in use (`∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others).
   - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which session 61 dealt with.
-  - Whether `\pi y` should be π·y. It's saved as `π y`, π applied to y, as the space that ends a `\command` counts as Lean's since session 55 (below), and π isn't a declared variable. `\pi*y`, `y\pi` and `\pi(y+1)` are products. Found in session 66's review of the notes, and he's been told.
+  - Whether `\pi y` should be π·y. It's saved as `π y`, π applied to y, as the space that ends a `\command` counts as Lean's since session 55 (below), and π isn't a declared variable. `\pi*y`, `y\pi` and `\pi(y+1)` are products, and so is `\pi` finished with Tab or Enter and then `y`, as `fromLatex.ts` counts π as a variable when it's next to a letter, but not with a space between. The two are drawn almost the same. Claude's suggestion: count it as one with a space too. Found in session 66's review of the notes, and he's been told.
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
