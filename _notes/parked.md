@@ -21,7 +21,6 @@ Rerun `npm run survey` after each batch.
 ## Smaller things offered, not done
 - Not wanted: Space taking the option chosen in a list of symbols.
 - Typing a search as drawn math in a math field.
-- Multi-line input in a field: Shift+Enter to split the line at the cursor and indent the new one (not inside a fraction or exponent), and Backspace at the start of a line to join it to the one above.
 - Adding the checks in `typing-checks.md` to the browser test.
 - **Comments lined up in the file aren't always lined up on the page,** as MN is narrower than its Lean. Options: put
   everything after math back at its file column (big gaps); line up only comments that start at the same column, in the

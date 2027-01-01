@@ -34,6 +34,20 @@ Findings: `technical-notes.md`, "How fast it feels". Hover and typing in text ar
 2. **Typing math:** profile it further. A key takes 15 to 20 ms of work, and is shown in about 20 (35 for the slowest tenth). It's spread between MathLive, our handling of keys, and the preview.
    How to measure it: `technical-notes.md`, "Measuring the page".
 
+## Proposed: typing math on several lines
+Raised by him in session 69, with 2.5.8 of the book (`∃ a b c d : ℕ,` and four lines joined by `∧`): it's drawn well, but can't be entered in any obvious way. **Waiting for his OK.**
+Found by typing it into the test page:
+- Enter only closes the field, so a new line takes a second Enter. Shift+Enter does the same as Enter.
+- After a line ending in `,` (as after `∃ …,`), `→`, `↔`, `%` or `∈`, no field opens on the next line (`canContinue` in `slot.ts` doesn't have them), so it's typed as text. After `∧`, `=`, `+` and `(` one does.
+- On a line added between two lines of an expression that's drawn, no field opens either, though `findSlot` says it should: cause not looked into.
+- Backspace at the start of a line's field, and Delete at its end, only close the field. Nothing joins or splits lines.
+
+The proposal:
+1. A field opens on the next line after any unfinished line, and on a line added in the middle.
+2. Enter at the end of unfinished math starts the next line, in a field, lined up with the math. At the end of finished math it only closes the field, as now.
+3. Shift+Enter in a field splits the line at the cursor. Not inside a fraction, exponent or root, or where it would change what the Lean means: a note says so.
+4. Backspace at the start of a line joins it to the one above, and Delete at the end joins the next.
+
 ## Validating on Mathlib: what's left
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 4 are done (session 68): Lean's parser is the judge, of Mathlib, the teaching repositories and Compfiles.
 - **Now and then:** `npm run survey:typing -- --wide`, 2,000 other lines each time (4 minutes).

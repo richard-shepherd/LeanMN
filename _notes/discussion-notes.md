@@ -35,6 +35,7 @@ rather than adding to it. This is the only one of these read every session, so t
   - Older questions, at the end of `parked.md`: how things built up to session 58 look and feel, and what he'd want.
   - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
+- **Proposed, waiting for his OK (session 69):** typing math on several lines, which he raised: `extension-plan.md`, "Proposed: typing math on several lines".
 - **Next:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
