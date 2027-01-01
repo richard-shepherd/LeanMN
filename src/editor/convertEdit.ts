@@ -93,7 +93,8 @@ function parse(lean: string, options?: ParseOptions): Expr | null {
   }
 }
 
-function isDrawable(text: string, start: number, end: number): boolean {
+/** Whether the expression from `start` to `end` is finished, and can be drawn. */
+export function isDrawable(text: string, start: number, end: number): boolean {
   const own = text.slice(start, end)
   // This doesn't include what follows, which may not have been typed yet, such as `:=`.
   const expr = parse(own)

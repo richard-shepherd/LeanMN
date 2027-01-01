@@ -8,17 +8,18 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 68 (2027-01-01).** Step 4 of validating on Mathlib: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`). Our grouping agrees with Lean's for 270,000 expressions. It found
+- **Last session: 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). Built and tested on the test page; he hasn't tried it yet.
+  Session 68: step 4 of validating on Mathlib: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`). Our grouping agrees with Lean's for 270,000 expressions. It found
   faults in symbols and typing, now fixed: `α ≤i β` and `dsimp% x` were drawn as ordinary operators, `SL(2, ℤ)` and `ℕ∞` got a space when their line was edited, `G →* H` and `- -a` were saved wrongly when typed, `|a - b| / 2` couldn't be typed, and after `a_1` a `-`, `:` or comma was drawn in the subscript. He hasn't tested these yet (told Claude so at the end of the session). Nothing is half done.
   Session 67: from his screenshot, math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't said whether he's tried it.
   Session 66: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). Then `\pi y` is a product (under Typing). He hasn't said whether he's tried these.
-  Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
-  Sessions 58 to 64 are in git, and what was decided in them is below. He's tried 60 to 64, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
+  Sessions 58 to 65 are in git, and what was decided in them is below. He's tried 60 to 65, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
   On speed (session 62), he said hover on math "feels much better", and of typing in text "First impressions are good". Typing in math "seems fine", and selecting and copying have looked good since (session 67), so the work on speed is closed. Slow moments are noted in LeanMN's output.
   No feedback is waiting to be dealt with.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - How typing on several lines feels (session 69): whether Enter after `∧` or a comma going to a new line is ever unwanted, and whether the new line should be lined up with the math, as it is, or only indented.
   - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or get a space or a `*` as now (asked, session 68; not answered). Claude suggested joining `s(` and `C(`, but not `V(`, as V could be a variable.
   - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
   - How session 66's changes look and type in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
@@ -35,7 +36,6 @@ rather than adding to it. This is the only one of these read every session, so t
   - Older questions, at the end of `parked.md`: how things built up to session 58 look and feel, and what he'd want.
   - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
-- **Proposed, waiting for his OK (session 69):** typing math on several lines, which he raised: `extension-plan.md`, "Proposed: typing math on several lines".
 - **Next:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
@@ -45,7 +45,7 @@ rather than adding to it. This is the only one of these read every session, so t
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,716 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,751 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser, on random math (`npm run test:syntax`) and on all that's drawn in Mathlib (`npm run survey:lean`).
 
@@ -146,6 +146,9 @@ The keys are in the README. Here are the decisions behind them.
 - **Unfinished math is kept:** a line ending in `+` may continue below. Math that has no Lean version yet (an empty box or
   √) keeps the old Lean in the file, is remembered by the page, and gets a dotted red underline and "Not saved yet".
 - Multi-line expressions are edited one line at a time (yes for now); ↑/↓ moves between their lines.
+- **Several lines** (user, session 69): Shift+Enter starts a new line of the math, or splits the line at the cursor, and Enter does too where it isn't ambiguous: after something unfinished (`∧`, `+`, the comma of `∃ x,`), with nothing of the math below yet. After
+  finished math Enter only closes the field, as it could be the whole statement. He'd have been happy with Shift+Enter alone. Claude's choices: the new line is under the math above (in a calc step, under what follows `_ = `); Backspace at the
+  start of a line, or Delete at its end, joins two; and a line isn't split in a fraction, an exponent or a root, or where the Lean would mean something else, which a note says.
 
 ### Comments
 - Math in comments is stored as Lean in backticks (Mathlib's convention) and drawn without them, **in the comment

@@ -112,9 +112,15 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Double brackets are harmless in Lean:** `((x + 1)) / 2` and `x ^ ((n + 1))` work with `rw`, and Mathlib's standard linters don't mind (run).
 - **Checking the page by hand:** start Vite on the repo, open `/test/page/index.html`, call `testHost.open(text)`, with a
   throwaway `playwright-core` script outside the repo.
-- **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both.
-- **Running the tests faster:** `npm run check` (`scripts/checkAll.ts`) runs the browser tests in three parts at once, as
-  they take most of `npm test` (~40 s). Six parts is no faster. They have to stay independent of each other. Run it by itself: next to `test:syntax` and
+- **Enter in a math field** only finishes the math; a second Enter starts a new line. In browser tests, type both. After something unfinished, such as `a +`, one Enter opens a field on a new line, and a second closes it (session 69).
+- **Math on several lines** (session 69; `mathLines.ts`, and `splitLine` and `joinLines` in `math.ts`):
+  - Enter between two drawn lines counted as a change to the math, which turned all of it into plain Lean until the cursor left. `alters` now lets blank lines between its lines be.
+  - `textWithField` is what the page last heard from MathLive, which can be a key behind when the computer is busy. A split that used it left an extra space, in about 1 run in 15. What's to be changed now has to be read from the field (`leanInField`).
+  - On a new line after finished math, `\and` typed as text looks like Lean's `\` for sets, so the math above counts as being typed as Lean. `openWithSymbol` allows for that.
+  - MathLive closes brackets that are left open. At Shift+Enter, `leaveOpen` keeps them open, as the math goes on below.
+  - MathLive writes the same math differently in `field.value` and item by item (ℕ). To find a place in a field, compare only what `aroundCursor` gives.
+- **Running the tests faster:** `npm run check` (`scripts/checkAll.ts`) runs the browser tests in five parts at once, as
+  they take most of `npm test`: 88 s, and 129 in three parts (session 69). Six was no faster when there were fewer. They have to stay independent of each other. Run it by itself: next to `test:syntax` and
   `survey:typing`, three browser tests passed their 30 s limit (session 64). Two typing surveys and a browser test at once also timed out (session 65), so one of those at a time.
 - `npm run test:lean` uses the newest toolchain elan has. Running `lean --version` outside a project once installed
   `leanprover/lean4:v4.37.1` into `~/.elan` (harmless; Scratchpad uses `v4.37.0-rc2`).
@@ -570,6 +576,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
   depended on speed.
 - **To compare with** (end of session 68). Seed 1: as Lean all 240 the same, as math 5 different. `--wide --seed 810907`: as Lean 3 different and 1 refused, as math 25 and 1. `npm run survey:lean`: 45 read and 15 saved differently, all known.
+  After session 69, seed 1 is the same. The wide one has 4 different as Lean, the new one being a bracket closed on a later line, as in "Known, and rare".
   After a change to typing, repeat the same seed: it showed that the first fix for subscripts lost part of 6 lines, which the tests and the 240 lines hadn't.
 - **Run at most two at once.** One takes 30 to 60 s, but four together took 146 s each. To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
 - **What it finds may be its own mistake:** `5⁻¹¹` was, as it typed the ¹ again once `\-1` had turned the field into Lean. Type the line by hand before looking for a fault in the editor.

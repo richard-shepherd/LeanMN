@@ -34,20 +34,6 @@ Findings: `technical-notes.md`, "How fast it feels". Hover and typing in text ar
 2. **Typing math:** profile it further. A key takes 15 to 20 ms of work, and is shown in about 20 (35 for the slowest tenth). It's spread between MathLive, our handling of keys, and the preview.
    How to measure it: `technical-notes.md`, "Measuring the page".
 
-## Proposed: typing math on several lines
-Raised by him in session 69, with 2.5.8 of the book (`∃ a b c d : ℕ,` and four lines joined by `∧`): it's drawn well, but can't be entered in any obvious way. **Waiting for his OK.**
-Found by typing it into the test page:
-- Enter only closes the field, so a new line takes a second Enter. Shift+Enter does the same as Enter.
-- After a line ending in `,` (as after `∃ …,`), `→`, `↔`, `%` or `∈`, no field opens on the next line (`canContinue` in `slot.ts` doesn't have them), so it's typed as text. After `∧`, `=`, `+` and `(` one does.
-- On a line added between two lines of an expression that's drawn, no field opens either, though `findSlot` says it should: cause not looked into.
-- Backspace at the start of a line's field, and Delete at its end, only close the field. Nothing joins or splits lines.
-
-The proposal:
-1. A field opens on the next line after any unfinished line, and on a line added in the middle.
-2. Enter at the end of unfinished math starts the next line, in a field, lined up with the math. At the end of finished math it only closes the field, as now.
-3. Shift+Enter in a field splits the line at the cursor. Not inside a fraction, exponent or root, or where it would change what the Lean means: a note says so.
-4. Backspace at the start of a line joins it to the one above, and Delete at the end joins the next.
-
 ## Validating on Mathlib: what's left
 A tool for our own validation, not for advertising (user, session 55). The aim is in `discussion-notes.md`, under Typing. No 10-hour run for now. Steps 1 to 4 are done (session 68): Lean's parser is the judge, of Mathlib, the teaching repositories and Compfiles.
 - **Now and then:** `npm run survey:typing -- --wide`, 2,000 other lines each time (4 minutes).
@@ -55,7 +41,7 @@ A tool for our own validation, not for advertising (user, session 55). The aim i
 
 **Known, and rare.** Typing: `π ⌊x⌋₊`, for counting primes, is saved as `π * ⌊x⌋₊`, as π is taken for the number (session 66; Lean reports it, and a line that has it already keeps it); `a^(t+2)*b`, without spaces, saves `a ^ ((t + 2) * b)`, as the `)` doesn't leave the exponent, though `p^2*a` is right (session 65; it shows in the exponent as it's typed); `max |t| |s|` saves `max |t| * |s|`; a name made only of variables' letters is a product, as decided, so `c ≠ mx` and `s.sup fC` are split if `m`, `x`, `f` and `C` are declared; `∑ k ∈ s, …` typed as Lean, with its comma, leaves the field as plain Lean, so what's typed as math after it isn't converted: `(∑k∈range n,x k)(1+1/n)` gets no `*`, and `ab` stays `ab` (cause found in session 68; Lean reports both). The same after a `fun`, as in `f=fun x:ℝ=>x^5 -ax+b`; `inertiaDegIn 𝓟D B` is split; `(x↦a/x)''Ici b` stays as typed, without a `fun`, so Lean reports it; a `\command` typed over selected math loses its backslash (`\pi` gives `pi`), and `f.comp .fst` loses its space (both found in session 58); `x\^-\^1` in an integral as in a textbook isn't understood, though `x\-1` is; `|x/2|` says "unmatched bracket", as its last bar is typed in the fraction. A `:=` after it puts that right, but leaving it with Enter or ↓ doesn't, and it stays marked as not saved (checked in session 61); a slip such as `"` in an empty box of a fraction stays in the field, which says it isn't saved, rather than turning it into Lean; clicking away, or ↓, while a `\command` is being typed drops the command, even `\alpha`; `V(H)`, `E(G)` and `H ≤c G`, newly typed, look like products; `cfcₙHom`, with letters after a subscript, is split, and so are `ρY` and `Memℓp`, with a letter that has a command (`\rho`) next to others; `1 * (-a)` typed as `1(-a)` after a function's arguments, and
 `b * (a + 1)!` as `b(a+1)!` there, are more arguments; `⟨_, hx⟩ a` gets a `*`; `(a + b` with
-`+ c)` on the next line gets a `)` too many; `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 15 of Mathlib's 217,000 would change by more than
+`+ c)` on the next line gets a `)` too many (not after an operator, as in `(a +`, nor with Shift+Enter; since session 69 it also happens with Enter on a line after a `→` or a comma, as a field opens there: `(∃ n, StrictMono n` with `∧ …)` below); `letI : ` after a calc step; `f n!^2` is `f ((n !) ^ 2)`, unlike `f x^2`. `fun x : ℝ ↦ x` as math needs brackets, as the `:` ends the math. Editing a drawn line: 15 of Mathlib's 217,000 would change by more than
 brackets (`npm run survey:lean`), such as `x * y` drawn as `xy` when `xy` is a name too, `C * ‖x‖` if `C` looks like a function, `MOD` and `ZMOD` in one line, and a file's own `R≥0`, `ℤ>0` and `I^N`.
 From 2,000 lines typed in session 68: `a / a !` is saved as `(a / a)!`, as the space leaves the fraction; `min δs δt`, typed as math, gives δ * s; names ending in `''`, as in `f''s` without spaces, are names to Lean too; after Ctrl+M inside `⟨…⟩`, `fun h => ` is taken for a name; `Ioc b⁻¹a⁻¹` and `iUnion {1,2,3} a`, typed as math, become products; a file's own `ℤ>0` is split; and `⟨?_, ⟨2*l-1, ?_⟩, …⟩`, typed as math from the start of a line, came out scrambled, which hasn't been looked into or typed by hand. A line that ends with `/`, to go on with on the next, isn't saved as it's typed: the page says so.
 

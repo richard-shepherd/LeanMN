@@ -366,7 +366,8 @@ async function check(page: Page, line: Line, style: Style): Promise<Result | nul
     if (part.isMath && !(await isFieldOpen(page))) await page.keyboard.press('Control+m')
     isTypeable = await type(page, part.text, style)
   }
-  if (await isFieldOpen(page)) await page.keyboard.press('Enter')
+  // After something unfinished, Enter opens a field on the next line, and a second one closes that.
+  for (let i = 0; i < 2 && (await isFieldOpen(page)); i++) await page.keyboard.press('Enter')
   const document = await savedText(page)
   const isRefused = !isTypeable || (await page.evaluate(() => window.document.querySelector('math-field, .math.unsaved') !== null))
   const outcome = compare(before + text, document, isRefused)

@@ -100,6 +100,170 @@ example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
 `)
 })
 
+const TAXICAB = `import Mathlib
+
+example :
+    ∃ a b c d : ℕ,
+    a ^ 3 + b ^ 3 = 1729 ∧
+    c ^ 3 + d ^ 3 = 1729 ∧
+    a ≠ c ∧
+    a ≠ d := by
+  sorry
+`
+/** Opens a new page with `text`, and the cursor at its end. */
+async function openAgain(text: string) {
+  if (page && !page.isClosed()) await page.context().close()
+  await open(text)
+  await goToEnd()
+}
+const fieldCount = () => page.locator('math-field').count()
+
+test('math is typed on several lines with one Enter after each that is not finished', { timeout: 60_000 }, async () => {
+  for (const finish of [' ', '\t']) {
+    await openAgain('import Mathlib\n\nexample :\n    ')
+    const and = async (line: string) => {
+      await type(`${line} \\and`)
+      await (finish === '\t' ? press('Tab') : type(' '))
+      await press('Enter')
+      expect(await fieldCount()).toBe(1)
+    }
+    await type('\\ex a b c d : \\N,\n')
+    await and('a^3+b^3=1729')
+    await and('c^3+d^3=1729')
+    await and('a\\ne c')
+    await type('a\\ne d := by')
+    await fileIs(TAXICAB.replace('\n  sorry', ''))
+  }
+  // Two undo steps for each line: its math, and the new line.
+  await openAgain('example (a b : ℕ) :\n    ')
+  await type('a=1 \\and \nb=2')
+  await press('Enter')
+  await fileIs('example (a b : ℕ) :\n    a = 1 ∧\n    b = 2\n')
+  for (let i = 0; i < 3; i++) await press('Control+z')
+  await fileIs('example (a b : ℕ) :\n')
+})
+
+test('a finished line goes on below after Shift+Enter, or Enter twice, with the operator on a line of its own or not', { timeout: 60_000 }, async () => {
+  for (const key of ['Shift+Enter', 'Enter Enter']) {
+    for (const [second, saved] of [['\\and\t\n', '∧\n    c ^ 3 = d ^ 3'], ['\\and ', '∧ c ^ 3 = d ^ 3']] as const) {
+      await openAgain('example (a b c d : ℕ) :\n    ')
+      await type('a^3=b^3')
+      for (const k of key.split(' ')) await press(k)
+      for (const c of second) await (c === '\t' ? press('Tab') : type(c))
+      await type('c^3=d^3')
+      await fileIs(`example (a b c d : ℕ) :\n    a ^ 3 = b ^ 3\n    ${saved}\n`)
+      await press('Enter')
+      expect(await page.locator('.math').count()).toBe(second.endsWith('\n') ? 3 : 2)
+    }
+  }
+})
+
+test('a bracket left open at Shift+Enter is closed on a later line', { timeout: 30_000 }, async () => {
+  await openAgain('example (a b c d : ℕ) :\n    ')
+  await type('(a=b')
+  await press('Shift+Enter')
+  await type('\\and ((c=d')
+  await press('Shift+Enter')
+  await type('\\or a=c) \\and b=d)')
+  await fileIs('example (a b c d : ℕ) :\n    (a = b\n    ∧ ((c = d\n    ∨ a = c) ∧ b = d)\n')
+  await press('Enter')
+  expect(await page.locator('.math').count()).toBe(3)
+})
+
+test('a line can be added between two lines of math', { timeout: 60_000 }, async () => {
+  const added = TAXICAB.replace('1729 ∧\n', '1729 ∧\n    b ≠ c ∧\n')
+  for (const keys of [['End', 'Shift+Enter'], ['End', 'Enter', 'Enter']]) {
+    await openAgain(TAXICAB)
+    await openMath(1)
+    for (const key of keys) await press(key)
+    await type('b\\ne c \\and ')
+    await press('Enter')
+    await fileIs(added)
+    expect(await fieldCount()).toBe(0)
+    expect(await page.locator('.math').count()).toBe(6)
+  }
+})
+
+test('Shift+Enter splits a line of math at the cursor, and Backspace or Delete joins it again', { timeout: 120_000 }, async () => {
+  const line = (math: string) => `example (a b c : ℕ) (f : ℕ → ℕ) :\n    ${math} := by\n  sorry\n`
+  for (const [math, moves, split] of [
+    ['a = 1 ∧ b = 2', 4, 'a = 1 ∧\n    b = 2'],
+    ['a = 1 ∧ b = 2', 3, 'a = 1\n    ∧ b = 2'],
+    ['(a = 1 ∧ b = 2) ∨ c = 3', 5, '(a = 1 ∧\n    b = 2) ∨ c = 3'],
+    ['2 * a = b', 1, '2 *\n    a = b'],
+    ['∃ x : ℕ, x = a', 5, '∃ x : ℕ,\n    x = a'],
+  ] as const) {
+    await openAgain(line(math))
+    await openMath(0)
+    await press('Home')
+    for (let i = 0; i < moves; i++) await press('ArrowRight')
+    await press('Shift+Enter')
+    await fileIs(line(split))
+    expect(await fieldCount()).toBe(1)
+    await press('Backspace')
+    await fileIs(line(math))
+    // The cursor is where the lines were joined.
+    await press('Shift+Enter')
+    await fileIs(line(split))
+    await press('Enter')
+    await openMath(0)
+    await press('End')
+    await press('Delete')
+    await fileIs(line(math))
+    await press('Shift+Enter')
+    await fileIs(line(split))
+  }
+})
+
+test("Shift+Enter in a fraction or an exponent says why it can't split the line", { timeout: 60_000 }, async () => {
+  for (const math of ['a = (b + c) / 2', 'a = 2 ^ (b + c)']) {
+    const text = `example (a b c : ℕ) :\n    ${math} := by\n  sorry\n`
+    await openAgain(text)
+    await openMath(0)
+    await press('Home')
+    for (let i = 0; i < 4; i++) await press('ArrowRight')
+    await press('Shift+Enter')
+    await page.waitForSelector('.unsaved-note')
+    expect(await page.locator('.unsaved-note').textContent()).toContain("can't be split here")
+    expect(await fieldCount()).toBe(1)
+    await fileIs(text)
+  }
+})
+
+test('math that is not finished can be split and joined too, and an empty new line goes with Backspace', { timeout: 60_000 }, async () => {
+  const start = 'example (a b c : ℕ) :\n    '
+  await openAgain(start)
+  await type('a=1 \\and b=')
+  for (let i = 0; i < 2; i++) await press('ArrowLeft')
+  await press('Shift+Enter')
+  await fileIs(`${start}a = 1 ∧\n    b =\n`)
+  await press('Backspace')
+  await fileIs(`${start}a = 1 ∧ b =\n`)
+  await openAgain(start)
+  await type('a=1 \\and \n')
+  await press('Backspace')
+  await type('b=2')
+  await fileIs(`${start}a = 1 ∧ b = 2\n`)
+  // At the start of the math, it goes to a line of its own.
+  await openAgain('example (a b : ℕ) : ')
+  await type('a=b')
+  await press('Home')
+  await press('Shift+Enter')
+  await fileIs('example (a b : ℕ) :\n    a = b\n')
+})
+
+test('a split goes by what is in the field, even if the page has not heard of the last keys yet', { timeout: 30_000 }, async () => {
+  await openAgain('example (a b c : ℕ) :\n    ')
+  await type('a=1 \\and ')
+  await page.evaluate(() => {
+    const field = document.querySelector('math-field') as HTMLElement & { insert(latex: string, options: object): void; position: number }
+    field.insert('b=', { silenceNotifications: true })
+    field.position -= 2
+  })
+  await press('Shift+Enter')
+  await fileIs('example (a b c : ℕ) :\n    a = 1 ∧\n    b =\n')
+})
+
 test('editing a line leaves the letters of its names as they were, and saves the brackets drawn around a mod', { timeout: 30_000 }, async () => {
   for (const [math, saved] of [
     ['ϕ + φ + ϵ + ε + ϑ + θ = x'],
@@ -420,8 +584,9 @@ test('brackets typed in math', { timeout: 60_000 }, () =>
     ['have g : ((a + b ^ n) + x) = 1 := by simp', 'have g : ((a + b ^ n) + x) = 1 := by simp'],
     // The last `)` is for the bracket around the math, just after one in it.
     ['rintro (g : x = 4 * (a + b)) (i : a = b)', 'rintro (g : x = 4 * (a + b)) (i : a = b)'],
-    // It goes on below, so it isn't closed yet.
-    ['have g : x = 2 * (a * (b +\n\ny)) := by simp', 'have g : x = 2 * (a * (b +\n  y)) := by simp'],
+    // It goes on below, so it isn't closed yet. A second Enter leaves the new line, and typing goes back into it.
+    ['have g : x = 2 * (a * (b +\ny)) := by simp', `have g : x = 2 * (a * (b +\n${' '.repeat(11)}y)) := by simp`],
+    ['have g : x = 2 * (a * (b +\n\ny)) := by simp', `have g : x = 2 * (a * (b +\n${' '.repeat(11)}y)) := by simp`],
   ]))
 
 test('names typed in math', { timeout: 60_000 }, () =>
@@ -840,7 +1005,8 @@ test('unfinished math is saved if it has some Lean, and kept in the page if not'
   await openMath(1)
   await press('End')
   await type('+')
-  await press('Enter')
+  // Enter would go on to a new line.
+  await press('ArrowRight')
   await fileIs(START.replace(': x = 1 :=', ': x = 1 + :='))
   // It's still drawn, and any problem with it is for Lean to say.
   expect(await page.locator('.math').count()).toBe(5)

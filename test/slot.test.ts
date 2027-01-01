@@ -37,6 +37,18 @@ describe('where math opens', () => {
     ['A', 'example {A : ℝ} (h : |', 'new'],
     ['b', 'example : a +\n    |', 'continue'],
     ['+', 'example : a\n    |', 'continue'],
+    ['a', 'example :\n    ∃ a b : ℕ,\n    |', 'continue'],
+    ['a', 'example :\n    ∃ a b : ℕ,\n    |\n    a ≠ b := by\n  simp', 'continue'],
+    ['\\', 'example :\n    ∀ a : ℕ,\n    |', 'continue'],
+    ['b', 'example : a = 1 →\n    |', 'continue'],
+    ['b', 'example : a = 1 ↔\n    |', 'continue'],
+    ['b', 'example (h : a = n %\n    |', 'continue'],
+    ['s', 'example (h : a ∈\n    |', 'continue'],
+    ['∧', 'example : a = 1\n    |', 'continue'],
+    // Types, and values with commas between them.
+    ['ℕ', 'example (f : ℕ →\n    |', 'text'],
+    ['a', 'def f : ∀ n : ℕ,\n    |', 'text'],
+    ['h', 'example : a = b := by\n  exact ⟨a + 1,\n    |', 'text'],
     // `|x|`.
     ['|', 'example (h : |', 'new'],
     ['|', 'example {x : ℤ}\n    : |', 'new'],

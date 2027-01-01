@@ -46,7 +46,9 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   They work in a math field too, as do their short forms, such as `\fo` for ∀.
 - `\` starts math where a statement goes, such as after `have h : `, or in `(h : ` if the name starts with `h`, `H` or `ih`. In `{a : `, `(n : ` and the like it's text, as a type
   such as `\R` is more likely, but `\ex`, `\all` and `\not` start math after any name in round brackets, once finished.
-- Enter, clicking away or arrowing out keeps the change. Esc cancels it. Backspace in an empty field deletes it. End goes to the end of the math, and again to the end of the
+- Math can go over several lines. Shift+Enter starts a new line, lined up with the math above, or splits the line at the cursor, though not inside a fraction, an exponent or a root. Enter does too
+  after something unfinished, such as `∧`, `+` or the comma of `∃ x : ℕ,`, if nothing of the math is below it yet. Backspace at the start of a line of math joins it to the one above, and Delete at the end joins the next.
+- Otherwise, Enter, clicking away or arrowing out keeps the change. Esc cancels it. Backspace in an empty field deletes it. End goes to the end of the math, and again to the end of the
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
 - `:`, a closing bracket, or a word such as `by` or `from` where Lean has one after the math, also finishes it: `rw [show a = b by ring]` can
   be typed straight through.

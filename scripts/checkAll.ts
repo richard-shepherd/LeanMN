@@ -1,13 +1,13 @@
 /**
  * Runs everything `npm test` and `npm run typecheck` do, faster: the browser tests, which take most of the time, in
- * three parts at once, next to the unit tests and the typecheck. Run with `npm run check`. It fails if
+ * five parts at once, next to the unit tests and the typecheck. Run with `npm run check`. It fails if
  * anything fails, or if the parts don't add up to every browser test.
  */
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 
-/** More is no faster: with six, each browser test ran about twice as slowly. */
-const PARTS = 3
+/** Five took 88 seconds, and three 129 (session 69). With six, each browser test ran about twice as slowly, when there were fewer. */
+const PARTS = 5
 const BROWSER_TESTS = 'test/browser.test.ts'
 const root = resolve(import.meta.dirname, '..')
 

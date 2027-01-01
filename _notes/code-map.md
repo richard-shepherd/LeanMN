@@ -20,7 +20,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 | When a field becomes plain Lean, and comes back | `rawLean.ts`; `Turned` in `math.ts` |
 | What a `\command` in math gives, and the list for it | `symbolList.ts`; `commandKey` in `rawLean.ts`, and `finishName` in `math.ts`. In the text: `abbreviations.ts`, `abbreviationList.ts` |
 | What counts as a variable or a function | `scope.ts`; then `npm run survey` |
-| Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts`. Then `npm run survey:typing` |
+| Keys in a math field | `typing.ts`; opening, closing and moving between fields: `math.ts`. New lines of math: `mathLines.ts`, and `splitLine` and `joinLines` in `math.ts`. Then `npm run survey:typing` |
 | A command or key binding | `vscode/package.json`, `extension.ts`, and `Page.run` in `host.ts` (see `lineCommands.ts`). The infoview's binding stays last, and a `linux` key needs a `win` one |
 | A setting | `vscode/src/look.ts` (and `lineNumbers.ts`), and `vscode/package.json` |
 | The `.vsix` | `vscode/package.ts` (`npm run package:vscode`), `_install-vs.cmd` |
@@ -44,7 +44,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page
-- `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `typedKeys` (what's been typed in a field, as text), `rawLean` (when a field becomes plain Lean), `symbolList` (for a `\command`), `newMath` (Ctrl+M), `convertEdit` (a field's math to Lean, and tidying math typed as Lean)
+- `math` (the big one: state, widgets, fields, movement), `pieces`, `slot`, `typing`, `typedKeys` (what's been typed in a field, as text), `rawLean` (when a field becomes plain Lean), `symbolList` (for a `\command`), `newMath` (Ctrl+M), `mathLines` (breaking an expression over lines, and joining them: what changes in the text), `convertEdit` (a field's math to Lean, and tidying math typed as Lean)
 - Text: `textEditing`, `autocomplete` (Lean's suggestions), `abbreviations`, `abbreviationList` (their list), `comments`, `lineCommands`,
   `highlighting`, `mathNames` (their font), `dimming`, `indentGuides`, `lineNumbers`, `focus`
 - Lean's feedback: `leanFeedback` (messages, progress, icons), `boxCoords` (where hover boxes and Rename's go when their text starts out of sight, and clear of tall math), `feedbackRanges`, `gutterIcons`, `leanHover`, `mathHover` (the box for drawn math: its Lean, and Lean's info for the symbol under the mouse), `hoverHtml`

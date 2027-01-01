@@ -5,8 +5,9 @@
  * user a Ctrl+M or a Ctrl+L, so leave doubtful places as text.
  */
 import { declarationsOf } from '../core/declarations.ts'
-import { findMathPlaces, isTermKind } from '../core/scanner.ts'
+import { findMathPlaces, findMathRanges, isTermKind } from '../core/scanner.ts'
 import { namesFor } from '../core/scope.ts'
+import { BINARY, LOGIC, RELATION_OPS } from '../core/tree.ts'
 
 /** Statements whose `:` is followed by a type rather than by math. */
 const DEFINITIONS = new Set(['def', 'abbrev', 'instance'])
@@ -20,7 +21,8 @@ export const ENDING_WORDS = ['by', 'from', 'at', 'with', 'then', 'generalizing']
 const HYPOTHESIS = /^(h|H|ih|IH)/
 /** Symbols that start a statement, not a type, so that one opens math even where a `\` is left as text. */
 export const STATEMENT_SYMBOL = /^[∀∃¬]$/
-const OPERATOR = /^[-+*/^=≠<>≤≥∧∨•]$/
+/** What math can't end with, so that more of it comes next. */
+const UNFINISHED = new Set<string>([...Object.keys(BINARY), ...RELATION_OPS, ...Object.keys(LOGIC), '(', ',', '¬', '√'])
 
 /**
  * Whether typing `key` at `pos` starts some math: for example, after `(h : ` or `calc`, or on the
@@ -45,7 +47,14 @@ export function findSlot(text: string, pos: number, key: string): number | null 
 
   if (range.start < at) {
     const isNewLine = text.slice(text.lastIndexOf('\n', pos - 1) + 1, pos).trim() === ''
-    return isNewLine && canContinue(before.at(-1)!.text, key) ? range.start : null
+    const last = before.at(-1)!.text
+    if (!isNewLine || !canContinue(last, key)) return null
+    // These can be in a type too, as in `ℕ →`, and a comma between values ends one.
+    if (/^(→|->|,)$/.test(last)) {
+      const isType = (range.kind === 'goal' && DEFINITIONS.has(before.findLast((t) => STATEMENT.test(t.text))!.text)) || !findMathRanges(probed).some((r) => r.start <= at && at < r.end)
+      if (isType || (last === ',' && isTermKind(range.kind))) return null
+    }
+    return range.start
   }
 
   // After a step, `|` is more likely the next case of an `induction`.
@@ -84,9 +93,11 @@ export function findSlot(text: string, pos: number, key: string): number | null 
 
 /** Whether `key` carries on with math whose last token so far is `last`, rather than being what comes after it. */
 export function canContinue(last: string, key: string): boolean {
-  const isUnfinished = OPERATOR.test(last) || last === '('
-  return (isUnfinished ? /[\p{L}\p{N}(|\\-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)
+  return (isUnfinishedAfter(last) ? /[\p{L}\p{N}(|\\∀∃¬{-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)
 }
+
+/** Whether math whose last token is `last` can't be finished yet. */
+export const isUnfinishedAfter = (last: string): boolean => UNFINISHED.has(last)
 
 /**
  * Whether one of Lean's words ends the math before `pos`, if it's typed there after a space, as `by` does in `show a = b by simp`.

@@ -66,12 +66,16 @@ export function setUpTyping(field: MathfieldElement) {
   field.macros = { ...field.macros, ...PALE_MACROS, ...differential, ...ABBREVIATIONS }
 }
 
+const leftOpen = new WeakSet<MathfieldElement>()
+/** Notes that the math goes on below, so that brackets still open at its end stay open. */
+export const leaveOpen = (field: MathfieldElement) => void leftOpen.add(field)
+
 /** The field's contents, with abbreviations replaced by ordinary LaTeX. */
 export const readLatex = (field: MathfieldElement): string => expandAbbreviations(withoutClosing(field))
 
 /**
  * What's in the field, without the closing brackets that MathLive adds to those still open at the end, if the math clearly
- * goes on: `(a +` stays as it is, with its `)` on a later line. Otherwise, a missing `)` is kept, as it shows faintly.
+ * goes on: `(a +` stays as it is, with its `)` on a later line. So does any math that `leaveOpen` is called for. Otherwise, a missing `)` is kept, as it shows faintly.
  */
 function withoutClosing(field: MathfieldElement): string {
   const latex = field.value
@@ -81,7 +85,7 @@ function withoutClosing(field: MathfieldElement): string {
   if (open === 0 || !closing) return latex
   const inside = latex.slice(0, closing.index).trimEnd()
   const goesOn = /(\\left\(|,)$/.test(inside) || isOperator(/(\\[a-zA-Z]+|[^\\])$/.exec(inside)?.[1])
-  if (!goesOn) return latex
+  if (!goesOn && !leftOpen.has(field)) return latex
   // Pairs that are closed, but in one that isn't, keep their brackets.
   let result = inside + '\\right)'.repeat(closing[0].split('\\right)').length - 1 - open)
   let depth = 0
@@ -586,6 +590,45 @@ export function openAtEnd(field: MathfieldElement): number | null {
     open++
   }
   return null
+}
+
+/**
+ * The LaTeX on each side of the cursor, as for two lines of an expression: brackets around the cursor are open on one and closed on the
+ * other. Null if the cursor is in a fraction, an exponent, a subscript or a root, which have to be on one line.
+ */
+export function aroundCursor(field: MathfieldElement, position = field.position): { before: string; after: string } | null {
+  const model = modelOf(field)
+  let atom = model?.at(position)
+  if (!model || !atom) return null
+  const latexAt = (a: Atom) => (a.type === 'first' ? '' : (field.getElementInfo(model.offsetOf(a))?.latex ?? ''))
+  const before: string[] = []
+  const after: string[] = []
+  for (;;) {
+    for (let a: Atom | undefined = atom; a; a = a.leftSibling) before.unshift(latexAt(a))
+    for (let a = atom.rightSibling; a; a = a.rightSibling) after.push(latexAt(a))
+    const pair: Atom | undefined = atom.parent
+    if (!pair || pair.type === 'root') return { before: expandAbbreviations(before.join(' ')).trim(), after: expandAbbreviations(after.join(' ')).trim() }
+    if (pair.type !== 'leftright' || !pair.leftSibling) return null
+    before.unshift(pair.leftDelim ?? '(')
+    if (pair.rightDelim !== '?') after.push(pair.rightDelim ?? ')')
+    for (let a = pair.rightSibling; a; a = a.rightSibling) after.push(latexAt(a))
+    // The pair itself is on both sides, so go on from what's before it.
+    atom = { type: 'first', parent: pair.parent, leftSibling: pair.leftSibling } as Atom
+  }
+}
+
+/** Puts the cursor where `latex`, which `aroundCursor` gave for one of two lines that were joined, starts or ends. */
+export function goToJoin(field: MathfieldElement, latex: string, side: 'before' | 'after') {
+  // Brackets are written differently when they're closed on another line, and so is a product.
+  const plain = (text: string) => text.replace(/\\(left|right)(?![a-zA-Z])|\\cdot\s*$|\\[,;]|[\s{}]/g, '')
+  const wanted = plain(latex)
+  for (let position = 0; position <= field.lastOffset; position++) {
+    const around = aroundCursor(field, position)
+    if (around && plain(around[side]) === wanted) {
+      field.position = position
+      return
+    }
+  }
 }
 
 /** Whether the cursor is in a box or a pair of brackets. */
