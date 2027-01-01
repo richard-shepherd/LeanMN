@@ -21,6 +21,7 @@ Rerun `npm run survey` after each batch.
 ## Smaller things offered, not done
 - Not wanted: Space taking the option chosen in a list of symbols.
 - Typing a search as drawn math in a math field.
+- A test of Shift+Enter in `npm run test:vscode` (offered in session 69, not answered). He's used it in VS Code, so it does reach the page.
 - Adding the checks in `typing-checks.md` to the browser test.
 - **Comments lined up in the file aren't always lined up on the page,** as MN is narrower than its Lean. Options: put
   everything after math back at its file column (big gaps); line up only comments that start at the same column, in the
@@ -71,3 +72,12 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
 - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
   drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
+- How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
+- Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
+- How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`. He hasn't said whether he's tried this, or `\u x\-1` turning into plain Lean (session 63).
+- Only if it comes up in longer use: whether the box for math (session 60) gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
+- How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
+  Checked against how Lean prints them, but not looked at in a real infoview.
+- How session 58's notation looks and types in use (`∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others).
+- How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which sessions 61 and 69 dealt with.
+- In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).

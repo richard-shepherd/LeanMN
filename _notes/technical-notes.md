@@ -580,8 +580,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   depended on speed.
 - **To compare with** (end of session 68). Seed 1: as Lean all 240 the same, as math 5 different. `--wide --seed 810907`: as Lean 3 different and 1 refused, as math 25 and 1. `npm run survey:lean`: 45 read and 15 saved differently, all known.
   After session 69, seed 1 is the same. The wide one has 4 different as Lean, the new one being a bracket closed on a later line, as in "Known, and rare".
+  That one also logs "Mathfield not mounted", from Ctrl+M (`editAsMath`, `startEditing`), as it did before session 69. Not looked into.
   After a change to typing, repeat the same seed: it showed that the first fix for subscripts lost part of 6 lines, which the tests and the 240 lines hadn't.
-- **Run at most two at once.** One takes 30 to 60 s, but four together took 146 s each. To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
+- **Run one at a time.** One takes 30 to 60 s, but four together took 146 s each, and two with a browser test timed out (session 65). To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
 - **What it finds may be its own mistake:** `5⁻¹¹` was, as it typed the ¹ again once `\-1` had turned the field into Lean. Type the line by hand before looking for a fault in the editor.
 - `--only ∫` keeps to lines with that symbol. As MN, integrals are typed as in a textbook if all of an expression's can be, and `⁻¹` as `\-1`.
 - As Lean, it types Lean's own abbreviations, and the next key finishes them if it can. As MN, it types MathLive's names. It never gives up on a line, as the field becomes Lean.
