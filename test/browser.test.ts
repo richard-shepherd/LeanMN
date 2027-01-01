@@ -918,6 +918,16 @@ test('the math looks as chosen: 110% of the text, exponents 70%, italic, not bol
 
 test('variables in the text look as they do in math, and are still typed and saved as text', { timeout: 30_000 }, async () => {
   const text = 'example {x : ℝ} (h : x = 1)\n    : x = 1 ∨ x ≠ 1 := by\n  exact eq_or_ne x 1\n'
+  await open('example : foo := by\n  use -6, 5\n')
+  const looks = await page.locator('.cm-line').nth(1).evaluate((line) =>
+    [line.querySelector('.math .lean-constant')!, line.querySelector('.math-name')!].map((el) => {
+      // The colour's mark can be inside the font's.
+      const { fontFamily, fontSize, color } = getComputedStyle(el.querySelector('.lean-constant') ?? el)
+      return { text: el.textContent, font: fontFamily.split(',')[0], fontSize, color }
+    }))
+  expect(looks[1]).toEqual({ ...looks[0], text: '5' })
+  await page.context().close()
+
   await open(text)
   const names = page.locator('.math-name')
   expect(await names.allTextContents()).toEqual(['x', 'x', '1'])

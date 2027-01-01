@@ -16,6 +16,15 @@ test('variables and numbers that are arguments', () => {
   expect(inProof('use 3')).toBe('3')
 })
 
+test('every number that use is given, but not those in other lists', () => {
+  expect(inProof('use 6, 5')).toBe('6 5')
+  expect(inProof('use -6, 5, x, 2.5')).toBe('5 _x_ 2.5')
+  expect(inProof('use 6,\n    5\n  norm_num')).toBe('6 5')
+  expect(inProof('constructor <;> use 6, 5 <;> simp')).toBe('6 5')
+  expect(inProof('rcases foo with 6, 5')).toBe('')
+  expect(inProof('simp [foo, 5]')).toBe('')
+})
+
 test('hypotheses stay as code, going by the name where the type does not show it', () => {
   expect(inProof('exact foo h1 hp h x')).toBe('_x_')
   expect(inProof("intro a ha H b' c1 this")).toBe("_a_ _b'_ c1")

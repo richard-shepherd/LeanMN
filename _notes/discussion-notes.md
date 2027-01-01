@@ -8,7 +8,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black (the minus sign still is, as in −x). He hasn't tried it yet.
+- **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black (the minus sign still is, as in −x: told, no comment so far). Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his OK). He hasn't tried either yet.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
   Session 64: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
   He's checked both in VS Code.
@@ -38,7 +38,7 @@ rather than adding to it. This is the only file read every session, so keep it s
   - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
   - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
-  - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; the 5 of `use 6, 5` in the math's font, as the 6 is; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
+  - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
 - **Next**, not agreed yet: what the slow moments show, or **typing math** (`extension-plan.md`, "Speed"), then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
@@ -48,7 +48,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,650 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,651 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -93,7 +93,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   `∠ A B C` is spaced, and `f '' s` is f[s]. `a * b • c` is drawn as a · (b • c), and `a • b * c` as (a • b)c, as Lean groups them (Claude's choice), and `ab • v` typed is `(a * b) • v`.
 - **A thin space after `∃`, `∃!` and `∀`** (user, session 64), as the variable leans into the sign. **ℕ, ℤ, ℚ, ℝ and ℂ in math look as they do in the text**: blue, in the code font, at the text's size and weight (user, session 64, from mock-ups). In the math's
   font in both places, they stood out too much.
-- **What `use` is given is math** (user, session 65), each argument by itself, if it has an operator or other notation: `use x + 1`, `use (y - 2) / 3, h`, and pairs. Names, numbers, `f x`, `fun`, `⟨x, hx⟩` and proofs stay as Lean. The commas show where each ends,
+- **What `use` is given is math** (user, session 65), each argument by itself, if it has an operator or other notation: `use x + 1`, `use (y - 2) / 3, h`, and pairs. Names, numbers, `f x`, `fun`, `⟨x, hx⟩` and proofs stay as Lean, with the numbers in the math's font (user, session 66). The commas show where each ends,
   unlike in `mul_comm a b`. `exists`, `refine ⟨x + 1, ?_⟩` and bracketed arguments are left for now.
 - Types and names stay as text, with variables in the math's font (on trial, session 53). **Hypotheses stay as code** (user).
   No math fields for unbracketed arguments: `mul_comm a b` would look like a product. Multi-letter names inside math are upright, as one unit; variables are
