@@ -8,7 +8,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 70 (2027-01-01).** Hexadecimal, binary and octal numbers, from his `use 12, 0x333` (under Typing, "Numbers in another base"). Built and tested, but not yet tried by him.
+- **Last session: 70 (2027-01-01).** Hexadecimal, binary and octal numbers, from his `use 12, 0x333` (under Typing, "Numbers in another base"). He's tried them in VS Code: "looks good". Nothing is half done, but checking the notes found an older fault, which is next.
 - **Session 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). Then getting back to MN after a slip, such as `\nd ` after Shift+Enter, was harder than he expected, and is fixed (under Typing, "Back from raw Lean" and "A misspelt name").
   He's tried both in VS Code: "it looks good", and he'll say if he finds more in use.
 - **Before that:** session 68: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`), and agrees with our grouping for 270,000 expressions. Session 67: math in `⟨…⟩` and after `set x := ` and `let x := `.
@@ -16,17 +16,15 @@ rather than adding to it. This is the only one of these read every session, so t
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How `0x333` types and looks (session 70). In the open field its `x` is italic, as in any name there; it's upright and in the number colour once the field closes.
   - How typing on several lines feels in longer use (session 69): whether Enter after `∧` or a comma going to a new line is ever unwanted, and whether the new line should be lined up with the math, as it is, or only indented.
   - How session 68's fixes type, which he hadn't tested at the end of that session: `α ≤i β` and `dsimp% x` left as text, no space added to `SL(2, ℤ)` and `ℕ∞`, `G →* H` and `- -a` saved as typed, `|a - b| / 2`, and a `-`, `:` or comma after `a_1`.
   - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or get a space or a `*` as now (asked, session 68; not answered). Claude suggested joining `s(` and `C(`, but not `V(`, as V could be a variable.
-  - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
-  - How session 66's changes look and type: numbers and names keeping their colours next to a minus sign, a bracket or a comma (`use -6, -5`), and `\pi y`. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
-  - Older questions, at the end of `parked.md`: how things built up to session 65 look and feel, and what he'd want.
+  - Older questions, at the end of `parked.md`: how things built up to session 67 look and feel, and what he'd want.
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
-- **Next:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
+- **Next, first:** `2e+1` with a variable `e` becomes 2 × 10⁺¹ after a pause of a second, and is saved so (`extension-plan.md`, "To fix first"). He was told at the end of session 70; get his OK, as it also settles what `1e5` gives.
+- **Then:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -130,7 +128,7 @@ The keys are in the README. Here are the decisions behind them.
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`
   is never split.
 - **Numbers in another base** (user, session 70): `0x333`, `0b101` and `0o17` are numbers, as in Lean, even if `x` and `a` are variables and it's `0xa`: an exception to multiplying declared variables side by side. For the product he types `0*xa`, drawn as 0·xa, with the dot kept
-  so that it can't be taken for the number. `0x` and `0b` without a digit after them are still products. `1e5` stays 1·e5, as `e5` could be a name. `2^0x1F` is 2⁰·x1F, as a letter leaves an exponent, so it's typed `2^(0x1F)`.
+  so that it can't be taken for the number. `0x` and `0b` without a digit after them are still products. `1e5` was to stay 1·e5, as `e5` could be a name (agreed), but after a pause it's 1 × 10⁵ ("To fix first" in `extension-plan.md`). `2^0x1F` is 2⁰·x1F, as a letter leaves an exponent, so it's typed `2^(0x1F)`.
 - **`\pi y` is π·y** (user, session 66), though other names take what follows a space as an argument, as π is never declared. Not if π is declared as something else, or the math already applies it, as `π F` and `π ⌊x⌋₊` do in Mathlib.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.

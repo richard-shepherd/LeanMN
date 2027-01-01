@@ -80,4 +80,6 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
   Checked against how Lean prints them, but not looked at in a real infoview.
 - How session 58's notation looks and types in use (`∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others).
 - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which sessions 61 and 69 dealt with.
+- How session 66's changes look and type: numbers and names keeping their colours next to a minus sign, a bracket or a comma (`use -6, -5`), and `\pi y`. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
+- How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
 - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).

@@ -544,7 +544,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **ℕ, ℤ, ℚ, ℝ and ℂ in drawn math** (session 64): MathLive draws ℚ as a `Q` in a font of its own (class `ML__bb`), so `renderMath` puts in the real character, in the text's font (`--code-font`, which the infoview sets to VS Code's). A field, in MathLive's shadow DOM, isn't changed.
   The thin space after `∃` is put in there too, as for `∧`, not in `toLatex`, where it would be an item in the field for the cursor and Backspace.
 - **MathLive puts neighbours in the same font in one piece of text** (session 66): `−6`, `(6,`, `6!`, `−foo`. So `renderMath` colours the numbers and names within a text, each in a `span` of its own if there's anything else there.
-  But each `f` gets an element of its own, so `0xff` is marked as a number before it's drawn, with `\class` (session 70).
+  To see what MathLive makes of some LaTeX, without a page: `convertLatexToMarkup` from `node_modules/mathlive/mathlive-ssr.min.mjs`.
+  Each `f` gets an element of its own, so `0xff` is marked as a number before it's drawn, with `\class` (session 70).
 - **Dimming** marks the text between the math, as opacity on a mark round the math would dim it too. It goes by the tactics' word list.
 - **Variables in the math's font** (session 53; `mathNames.ts` in `src/core` and `src/editor`) are marks, not widgets, apart from the colouring, as `highlight` also
   colours the Lean shown on hover, which stays as code. The mark is on all of a name: on only the `x` of `x₂`, it split the highlight of the name's uses in
@@ -560,7 +561,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   It keeps the cursor in a subscript after `a_1`, so we leave it at what can't be in one (`leaveSubscript`, session 68). Code that moves the cursor while typing has to note what was typed again (`setTyped`), as that's remembered
   for each cursor position: without it, math that can't be drawn can't go back to what was typed, and part of it is lost.
 - **`0x1F`, `0b101` and `0o17`** (session 70): Lean reads `0x3` as a number even if `x3` is a variable, and `0x` or `0b2` is an error, so a product is never lost. `0 * x * a` needs its dot, or editing the line would make it `0xa` (`wouldBeHex` in `toLatex.ts`). They're drawn as
-  `\mathrm{0x1F}`, whose `\mathrm` is dropped as it's read back (`tokens` in `fromLatex.ts`), as elsewhere it starts a name. `0xff_ff` stays as text, as a `_` in a field is a subscript. Lean turns them into decimal at once, so goals show 819 for `0x333`.
+  `\mathrm{0x1F}`, whose `\mathrm` is dropped as it's read back (`tokens` in `fromLatex.ts`), as elsewhere it starts a name. `0xff_ff` in a file stays as text, as a `_` in a field is a subscript. Lean turns them into decimal at once, so goals show 819 for `0x333`.
 - **`π`** (`kindOf` in `scope.ts`, session 66) counts as a number unless it's declared, or applied in the Lean that's there (`addNames`). `npm run survey` found that `π ⌊x⌋₊` has to count as applied: 6 lines of Mathlib would have been saved as products if edited.
 - **Names** (`scope.ts`): a `def` with only a type may have arguments from `variable (…)`, so isn't a number. In Lean that's there already, `d a` shows that `d` is a function.
 - In `JSON.stringify`, a replacer's own result isn't passed to it again, so taking off double brackets needs a loop.
@@ -585,7 +586,10 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   After session 69, seed 1 is the same. The wide one has 4 different as Lean, the new one being a bracket closed on a later line, as in "Known, and rare".
   That one also logs "Mathfield not mounted", from Ctrl+M (`editAsMath`, `startEditing`), as it did before session 69. Not looked into.
   After a change to typing, repeat the same seed: it showed that the first fix for subscripts lost part of 6 lines, which the tests and the 240 lines hadn't.
-- **Run one at a time.** One takes 30 to 60 s, but four together took 146 s each, and two with a browser test timed out (session 65). To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
+  After session 70, seed 1 and `survey:lean` are the same. The wide one wasn't run.
+- **The surveys type without pauses,** so they miss what MathLive does on a timer, such as making `1e5` 1 × 10⁵ (session 70). `page.waitForTimeout(1500)` after typing shows it.
+- **Beside `survey:lean`,** it was fine with `LEANMN_WORKERS` at 4 for this and 8 for that: both done in 2 min 12 s, with 24 GB for Lean (session 70). `npm run check` with `npm run test:syntax` is fine too.
+- **Otherwise, run one at a time.** One takes 30 to 60 s, but four together took 146 s each, and two with a browser test timed out (session 65). To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
 - **What it finds may be its own mistake:** `5⁻¹¹` was, as it typed the ¹ again once `\-1` had turned the field into Lean. Type the line by hand before looking for a fault in the editor.
 - `--only ∫` keeps to lines with that symbol. As MN, integrals are typed as in a textbook if all of an expression's can be, and `⁻¹` as `\-1`.
 - As Lean, it types Lean's own abbreviations, and the next key finishes them if it can. As MN, it types MathLive's names. It never gives up on a line, as the field becomes Lean.
