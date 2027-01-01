@@ -25,7 +25,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
   the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
   keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture. Measured before
-  session 30, when little of Mathlib's math was drawn (now about 62% of statements), and before session 62, when each edit read the whole file: measure again before relying on it.
+  session 30, when little of Mathlib's math was drawn (now about 73% of statements), and before session 62, when each edit read the whole file: measure again before relying on it.
 - **How fast it feels** (session 62, his 405-line file, from a key to it being shown; a frame is 16.7 ms). In VS Code's own editor with real Lean: 6 ms for text, 8 for math, about 20 for ↓ or Shift+↓ held down. In our page, without a window: 13 to 18 ms
   for text (38 for the slowest tenth), 22 for math, 18 for ↓ or Shift+↓. Dragging was the same in both, in VS Code. About 12 of a key's 17 ms of work in text was reading the whole file, several times over: now it's 7 ms in all, and shown in 10 to 15.
   Not the cause: Lean's messages (about 0.5 ms each), or Lean's hover (under 5 ms). Not measured: keys in our editor inside VS Code, and the infoview's drawing.
@@ -450,7 +450,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Places** (`src/core/scanner.ts`): `have`, `obtain`, `by_cases`, `suffices`, `replace`, `wlog`, `haveI`, `let`/`set` with
   a statement as the type, hypotheses in `rintro`, `intro` and `variable`, `if … then`, and a `def`'s body when it's a
   statement (or its type is `Prop`), and what `use` is given (not a statement, so `npm run survey` leaves it out of its count). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
-  name could come first (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-`
+  name could come first (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-`, `|`, `\`, `∀`, `∃`, `¬`
   or a number variable's letter opens it; other math is drawn once it's typed.
 - **`npm run survey:places`** counts `=`, `≤`, `∀` etc. outside the places scanned. After session 32, inside: the book
   94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
@@ -514,11 +514,13 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   `internlm/Lean-Github` (2024) is by theorem, from 100+ repositories.
 - **Zulip:** its `llms.txt` wants the administrators' permission for a bulk download. The public archive gives no licence, and was last updated on 2026-02-28.
 
-## Packaging and the look's settings (session 50)
+## Packaging (session 50)
 - **`vscode/package.ts`** copies only what's needed to a temporary folder and packs that. The version's last number is the count of commits, as
   VS Code may refuse to reinstall the version that's running. `npm audit`'s two warnings (session 50) are from `@vscode/vsce`'s `minimatch`, which isn't packed.
 - **`node vscode/test/run.ts --packaged`** runs the `test:vscode` tests on what's in the `.vsix`. Pack it first.
 - **A development window** (`--extensionDevelopmentPath`) leaves out a folder that's open in another window, so opens empty (from VS Code 1.148's `mainImpl.js`).
+
+## How math and names look
 - **The look's settings** are CSS variables set on the page's root (`src/ui/look.ts`), replacing those in the style sheets. A colour that CSS doesn't know is ignored.
 - **ℕ, ℤ, ℚ, ℝ and ℂ in drawn math** (session 64): MathLive draws ℚ as a `Q` in a font of its own (class `ML__bb`), so `renderMath` puts in the real character, in the text's font (`--code-font`, which the infoview sets to VS Code's). A field, in MathLive's shadow DOM, isn't changed.
   The thin space after `∃` is put in there too, as for `∧`, not in `toLatex`, where it would be an item in the field for the cursor and Backspace.

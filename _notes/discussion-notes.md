@@ -1,22 +1,19 @@
 # LeanMN — Notes
 
 The current state, the decisions made, and what's open: **not a history**, which is in git. Replace what's out of date
-rather than adding to it. This is the only file read every session, so keep it short. The others are read when needed:
+rather than adding to it. This is the only one of these read every session, so trim what's settled and recorded elsewhere. The others are read when needed:
 - `code-map.md`: which file does what, and where to start for each kind of change. Read before changing code.
 - `technical-notes.md`: what was found while building each part. Search it, don't read it all.
 - `extension-plan.md`: the work that's left. `parked.md`: things set aside.
-- `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
+- `playground-plan.md`: history, and not to be relied on. `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
 - **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). He hasn't tried either in VS Code yet. The session is finished, with nothing half done.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
-  Session 64: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
-  He's checked both in VS Code.
-  Session 63: `\` opens MN where a statement goes, Lean's short forms such as `\fo` work in MN, and the list for a `\` in the text narrows as more is typed (under Typing): "looks good so far". Then `\u x\-1` was made to turn into plain Lean, and MN's list to have Lean's abbreviations. He hasn't said whether he's tried those two.
-  Session 62: speed, as he found LeanMN sluggish at times (`technical-notes.md`, "How fast it feels"). Hover on math: "It feels much better". Typing in text: "First impressions are good". Slow moments are noted in LeanMN's output.
-  Session 61: a slip that turns math into Lean, such as the `"` of `a^"`, can be deleted or undone to get the math field back: "Looks good". Session 60 did Lean's info for the symbol under the mouse
-  in math ("It looks good"), 59 integrals, drawn and typed as in a textbook (under Drawing and Typing), and 58 `∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others.
-- **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
+  Sessions 58 to 64 are in git, and what was decided in them is below. He's tried 60 to 64, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
+  On speed (session 62), he said hover on math "feels much better", and of typing in text "First impressions are good". Slow moments are noted in LeanMN's output.
+  No feedback is waiting to be dealt with.
+- **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since session 66, all that `use` is given), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How session 66's two changes look in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n², and that the numbers of `use ⟨6, 5⟩` stay as code.
@@ -28,8 +25,9 @@ rather than adding to it. This is the only file read every session, so keep it s
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
-  - How session 58's notation looks and types in use (`•` to `f '' s`). No feedback is waiting to be dealt with.
+  - How session 58's notation looks and types in use (`∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others).
   - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which session 61 dealt with.
+  - Whether `\pi y` should be π·y. It's saved as `π y`, π applied to y, as the space that ends a `\command` counts as Lean's since session 55 (below), and π isn't a declared variable. `\pi*y`, `y\pi` and `\pi(y+1)` are products. Found in session 66's review of the notes, and he's been told.
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
@@ -177,7 +175,7 @@ The keys are in the README. Here are the decisions behind them.
 - **Slow moments are noted all the time**, in LeanMN's output (his OK), as it costs nothing until something takes 50 ms. Never what was typed.
 
 ### Look
-- Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The first two are settings.
+- Math: 110% of the text size, exponents 70%, a 1% stroke, italic, not bold (the user's choices). The size and the stroke are settings.
 - Colours follow the user's VS Code (Quiet Light, comments `#397621`), as `--lean-*` in `src/ui/colours.css`, and each can be set. No setting to
   use the theme's: VS Code doesn't give webviews its syntax colours (he agreed to leave it out).
   Tactic and keyword colours come from word lists in `src/core/highlight.ts`.

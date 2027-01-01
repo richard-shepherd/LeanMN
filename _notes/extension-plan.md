@@ -1,7 +1,7 @@
 # LeanMN — VS Code Extension Plan
 
 What's left to build. E0 to E4 (the custom editor, Lean's errors, the infoview, the keys) are built, and so are the features listed
-in `discussion-notes.md`, "What's built". What was found while building them is in `technical-notes.md`, and the original
+in the `README.md`. What was found while building them is in `technical-notes.md`, and the original
 plan is in git (before session 33).
 
 ## Goal

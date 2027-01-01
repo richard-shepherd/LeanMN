@@ -1,7 +1,7 @@
 # Typing checks
 
 Expressions to type into a math field, key by key, and the Lean they should give. They were checked
-in Edge with throwaway scripts in session 7, and again in session 54, and are kept for the browser test (M3 step 6). `␣` is the
+in Edge with throwaway scripts in sessions 7, 54 and 66 (in 66, only the first two lists, without `_ = x` and `pq=3`), and may be added to the browser test (`parked.md`). `␣` is the
 space bar, where it matters. Declared: `x y ab : ℝ` and `f : ℝ → ℝ`.
 
 ## Plain Lean that comes through unchanged
@@ -42,7 +42,8 @@ _ = x                          x ^ 2 = 1 ∧ y = 2 ∨ x / 2 = 3
 | `x=1\and␣y=2` | `x = 1 ∧ y = 2` |
 | `x=1\or␣y=2` | `x = 1 ∨ y = 2` |
 | `x=\a␣+\b␣+\g␣+\e␣+\m␣` | `x = α + β + γ + ε + μ` |
-| `x=2\pi␣y` | `x = 2 * π * y` |
+| `x=2\pi*y` | `x = 2 * π * y` |
+| `x=2\pi␣y` | `x = 2 * π y` (the space is Lean's, and π isn't declared, so it's taken for a function) |
 | `x=y!-1` | `x = (y !) - 1` |
 | `x=\|y\|-1` | `x = \|y\| - 1` |
 | `x=\|\|y\|-1\|` | `x = \|(\|y\| - 1)\|` |
