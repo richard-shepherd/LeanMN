@@ -51,7 +51,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   see why. Other mistakes are left for Lean to report.
 - Rest the mouse on any math to see its Lean source and, beyond it, Lean's info about the symbol under the mouse, with the part of the Lean it's about highlighted.
   A fraction's line is its `/`. An exponent is only itself, as `x²` has no `^` to point at.
-- Variables in the text around the math, and numbers given as arguments, look as they do in math, such as the `x` and `1` of
+- Variables in the text around the math, and numbers given as arguments or to `use`, look as they do in math, such as the `x` and `1` of
   `exact eq_or_ne x 1`. They're still typed and edited as text. Hypotheses stay as code, going by names such as `h1` where the type doesn't show it.
   ℕ, ℤ, ℚ, ℝ and ℂ are the other way round: in math, they look as they do in the text.
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,

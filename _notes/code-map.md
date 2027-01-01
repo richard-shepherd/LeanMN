@@ -40,7 +40,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 
 ## `src/core/` (no editor)
 - `declarations` (splits a file up, so that what's found in each part is kept until it changes: anything run at each key should use it), `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
-- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `mathNames` (variables in the text, to look as in math), `tacticText` (what's dimmed), `completions` (which suggestions match), `renaming` (what each use becomes)
+- `toLatex` (drawing), `toLean` (printing), `fromLatex` (typed math to Lean), `commentMath`, `goalMath` (the infoview's goals), `highlight`, `mathNames` (variables and numbers in the text, to look as in math), `tacticText` (what's dimmed), `completions` (which suggestions match), `renaming` (what each use becomes)
 
 ## `src/editor/` (the page)
 - `page` puts it all together; `host` is its interface to VS Code or the test page

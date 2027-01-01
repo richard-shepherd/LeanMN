@@ -8,7 +8,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - `playground-plan.md`: history. `typing-checks.md`: checks for typing by hand.
 
 ## Where we are
-- **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black (the minus sign still is, as in −x: told, no comment so far). Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his OK). He hasn't tried either yet.
+- **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). He hasn't tried either in VS Code yet. The session is finished, with nothing half done.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
   Session 64: variables that math binds itself count as it's typed, so `(h : \ex a : \R,at<0)` works (under Typing), then a thin space after `∃` and `∀`, and ℚ looking the same in math as in the text (under Drawing).
   He's checked both in VS Code.
@@ -19,6 +19,7 @@ rather than adding to it. This is the only file read every session, so keep it s
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments, are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - How session 66's two changes look in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n², and that the numbers of `use ⟨6, 5⟩` stay as code.
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
   - Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
   - How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`.

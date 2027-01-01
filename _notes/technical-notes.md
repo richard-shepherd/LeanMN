@@ -521,13 +521,13 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **A development window** (`--extensionDevelopmentPath`) leaves out a folder that's open in another window, so opens empty (from VS Code 1.148's `mainImpl.js`).
 - **The look's settings** are CSS variables set on the page's root (`src/ui/look.ts`), replacing those in the style sheets. A colour that CSS doesn't know is ignored.
 - **ℕ, ℤ, ℚ, ℝ and ℂ in drawn math** (session 64): MathLive draws ℚ as a `Q` in a font of its own (class `ML__bb`), so `renderMath` puts in the real character, in the text's font (`--code-font`, which the infoview sets to VS Code's). A field, in MathLive's shadow DOM, isn't changed.
-- **MathLive puts neighbours in the same font in one piece of text** (session 66): `−6`, `(6,`, `6!`, `−foo`. So `renderMath` colours the numbers and names within a text, each in a `span` of its own if there's anything else there.
   The thin space after `∃` is put in there too, as for `∧`, not in `toLatex`, where it would be an item in the field for the cursor and Backspace.
+- **MathLive puts neighbours in the same font in one piece of text** (session 66): `−6`, `(6,`, `6!`, `−foo`. So `renderMath` colours the numbers and names within a text, each in a `span` of its own if there's anything else there.
 - **Dimming** marks the text between the math, as opacity on a mark round the math would dim it too. It goes by the tactics' word list.
 - **Variables in the math's font** (session 53; `mathNames.ts` in `src/core` and `src/editor`) are marks, not widgets, apart from the colouring, as `highlight` also
   colours the Lean shown on hover, which stays as code. The mark is on all of a name: on only the `x` of `x₂`, it split the highlight of the name's uses in
   two. `line-height: 0` stops the larger font making lines taller. `Scope` gives `h : Even n` as `unknown` and `h : P → Q` as a function, so
-  for those it goes by the name.
+  for those it goes by the name. The numbers `use` is given come from the scanner (`rangesIn.all`, session 66), as the token before them is only a comma, which is also in `simp [foo, 5]`.
 - **Math in comments, when not drawn,** can still be opened with Ctrl+M: `editAsMath` looks for it in the text.
 
 ## What's typed in a field, as text (session 55)
