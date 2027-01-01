@@ -47,10 +47,10 @@ export class GoalDrawing {
   /** Brings all the drawn math up to date with Lean's text. */
   private draw() {
     const kept = new Set<Element>()
-    for (const source of goalTerms(this.root)) {
+    for (const { source, isValue } of goalTerms(this.root)) {
       const lean = source.textContent ?? ''
       const change = changeIn(source)
-      const key = `${change}:${lean}`
+      const key = `${change}:${isValue}:${lean}`
       const next = source.nextElementSibling
       const existing = next instanceof HTMLElement && next.classList.contains(DRAWN) ? next : undefined
       if (existing?.dataset.key === key) {
@@ -59,7 +59,7 @@ export class GoalDrawing {
         continue
       }
       existing?.remove()
-      const drawn = drawGoal(lean)
+      const drawn = drawGoal(lean, isValue)
       // React sets the whole class if it changes it, so this may need doing again.
       source.classList.toggle(HIDDEN, drawn !== null)
       if (!drawn) continue
@@ -77,11 +77,13 @@ export class GoalDrawing {
 
 /**
  * The elements holding the goals, and the hypotheses' types and values. Not those in messages (in a `pre`), which
- * are left as Lean's text.
+ * are left as Lean's text. A hypothesis's type comes first, then its value if it has one.
  */
-function goalTerms(root: HTMLElement): HTMLElement[] {
+function goalTerms(root: HTMLElement): { source: HTMLElement; isValue: boolean }[] {
   const parents = [...root.querySelectorAll('[data-is-goal], :has(> .goal-hyp)')].filter((e) => !e.closest('pre'))
-  return parents.flatMap((parent) => [...parent.children].filter((e): e is HTMLElement => e instanceof HTMLElement && e.matches('span.font-code')))
+  return parents.flatMap((parent) =>
+    [...parent.children].filter((e): e is HTMLElement => e instanceof HTMLElement && e.matches('span.font-code')).map((source, i) => ({ source, isValue: i > 0 })),
+  )
 }
 
 /**
@@ -92,8 +94,8 @@ const changeIn = (source: HTMLElement) =>
   ['inserted-text', 'removed-text'].find((name) => source.classList.contains(name) || source.querySelector(`.${name}`)) ?? ''
 
 /** `lean` drawn, with its Lean shown when the mouse rests on it, or null to leave it as text. */
-function drawGoal(lean: string): HTMLElement | null {
-  const lines = goalMath(lean)
+function drawGoal(lean: string, isValue: boolean): HTMLElement | null {
+  const lines = goalMath(lean, isValue)
   if (!lines) return null
   const drawn = document.createElement('span')
   drawn.className = DRAWN

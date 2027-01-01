@@ -67,7 +67,7 @@ autocompletion, Rename, quick fixes, highlighting a name's uses, and Restart Fil
    CodeMirror's fixed keys so far: select line, bracket matching and others.
 
 ## If he asks: more arguments in MN
-What `use` is given is done (session 65; the `argument` kind in `scanner.ts`). `exists` takes the same, so would only need its name beside `use` there. `refine ⟨x + 1, ?_⟩` is another place for the same math, but mostly has proofs.
+What `use` is given is done (session 65), and so are `⟨…⟩` and the values of `set` and `let` (session 67; `TermKind` in `scanner.ts`). `exists` takes the same as `use`, so would only need its name beside it there.
 
 **Bracketed arguments:** drawing those such as the `(x - 1)` of `sq_nonneg (x - 1)` as real MN, as session 53's look for variables leaves them half in the math's font.
 The brackets show where they start and end; unbracketed ones stay text, as `mul_comm a b` would look like a product. It's a bigger step:

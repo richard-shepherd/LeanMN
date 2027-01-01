@@ -20,6 +20,12 @@ test.each(['ℝ', 'ℕ → ℕ', 'Even n', 'False', '', 'a✝ = b', '?m.12 = 3',
   (lean) => expect(goalMath(lean)).toBeNull(),
 )
 
+test('a value is drawn if it has some notation', () => {
+  expect(goalMath('p + (q - p) / 2', true)).toHaveLength(1)
+  for (const value of ['7', 'x', 'f x', 'fun x => x + 1']) expect(goalMath(value, true), value).toBeNull()
+  for (const type of ['ℝ × ℝ', 'p + q']) expect(goalMath(type), type).toBeNull()
+})
+
 test("Lean's line breaks are kept, with their indentation", () => {
   const lines = goalMath('a + b =\n    c')
   expect(lines!.map((line) => line.indent)).toEqual(['', '    '])

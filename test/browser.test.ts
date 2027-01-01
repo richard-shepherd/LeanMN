@@ -272,6 +272,46 @@ test('names, proofs and functions given to use', { timeout: 90_000 }, () =>
     ['use foo.bar h, Finset.range 3', 'use foo.bar h, Finset.range 3'],
   ]))
 
+test('values in ⟨…⟩', { timeout: 90_000 }, () =>
+  linesAre([
+    ['exact \\<a+(b-a)/2, h\\>\n', 'exact ⟨a + ((b - a)) / 2, h⟩'],
+    ['exact \\<a+b/2 , h, h\\>\n', 'exact ⟨a + b / 2, h, h⟩'],
+    // `\<-` is Lean's ←.
+    ['refine \\<\t-3a, \\<2x^2 , h\\>\\>\n', 'refine ⟨-3 * a, ⟨2 * x ^ 2, h⟩⟩'],
+    ['exact \\<h, a/b\\>\n', 'exact ⟨h, a / b⟩'],
+    ['exact \\<7, by simp\\>\n', 'exact ⟨7, by simp⟩'],
+    ['exact \\<a, by simp\\>\n', 'exact ⟨a, by simp⟩'],
+    ['exact \\<by simp, h\\>\n', 'exact ⟨by simp, h⟩'],
+    ['exact \\<x, hx, foo.bar h, f x\\>\n', 'exact ⟨x, hx, foo.bar h, f x⟩'],
+    ['have g : a=b := \\<a+1, h\\>\n', 'have g : a = b := ⟨a + 1, h⟩'],
+    ['obtain \\<a, hb\\> := h\n', 'obtain ⟨a, hb⟩ := h'],
+    ['rintro \\<\t-, hb\\>\n', 'rintro ⟨-, hb⟩'],
+  ]))
+
+test('values in ⟨…⟩ and after set are drawn', async () => {
+  await open(`example {p q : ℝ} (h : p < q) : ∃ x : ℝ, p < x ∧ x < q := by
+  set halfway : ℝ := p + (q - p) / 2 with h_halfway
+  have hp : p < halfway := by linarith only [h, h_halfway]
+  exact ⟨p + (q - p) / 2, ⟨hp, hq⟩⟩
+`)
+  const lines = await page.locator('.cm-line').evaluateAll((all) => all.map((line) => [line.querySelectorAll('.math').length, line.querySelectorAll('.math .ML__mfrac').length]))
+  expect(lines.slice(1, 4)).toEqual([[1, 1], [1, 0], [1, 1]])
+})
+
+test('the value after set and let', { timeout: 90_000 }, () =>
+  linesAre([
+    ['set m : \\R := a+(b-a)/2 with hm\n', 'set m : ℝ := a + ((b - a)) / 2 with hm'],
+    ['set m := 2a with hm\n', 'set m := 2 * a with hm'],
+    ['set m := a/2 \n', 'set m := a / 2'],
+    ['let m := \\sqrt x; simp', 'let m := √x; simp'],
+    ['let m := 7\n', 'let m := 7'],
+    ['set m := f x with hm\n', 'set m := f x with hm'],
+    ['let g := fun n \\mapsto n+1\n', 'let g := fun n ↦ n+1'],
+    ['let m := by simp', 'let m := by simp'],
+    ['let m := if a=b then x else y\n', 'let m := if a=b then x else y'],
+    ['let m := foo.bar h\n', 'let m := foo.bar h'],
+  ]))
+
 test("commands that are another symbol in Lean give Lean's, and names are read as Lean does", { timeout: 60_000 }, () =>
   linesAre([
     ['have g : s \\subset a := by simp', 'have g : s ⊆ a := by simp'],
@@ -1572,23 +1612,23 @@ test("the infoview's goals are drawn in MN, kept up to date, and put back as Lea
   const root = () => page.locator('#react_root').innerHTML()
   await page.evaluate(() => {
     const change = '<span class="inserted-text">2</span>'
-    const goal = goalHtml([['n', 'ℤ'], ['h', `<span>n ^ 2</span> = ${change}`], ['m', 'ℤ', 'n + 1']], 'n / 2 = 1')
+    const goal = goalHtml([['n', 'ℤ'], ['h', `<span>n ^ 2</span> = ${change}`], ['m', 'ℤ', 'n + 1'], ['k', 'ℤ × ℤ', '7']], 'n / 2 = 1')
     // The one in a message stays as it is.
     document.querySelector('#react_root')!.innerHTML = `${goal}<pre>${goal}</pre>`
   })
   const before = await root()
   await page.evaluate(() => goals.set(true))
-  expect(await drawn()).toEqual(['n ^ 2 = 2', 'n / 2 = 1'])
-  expect(await page.locator('.mn-hidden').count()).toBe(2)
+  expect(await drawn()).toEqual(['n ^ 2 = 2', 'n + 1', 'n / 2 = 1'])
+  expect(await page.locator('.mn-hidden').count()).toBe(3)
   expect(await page.locator('.mn-drawn.inserted-text').count()).toBe(1)
   expect(await page.locator('.mn-hidden').first().isVisible()).toBe(false)
 
   // As React does it: text changed in place, and elements removed.
   await page.evaluate(() => void (document.querySelector('[data-is-goal] .font-code')!.firstChild!.nodeValue = 'Even n'))
-  await vi.waitFor(async () => expect(await drawn()).toEqual(['n ^ 2 = 2']))
+  await vi.waitFor(async () => expect(await drawn()).toEqual(['n ^ 2 = 2', 'n + 1']))
   expect(await page.locator('[data-is-goal] .font-code').first().isVisible()).toBe(true)
   await page.evaluate(() => void (document.querySelector('[data-is-goal] .font-code')!.firstChild!.nodeValue = 'n / 2 = 1'))
-  await vi.waitFor(async () => expect(await drawn()).toEqual(['n ^ 2 = 2', 'n / 2 = 1']))
+  await vi.waitFor(async () => expect(await drawn()).toEqual(['n ^ 2 = 2', 'n + 1', 'n / 2 = 1']))
   await page.evaluate(() => goals.set(false))
   expect((await root()).replaceAll(' class=""', '')).toBe(before)
   await page.evaluate(() => goals.set(true))

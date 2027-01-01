@@ -5,7 +5,7 @@
  * user a Ctrl+M or a Ctrl+L, so leave doubtful places as text.
  */
 import { declarationsOf } from '../core/declarations.ts'
-import { findMathPlaces } from '../core/scanner.ts'
+import { findMathPlaces, isTermKind } from '../core/scanner.ts'
 import { namesFor } from '../core/scope.ts'
 
 /** Statements whose `:` is followed by a type rather than by math. */
@@ -32,13 +32,13 @@ const OPERATOR = /^[-+*/^=≠<>≤≥∧∨•]$/
 export function findSlot(text: string, pos: number, key: string): number | null {
   const lineEnd = text.indexOf('\n', pos)
   const after = text.slice(pos, lineEnd < 0 ? text.length : lineEnd)
-  if (!/^\s*($|[)}\],;]|:=|--)/.test(after)) return null
+  if (!/^\s*($|[)}\]⟩,;]|:=|--)/.test(after)) return null
 
   const at = pos + 1
   const probed = `${text.slice(0, pos)} ${key === '_' ? '_ = x' : 'x'} ${text.slice(pos)}`
   const range = findMathPlaces(probed, 'all').findLast((r) => r.start <= at && at < r.end)
   if (!range) return null
-  if (/^\s*[,;]/.test(after) && range.kind !== 'argument') return null
+  if (/^\s*[,;]/.test(after) && !isTermKind(range.kind)) return null
   // Up to the key, from the start of its declaration, as nothing before that matters.
   const { start, declaration } = declarationsOf(probed).findLast((d) => d.start < at)!
   const before = declaration.tokens.filter((t) => t.start + start < at)
@@ -57,8 +57,10 @@ export function findSlot(text: string, pos: number, key: string): number | null 
     // A letter could start a name, as in `by_cases h : `, unless it's already a number's.
     return /[\d(|\\∀∃¬-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
   }
-  if (range.kind === 'argument') {
-    // After `use`, a capital is more likely a set or a lemma, and an `h` a proof, unless it's already a number's or a function's name.
+  // In `⟨…⟩`, most things are proofs, and `\` may be for another `⟨`.
+  if (range.kind === 'item') return /[\d-]/.test(key) || namesFor(text, pos, pos).get(key) === 'value' ? pos : null
+  if (isTermKind(range.kind)) {
+    // After `use` or `set x :=`, a capital is more likely a set or a lemma, and an `h` a proof, unless it's already a number's or a function's name.
     const name = namesFor(text, pos, pos).get(key)
     return /[\d(|\\-]/.test(key) || name === 'value' || name === 'function' || (key !== 'h' && /\p{Ll}/u.test(key)) ? pos : null
   }
@@ -99,10 +101,10 @@ export function endsWithWord(text: string, pos: number, typed: string): boolean 
   })
 }
 
-/** Whether the expression from `start` to `end`, which may be empty, is one that `use` is given, so that a comma ends it. */
-export function isArgument(text: string, start: number, end: number): boolean {
+/** Whether the expression from `start` to `end`, which may be empty, is a value by itself, such as what `use` is given, so that a comma ends it. */
+export function isValue(text: string, start: number, end: number): boolean {
   const probed = `${text.slice(0, start)} x ${text.slice(end)}`
-  return findMathPlaces(probed, 'all').some((r) => r.kind === 'argument' && r.start === start + 1)
+  return findMathPlaces(probed, 'all').some((r) => isTermKind(r.kind) && r.start === start + 1)
 }
 
 /** The index of the bracket that's still open at the end, or -1. */

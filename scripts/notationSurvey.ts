@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { fromLatex, matchSpelling } from '../src/core/fromLatex.ts'
 import { tokenize } from '../src/core/lexer.ts'
-import { findMathRanges } from '../src/core/scanner.ts'
+import { findMathRanges, isTermKind } from '../src/core/scanner.ts'
 import { UnsupportedError, parseExpr } from '../src/core/parser.ts'
 import { meaningOf } from '../src/editor/rawLean.ts'
 import { namesForPiece } from '../src/editor/convertEdit.ts'
@@ -121,7 +121,7 @@ function survey(files: string[], famousNames: ReadonlySet<string>): Counts {
     }
     if (file.replaceAll('\\', '/').startsWith(ARCHIVE) && famousNames.size) continue
     for (const { kind, start, end, expr, problem } of ranges) {
-      if (kind === 'argument') continue
+      if (isTermKind(kind)) continue
       const source = text.slice(start, end)
       if (expr) drawn++
       else if (!STATEMENT.test(source)) types++

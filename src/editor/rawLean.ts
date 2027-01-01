@@ -23,7 +23,7 @@ const AFTER_WORD = new RegExp(`(?<![\\p{L}\\p{N}_'.])(${WORDS.join('|')}) +$`, '
 export const lastWord = (before: string): string => AFTER_WORD.exec(before)?.[0] ?? ''
 
 /**
- * Whether `before` is the `by` that starts a proof given to `use`, now that `key` comes after it. Elsewhere `by` only ends math, so at the
+ * Whether `before` is the `by` that starts a proof given to `use` or in `⟨…⟩`, now that `key` comes after it. Elsewhere `by` only ends math, so at the
  * start it's a product, if `b` and `y` are variables. At Enter it could be either, but the first thing given is rarely a proof.
  */
 export const startsProof = (before: string, key: string, isFirst: boolean): boolean =>

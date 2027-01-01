@@ -67,6 +67,15 @@ describe('where math opens', () => {
     ['x', 'example : a = b := by\n  use a +\n    |', 'continue'],
     ['h', 'example (h : ℝ) : a = b := by\n  use |', 'new'],
     ['A', 'example (A : ℝ) : a = b := by\n  use |', 'new'],
+    ['x', 'example : a = b := by\n  set m : ℝ := |', 'new'],
+    ['(', 'example : a = b := by\n  let m := |\n  simp', 'new'],
+    ['\\', 'example : a = b := by\n  set m := |', 'new'],
+    ['2', 'example : a = b := by\n  exact ⟨|', 'new'],
+    ['-', 'example : a = b := by\n  exact ⟨|⟩', 'new'],
+    ['p', 'example (p : ℝ) : a = b := by\n  exact ⟨|⟩', 'new'],
+    ['p', 'example (p : ℝ) : a = b := by\n  refine ⟨2, ⟨|, hp⟩⟩', 'new'],
+    ['p', 'example (p : ℝ) : a = b := by\n  use ⟨|', 'new'],
+    ['b', 'example : a = b := by\n  exact ⟨a +\n    |', 'continue'],
     // Once the symbol is known, it says more than the name.
     ['∀', 'example (pos : |', 'new'],
     ['¬', 'example (n : |)', 'new'],
@@ -115,6 +124,17 @@ describe('where typing stays as text', () => {
     ['_', 'example : a = b := by\n  use |'],
     ['x', 'example : a = b := by\n  use x |'],
     ['x', 'example : a = b := by\n  foo |, hx'],
+    ['h', 'example : a = b := by\n  set m := |'],
+    // Most things in these are proofs.
+    ['x', 'example : a = b := by\n  exact ⟨|'],
+    ['p', 'example (p : a = b) : a = b := by\n  exact ⟨|'],
+    ['(', 'example : a = b := by\n  exact ⟨2, |'],
+    ['\\', 'example : a = b := by\n  exact ⟨2, |'],
+    ['⟨', 'example : a = b := by\n  exact ⟨2, |'],
+    ['p', 'example (p : ℝ) : a = b := by\n  exact ⟨p |'],
+    ['p', 'example (p : ℝ) : a = b := by\n  obtain ⟨|'],
+    ['-', 'example : a = b := by\n  rintro x ⟨|⟩'],
+    ['p', 'example (p : ℝ) : a = b := by\n  rcases h with ⟨|⟩'],
     // The next case, or a pattern.
     ['|', `${step}|`],
     ['|', 'example : a = b := by\n  induction n with\n  |'],
@@ -135,6 +155,8 @@ describe('words that end the math', () => {
     ['change a = b|', 'at'],
     ['suffices h : a = b|', 'by'],
     ['exact if a = b|', 'then'],
+    ['set m := a / 2|', 'with'],
+    ['set m := a / 2|', 'at'],
   ])('%j, %s', (text, typed) => expect(ends(`example : a = b := by\n  ${text}`, typed)).toBe(true))
 
   test.each([

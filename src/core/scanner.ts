@@ -1,6 +1,6 @@
 /**
- * Finds where the math is in a Lean file, by its syntax alone: it knows the words that math follows (`have h :`, `show`, `calc`, `use`), and
- * the brackets and indentation that end it, but not what anything means. `slot.ts` uses it too, to tell where typing starts math.
+ * Finds where the math is in a Lean file, by its syntax alone: it knows the words that math follows (`have h :`, `show`, `calc`, `use`,
+ * `set x :=`), what's in `⟨…⟩`, and the brackets and indentation that end it, but not what anything means. `slot.ts` uses it too, to tell where typing starts math.
  *
  * It's run after each edit, on the declaration that was changed (`declarations.ts`), so it has to cope with unfinished code, and be quick. What it misses, or what
  * doesn't parse, stays as text. Not handled: math as an argument of a term, or of a tactic other than `use`, as in `exact foo (a + b)`, and tactics
@@ -17,9 +17,14 @@ import { isStatement, type Expr } from './tree.ts'
 /**
  * `have` is for any statement after a name in a proof, as in `by_cases h : a = b`. `condition` is for one
  * with no name, where there could be one, as in `if a < b then`, and for the body of a definition.
- * `let` is for what's nearly always a type. `argument` is for each thing that `use` is given, which can be a value or a proof.
+ * `let` is for what's nearly always a type. `argument` is for each thing that `use` is given, and `item` for each thing in `⟨…⟩`, which
+ * can be a value or a proof. `value` is for what `set` or `let` gives a name to.
  */
-export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc' | 'condition' | 'let' | 'argument'
+export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc' | 'condition' | 'let' | TermKind
+type TermKind = 'argument' | 'item' | 'value'
+
+/** Whether it's for a value rather than a statement, and so is only drawn if it has some notation. */
+export const isTermKind = (kind: RangeKind | undefined): kind is TermKind => kind === 'argument' || kind === 'item' || kind === 'value'
 
 /** A stretch of the file that holds a math statement. */
 export interface MathRange {
@@ -45,13 +50,22 @@ const NAMED_STATEMENTS: Record<string, Set<string>> = {
 const IF_ENDS = new Set(['then', 'else', ':=', '=>', ';', 'by'])
 /** What can come after the arguments of `use`. */
 const USE_ENDS = new Set([';', '<;>'])
+/** What can come after the value in `set x := a + b with h at g`, and in `if let some x := a then`. */
+const VALUE_ENDS = new Set(['with', 'at', 'then', ';', '<;>'])
+/** Words and symbols that patterns follow, as in `obtain ⟨x, hx⟩`, `rcases h with ⟨x, hx⟩ | ⟨y, hy⟩` and `fun ⟨x, y⟩ ↦ x`. */
+const PATTERN_STARTS = new Set(['obtain', 'have', 'haveI', 'replace', 'let', 'letI', 'intro', 'intros', 'rintro', 'ext', 'with', 'fun', 'λ', '|'])
+/** Symbols that can be between those and a pattern. */
+const IN_PATTERNS = new Set([',', '-', '@', '(', '⟨', '[', '{'])
+/** Symbols that are followed by names and a comma of their own, as in `∑ i, f i`. */
+const BINDERS = new Set(['∀', '∃', '∑', "∑'", '∏', "∏'", '∫', '∫⁻', '∮', '⨍', '⋃', '⋂', '⨆', '⨅'])
 const BODY_ENDS = new Set(['where', 'deriving', 'termination_by', 'decreasing_by'])
 const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '⦄', '⟨': '⟩' }
 const CLOSERS = new Set(Object.values(CLOSER))
 
 /**
  * Finds the math in a Lean file: hypothesis types, goals, calc steps, the statements after `have`, `obtain`,
- * `show`, `by_cases` and so on, the conditions of `if`, definitions that are statements, and what `use` is given.
+ * `show`, `by_cases` and so on, the conditions of `if`, definitions that are statements, and values: what `use` is given, what's in
+ * `⟨…⟩`, and what's after `set x :=`.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
@@ -81,6 +95,8 @@ function movedBy<T>(by: number, node: T): T {
 
 function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
   const ranges: MathRange[] = []
+  /** Where the statements and types are, including those that stay as text, and the values that are drawn. */
+  const whole: { start: number; end: number }[] = []
 
   const is = (i: number, value: string) => tokens[i]?.kind !== 'string' && tokens[i]?.text === value
   const isCalcContinuation = (i: number) =>
@@ -105,10 +121,11 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
     const part = tokens.slice(from, to)
     const range = { kind, start: part[0]!.start, end: part.at(-1)!.end }
     const result = tryParse(part)
+    if (!isTermKind(kind) || (include === 'math' && typeof result !== 'string' && hasNotation(result))) whole.push(range)
     // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as math yet.
     // A calc block may start with a bare term, so calc steps don't need a relation.
     if (include !== 'all' && typeof result !== 'string') {
-      const isMath = kind === 'calc' || (kind === 'argument' ? hasNotation(result) : isStatement(result) || result.kind === 'paren')
+      const isMath = kind === 'calc' || (isTermKind(kind) ? hasNotation(result) : isStatement(result) || result.kind === 'paren')
       if (!isMath) return
     }
     ranges.push(typeof result === 'string' ? { ...range, expr: null, problem: result } : { ...range, expr: result })
@@ -169,10 +186,45 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
     add('calc', from, findOutsideBrackets(from, (i) => is(i, ':=') || (i > from && isCalcContinuation(i))))
   }
 
+  /** Reads values with commas between them, starting at `from`, up to where `isEnd` holds or a closing bracket. */
+  const values = (kind: TermKind, from: number, isEnd: (i: number) => boolean) => {
+    for (;;) {
+      let binders = 0
+      const to = findOutsideBrackets(from, (i) => {
+        if (BINDERS.has(tokens[i]!.text)) binders++
+        return isEnd(i) || (is(i, ',') && binders-- <= 0)
+      })
+      add(kind, from, to)
+      if (!is(to, ',')) return
+      from = to + 1
+    }
+  }
+
+  /** Whether the bracket at `i` is in a pattern, which gives names to things, rather than in a term. Goes back to what it's given to. */
+  const isPattern = (i: number): boolean => {
+    for (let j = i - 1; j >= 0; j--) {
+      const { kind, text, firstOnLine } = tokens[j]!
+      if (kind === 'string') return false
+      if (PATTERN_STARTS.has(text)) return true
+      if (CLOSERS.has(text)) {
+        let depth = 1
+        while (depth > 0 && --j >= 0) depth += CLOSERS.has(tokens[j]!.text) ? 1 : tokens[j]!.text in CLOSER ? -1 : 0
+      } else if (kind === 'sym' ? !IN_PATTERNS.has(text) : firstOnLine) return false
+    }
+    return false
+  }
+
+  /** What's in `⟨…⟩`. In a statement, that's drawn with the rest, or is text like the rest. */
+  const anonymous = (i: number) => {
+    const { start } = tokens[i]!
+    if (!whole.some((r) => r.start <= start && start < r.end) && !isPattern(i)) values('item', i + 1, () => false)
+  }
+
   /** `change` isn't a reserved word, so it only counts where a tactic can start. */
   const isTactic = (i: number) => tokens[i]!.firstOnLine || ['·', '.', 'by', ';', '<;>', '=>'].includes(tokens[i - 1]!.text)
 
   tokens.forEach((token, i) => {
+    if (is(i, '⟨')) anonymous(i)
     if (token.kind !== 'ident') return
     if (STATEMENTS.has(token.text)) {
       const { colon, end } = signature('goal', i + 1, (t) => t.firstOnLine && t.col === 0 && t.kind === 'ident')
@@ -183,7 +235,9 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
       // `obtain h1 | h2 : a ∨ b := h` is like `have`, but with a pattern in place of the name.
       signature('have', i + 1, (t) => t.firstOnLine && t.col <= token.col)
     } else if (token.text === 'let' || token.text === 'letI' || (token.text === 'set' && isTactic(i))) {
-      signature('let', i + 1, (t) => t.text === '←' || t.text === '<-' || (t.firstOnLine && t.col <= token.col))
+      const isOutdented = (t: Token) => t.firstOnLine && t.col <= token.col
+      const { end } = signature('let', i + 1, (t) => t.text === '←' || t.text === '<-' || isOutdented(t))
+      if (is(end, ':=')) add('value', end + 1, findOutsideBrackets(end + 1, (j) => VALUE_ENDS.has(tokens[j]!.text) || isOutdented(tokens[j]!)))
     } else if ((token.text === 'intro' || token.text === 'rintro') && isTactic(i)) {
       // Anything but names and patterns is what comes after, as in `by intro x, h`.
       const isPattern = (t: Token) => t.kind !== 'sym' || t.text in CLOSER || ['@', '-', ':'].includes(t.text)
@@ -201,13 +255,7 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
       const isEnd = (j: number) => SHOW_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
       add('show', i + 1, findOutsideBrackets(i + 1, isEnd))
     } else if ((token.text === 'use' || token.text === 'use!') && (isTactic(i) || is(i - 1, '('))) {
-      const isEnd = (j: number) => USE_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
-      for (let from = i + 1; ; ) {
-        const to = findOutsideBrackets(from, (j) => is(j, ',') || isEnd(j))
-        add('argument', from, to)
-        if (!is(to, ',')) break
-        from = to + 1
-      }
+      values('argument', i + 1, (j) => USE_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col))
     } else if (token.text === 'calc' && tokens[i + 1] && !isCalcContinuation(i + 1)) {
       calcStep(i + 1)
     } else if (isCalcContinuation(i)) {
@@ -222,10 +270,10 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
 }
 
 /**
- * Whether something given to `use` is worth drawing. Names, numbers and `f x` would look much the same, and may be proofs, as `⟨x, hx⟩`
+ * Whether a value is worth drawing. Names, numbers and `f x` would look much the same, and may be proofs, as `⟨x, hx⟩`
  * nearly always has one. A `fun` is more often a program than math.
  */
-function hasNotation(e: Expr): boolean {
+export function hasNotation(e: Expr): boolean {
   if (e.kind === 'paren' || e.kind === 'typed') return hasNotation(e.body)
   return !['num', 'name', 'hole', 'app', 'field', 'anonymous', 'fun'].includes(e.kind)
 }

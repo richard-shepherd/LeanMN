@@ -31,6 +31,8 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   A few names mean what they do in math, not in Lean: `\times`, `\cdot`, `\ast`, `\div`, `\frac`, `\equiv` (≡), `\Rightarrow` (→), `\Leftrightarrow` (↔) and `\int` (∫).
 - Typing where math belongs, such as a calc step or after `(h : ` or `by_cases h : `, opens a math field. After a calc step, `|` doesn't, as it may start the next case. `:`, `)` or `]` ends it and carries on in the text, and so do words such as `by` and `at`. In brackets, or after `∃ x`, a `:` is for a type, as in `(n : ℝ)`.
 - After `use`, each thing it's given is math of its own, as in `use x + 1, 2 * x`, and a comma ends it. Names, numbers, `f x`, `fun` and proofs stay as Lean. A capital, or an `h`, is typed as text, unless it's a variable.
+  The value after `set x := ` or `let x := ` is the same.
+- In `⟨…⟩`, each thing is drawn by the same rule, as in `exact ⟨(a + b) / 2, h1, h2⟩`. As most are proofs, only a digit, a `-` or a number variable opens a math field. Other math is drawn once it's typed.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `if x = 1 then …`, does that by itself, and stays as you typed it.
@@ -51,7 +53,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
   see why. Other mistakes are left for Lean to report.
 - Rest the mouse on any math to see its Lean source and, beyond it, Lean's info about the symbol under the mouse, with the part of the Lean it's about highlighted.
   A fraction's line is its `/`. An exponent is only itself, as `x²` has no `^` to point at.
-- Variables in the text around the math, and numbers given as arguments or to `use`, look as they do in math, such as the `x` and `1` of
+- Variables in the text around the math, and numbers given as arguments or by themselves (to `use`, in `⟨…⟩`, or after `set x :=`), look as they do in math, such as the `x` and `1` of
   `exact eq_or_ne x 1`. They're still typed and edited as text. Hypotheses stay as code, going by names such as `h1` where the type doesn't show it.
   ℕ, ℤ, ℚ, ℝ and ℂ are the other way round: in math, they look as they do in the text.
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
@@ -136,7 +138,7 @@ Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopen
 in LeanMN is the Lean extension's again, for the standard infoview. Its settings are the Lean
 extension's (`lean4.infoview.*`), shared with the standard infoview, which stays for text editors.
 
-The **MN / Lean** switch at the top of the infoview draws its goals and hypotheses in mathematical notation, or shows them
+The **MN / Lean** switch at the top of the infoview draws its goals and hypotheses, and the values of `set` and `let` variables, in mathematical notation, or shows them
 as Lean has them. The choice is kept in the `leanMN.infoview.mathNotation` setting (MN by default), and **LeanMN: Toggle
 Infoview Between MN and Lean** changes it too. In MN, resting the mouse on some math shows its Lean, and if a tactic changed
 part of it, all of it is highlighted. Lean's own hovers and clicks need Lean. Messages, and anything LeanMN doesn't draw, such as

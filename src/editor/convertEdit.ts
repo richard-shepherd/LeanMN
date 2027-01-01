@@ -1,7 +1,7 @@
 import { fromLatex, matchSpelling } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
 import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.ts'
-import { findMathPlaces } from '../core/scanner.ts'
+import { findMathPlaces, isTermKind } from '../core/scanner.ts'
 import { namesFor, namesInComment, type Names } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
 import { toLeanAsRead } from '../core/toLean.ts'
@@ -97,6 +97,9 @@ function isDrawable(text: string, start: number, end: number): boolean {
   if (!expr) return false
   const isMath = isStatement(expr) || expr.kind === 'app' || expr.kind === 'paren'
   // These needn't be statements.
-  const isTerm = () => ['calc', 'argument'].includes(findMathPlaces(text, 'all').find((r) => r.start === start)?.kind ?? '')
+  const isTerm = () => {
+    const kind = findMathPlaces(text, 'all').find((r) => r.start === start)?.kind
+    return kind === 'calc' || isTermKind(kind)
+  }
   return (isMath || isTerm()) && toLatexLines(expr, own) !== null
 }

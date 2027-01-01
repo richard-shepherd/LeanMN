@@ -72,6 +72,17 @@ test('the infoview draws goals in MN, following the cursor, and goes back to Lea
     await waitFor('the goal drawn', drawn, (all) => all.join() === 'a = a', 10_000)
     api.select(uri, at(1, 2))
     await waitFor('the goal before `subst h` drawn', drawn, (all) => all.join() === 'a = b,b = a')
+    // The value of a `let`, which Lean shows after the variable's type.
+    const edit = new vscode.WorkspaceEdit()
+    edit.insert(uri, new vscode.Position(1, 0), '  let m := a + 1\n')
+    await vscode.workspace.applyEdit(edit)
+    api.select(uri, at(2, 2))
+    await waitFor('the value drawn', drawn, (all) => all.includes('a + 1') && all.length === 3)
+    const back = new vscode.WorkspaceEdit()
+    back.delete(uri, new vscode.Range(1, 0, 2, 0))
+    await vscode.workspace.applyEdit(back)
+    api.select(uri, at(1, 2))
+    await waitFor('the goal as it was', drawn, (all) => all.join() === 'a = b,b = a')
     // The fonts are in our own folder, and must load from there.
     assert.ok(await frame.evaluate(async () => (await document.fonts.load('italic 16px KaTeX_Math')).length > 0), "The math font didn't load")
     // The settings for how the math looks.

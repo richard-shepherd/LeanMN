@@ -64,7 +64,7 @@ import { convertEdit, namesForPiece, tidied } from './convertEdit.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, withoutBackticks, type Piece } from './pieces.ts'
-import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot, isArgument } from './slot.ts'
+import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot, isValue } from './slot.ts'
 import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord, latexOf, startsProof } from './rawLean.ts'
 import { carryOnKeys, fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
@@ -871,8 +871,9 @@ export const hostBindsKeys = Facet.define<boolean, boolean>({ combine: (values) 
 export const runMathCommand = (view: EditorView, command: 'editAsMath' | 'editAsLean'): boolean =>
   command === 'editAsMath' ? editAsMath(view) : editAsLean(view)
 
-const isGivenToUse = (view: EditorView, piece: Piece): boolean =>
-  !piece.place && isArgument(view.state.doc.toString(), piece.expression, endOfExpression(view.state.field(mathState).pieces, piece))
+/** Whether it's a value by itself: what `use` is given, in `⟨…⟩`, or after `set x :=`. */
+const isByItself = (view: EditorView, piece: Piece): boolean =>
+  !piece.place && isValue(view.state.doc.toString(), piece.expression, endOfExpression(view.state.field(mathState).pieces, piece))
 
 /** Deals with keys that finish with a field and carry on in the text. Returns false for any others. */
 function endField(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
@@ -936,8 +937,8 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
       return true
     }
   }
-  const isArgumentEnd = /^[,;]$/.test(key) && isGivenToUse(view, piece)
-  if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place, isArgumentEnd)) return false
+  const isValueEnd = /^[,;]$/.test(key) && isByItself(view, piece)
+  if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place, isValueEnd)) return false
   if (key === ':' && !piece.place && typedText(field)) {
     // After something that isn't finished, as in `∑' n : ℕ`, it can't be the start of `:=`.
     const { problem, isFinished } = convertEdit(view.state.doc.toString(), piece, endOfExpression(pieces, piece), latex)
@@ -1060,7 +1061,7 @@ function becomesLean(view: EditorView, field: MathfieldElement, event: KeyboardE
   const typed = typedText(field)
   if (!typed || field.mode !== 'math') return false
   const { before } = typed
-  if (typed.after === '' && startsProof(before, key, !/,\s*$/.test(view.state.sliceDoc(0, editing.piece.from))) && isGivenToUse(view, editing.piece)) {
+  if (typed.after === '' && startsProof(before, key, !/,\s*$/.test(view.state.sliceDoc(0, editing.piece.from))) && isByItself(view, editing.piece)) {
     return editAsLean(view, { before: isCharacter ? before + key : before.trimEnd(), after: '' }, isCharacter ? turnedFrom(view, field, typed) : undefined)
   }
   if (!isCharacter) return false
@@ -1273,6 +1274,8 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
   if (!main.empty || typing) return false
   if ((key === '_' || key === '^') && startIntegral(view, key)) return true
   if (startStatement(view, key)) return true
+  // With the `⟨` there, the key is dealt with as after any other.
+  if (endsAngle(view, key) && finishAbbreviation(view)) return typeMath(event, view)
   // Next to math in a comment, typing is more of the comment.
   const pieces = allPieces.filter((p) => !p.place)
   const canBeMath = /[^\s:;,)\]}]/.test(key)
@@ -1356,6 +1359,16 @@ function startStatement(view: EditorView, key: string): boolean {
     typeInto(field, key, () => namesInField(view))
   }
   return true
+}
+
+/** Whether `key` finishes the `\<` of a `⟨`, and opens a field in it. */
+function endsAngle(view: EditorView, key: string): boolean {
+  const before = lineBefore(view)
+  const found = replaceAbbreviation(before, key)
+  if (found?.insert !== '⟨') return false
+  const { head } = view.state.selection.main
+  const from = head - found.length
+  return findSlot(`${view.state.sliceDoc(0, from)}⟨${view.state.sliceDoc(head)}`, from + 1, key) === from + 1
 }
 
 /**

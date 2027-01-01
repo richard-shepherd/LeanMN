@@ -21,6 +21,8 @@ test('every number that use is given, but not those in other lists', () => {
   expect(inProof('use -6, 5, x, 2.5')).toBe('5 _x_ 2.5')
   expect(inProof('use 6,\n    5\n  norm_num')).toBe('6 5')
   expect(inProof('constructor <;> use 6, 5 <;> simp')).toBe('6 5')
+  expect(inProof('exact ⟨-6, 5, ⟨4, foo⟩⟩')).toBe('5 4')
+  expect(inProof('set m := 5 with hm')).toBe('_m_ 5')
   expect(inProof('rcases foo with 6, 5')).toBe('')
   expect(inProof('simp [foo, 5]')).toBe('')
 })

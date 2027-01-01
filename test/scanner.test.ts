@@ -53,7 +53,7 @@ test('intro and rintro', () => {
   expect(scan('  rintro x (h : a = b) ⟨y, hy : y < 1⟩\n  simp')).toEqual(['hypothesis: a = b', 'hypothesis: y < 1'])
   expect(scan('  intro x (h : x ∈ s)\n  exact (g : a = b)')).toEqual(['hypothesis: x ∈ s'])
   expect(scan('  exact f (by intro x) (g : a = b)')).toEqual([])
-  expect(scan('  exact ⟨by intro x, (g : a = b)⟩')).toEqual([])
+  expect(scan('  exact ⟨by intro x, (g : a = b)⟩').filter((r) => !r.startsWith('!'))).toEqual([])
 })
 
 test('variable', () => {
@@ -97,10 +97,51 @@ test('each thing given to use, if it has some notation', () => {
   expect(scan('  use (0, 1), {0}, f (a, b) + 1')).toEqual(['argument: (0, 1)', 'argument: {0}', 'argument: f (a, b) + 1'])
   expect(scan('  use a +\n    b, c * d\n  simp')).toEqual(['argument: a +\n    b', 'argument: c * d'])
   // Names, numbers, functions and proofs.
-  expect(scan('  use 7, x, (x : ℝ), f x, max a (b + 1), hx, (hx), h.le, _, ⟨x + 1, hx⟩, fun n ↦ n + 1, by simp, (by simp)\n  simp')
+  expect(scan('  use 7, x, (x : ℝ), f x, max a (b + 1), hx, (hx), h.le, _, ⟨x, hx⟩, fun n ↦ n + 1, by simp, (by simp)\n  simp')
     .filter((r) => !r.startsWith('!'))).toEqual([])
   expect(scan('  use\n  simp')).toEqual([])
   expect(scan('  exact foo.use a + b')).toEqual([])
+})
+
+const drawn = (text: string) => scan(text).filter((r) => !r.startsWith('!'))
+
+test('each thing in ⟨…⟩, if it has some notation', () => {
+  expect(drawn('  exact ⟨p + (q - p) / 2, hp, hq⟩')).toEqual(['item: p + (q - p) / 2'])
+  expect(drawn('  refine ⟨-x, ⟨a * b, ?_⟩, by simp⟩\n  simp')).toEqual(['item: -x', 'item: a * b'])
+  expect(drawn('  have g : P := foo h ⟨x ^ 2,\n    a + b⟩')).toEqual(['item: x ^ 2', 'item: a + b'])
+  expect(drawn('  obtain ⟨x, hx⟩ := foo ⟨a + b, h⟩')).toEqual(['item: a + b'])
+  expect(drawn('  rcases foo ⟨a + b, h⟩ with ⟨x, hx⟩')).toEqual(['item: a + b'])
+  expect(drawn('  intro x\n  exact ⟨a + b, h⟩')).toEqual(['item: a + b'])
+  expect(drawn('  exact fun ⟨x, hx⟩ ↦ ⟨x + 1, hx⟩')).toEqual(['item: x + 1'])
+  // A sum's own comma.
+  expect(drawn('  exact ⟨∑ i ∈ s, f i + 1, h⟩')).toEqual(['item: ∑ i ∈ s, f i + 1'])
+  expect(drawn('  exact ⟨x, f x, hx, h.1, _, fun n ↦ n + 1⟩')).toEqual([])
+})
+
+test('⟨…⟩ in something drawn, or in a statement that stays as text, is not found by itself', () => {
+  expect(scan('  use f ⟨n + 1, h⟩ + 2')).toEqual(['argument: f ⟨n + 1, h⟩ + 2'])
+  expect(scan('  have g : f ⟨n + 1, h⟩ = 2 := foo')).toEqual(['have: f ⟨n + 1, h⟩ = 2'])
+  expect(scan('  have g : ↥(f ⟨n + 1, h⟩) = 2 := foo')).toEqual(['!have: ↥(f ⟨n + 1, h⟩) = 2'])
+  expect(scan('example (x : Foo ⟨n + 1, h⟩) : a = b := c')).toEqual(['goal: a = b'])
+})
+
+test('patterns have names, not values', () => {
+  const items = (text: string) => findMathRanges(text, 'all').filter((r) => r.kind === 'item').map((r) => text.slice(r.start, r.end))
+  for (const pattern of ['obtain ⟨x, ⟨y, hy⟩⟩ := h', 'rintro x ⟨-, h⟩ (⟨y, hy⟩ | ⟨z, hz⟩)', 'rintro x\n    ⟨y, hy⟩', 'rcases h with ⟨x, hx⟩ | ⟨y, hy⟩', 'have ⟨x, hx⟩ := h', 'let ⟨x, y⟩ := p',
+    'exact fun x ⟨y, hy⟩ ↦ hy', 'match p with\n  | ⟨x, y⟩ => x'])
+    expect(items(`  ${pattern}`), pattern).toEqual([])
+  expect(items('  intro x\n  exact ⟨y, hy⟩')).toEqual(['y', 'hy'])
+})
+
+test('what set and let give a name to', () => {
+  expect(scan('  set m : ℝ := p + (q - p) / 2 with hm\n  simp')).toEqual(['value: p + (q - p) / 2'])
+  expect(scan('  set m := a * b with ← hm at h')).toEqual(['value: a * b'])
+  expect(scan('  let m := a +\n    b\n  simp')).toEqual(['value: a +\n    b'])
+  expect(scan('by let m := a - b; exact h')).toEqual(['value: a - b'])
+  expect(scan('  let f (x : ℝ) := x ^ 2\n  f 1')).toEqual(['value: x ^ 2'])
+  expect(scan('  if let some x := f (a + b) then 1 else 2')).toEqual([])
+  expect(drawn('  let m := 7\n  let f := fun x ↦ x + 1\n  let g := f x\n  let y ← a + b\n  let z : ℝ')).toEqual([])
+  expect(scan('example (h : set = 1) : a = b := by\n  simp [set] at h')).toEqual(['hypothesis: set = 1', 'goal: a = b'])
 })
 
 test('calc starting with a bare term', () => {

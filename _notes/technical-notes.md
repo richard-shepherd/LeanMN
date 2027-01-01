@@ -250,7 +250,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **How:** React owns the infoview's elements, so `drawGoals.ts` changes none of them but for a class that hides Lean's
   text. The drawn math is an extra element just after it. A `MutationObserver` redraws before the browser paints.
 - **What it relies on** in the infoview's markup (checked with v0.0.247): `[data-is-goal]` for the goal, `.goal-hyp` for a
-  hypothesis's names, a `span.font-code` child for each type and value, and messages being in a `pre`. If an update
+  hypothesis's names, a `span.font-code` child for each type and value, in that order (a value is drawn if it has an operator, but a type such as `ℝ × ℝ` isn't), and messages being in a `pre`. If an update
   changes these, goals stay as Lean's text, and `npm run test:lean` fails.
 - **The style sheets** are bundled by esbuild into `dist/infoview/infoview.css`, with the math fonts beside it.
 - **Tests:** `goalMath.test.ts`; a browser test on made-up infoview markup (`test/page/infoview.html`); and one in
@@ -449,7 +449,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 ## Which math is scanned, and the surveys
 - **Places** (`src/core/scanner.ts`): `have`, `obtain`, `by_cases`, `suffices`, `replace`, `wlog`, `haveI`, `let`/`set` with
   a statement as the type, hypotheses in `rintro`, `intro` and `variable`, `if … then`, and a `def`'s body when it's a
-  statement (or its type is `Prop`), and what `use` is given (not a statement, so `npm run survey` leaves it out of its count). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
+  statement (or its type is `Prop`), and values: what `use` is given, what's in `⟨…⟩`, and what's after `set x :=` (not statements, so `npm run survey` leaves them out of its count). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
   name could come first (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-`, `|`, `\`, `∀`, `∃`, `¬`
   or a number variable's letter opens it; other math is drawn once it's typed.
 - **`npm run survey:places`** counts `=`, `≤`, `∀` etc. outside the places scanned. After session 32, inside: the book
@@ -509,6 +509,9 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   *Formalising Mathematics* 55 / 25 / 20%, *Mathematics in Lean* 55 / 22 / 23%, Compfiles 49 / 20 / 32%, Tao 46 / 12 / 42%, Mathlib 39 / 12 / 49%. *How To Prove It* has none. The rest is `f x`, `max a b`, `fun`, `⟨…⟩`, and proofs (`h`, `by simp`),
   which the book never has after `use`. Our parser reads all of the book's arguments. In Mathlib, 673 of 3,112 have a comma.
 - **After `use`'s arguments were drawn** (session 65): 417 more lines drawn in the teaching sources, Compfiles, and Mathlib's `NumberTheory` and `Analysis`, all converting back. The typing survey's random pick changed with it, so its seeds give other lines than before.
+- **Values in `⟨…⟩`, and after `set` and `let`** (session 67; `isTermKind` in `scanner.ts`): about 3,300 drawn in the teaching sources, Compfiles, Tao, and Mathlib's `NumberTheory` and `Analysis`, all converting back, and none in a pattern.
+  Patterns (`obtain ⟨x, hx⟩`) are told apart by going back to the word they're given to (`isPattern`). A sum's own comma isn't the end of an item (`BINDERS`), for `use` too. `⟨…⟩` in a statement is part of the statement.
+- **`\<` turns into `⟨` only at the next key**, as `\<-` is ←, so that key is dealt with again once the `⟨` is there (`endsAngle` in `math.ts`).
 - **Samples from them are in `test/samples/`**, none from *The Mechanics of Proof*'s repository, as it has no licence.
 - **In the wild:** Hugging Face's `MathCorpus/lean-source` has whole files from public repositories with open licences (6.09 million files, 20.1 GB). It doesn't say which were written by AI.
   `internlm/Lean-Github` (2024) is by theorem, from 100+ repositories.
@@ -529,7 +532,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **Variables in the math's font** (session 53; `mathNames.ts` in `src/core` and `src/editor`) are marks, not widgets, apart from the colouring, as `highlight` also
   colours the Lean shown on hover, which stays as code. The mark is on all of a name: on only the `x` of `x₂`, it split the highlight of the name's uses in
   two. `line-height: 0` stops the larger font making lines taller. `Scope` gives `h : Even n` as `unknown` and `h : P → Q` as a function, so
-  for those it goes by the name. The numbers `use` is given come from the scanner (`rangesIn.all`, session 66), as the token before them is only a comma, which is also in `simp [foo, 5]`.
+  for those it goes by the name. The numbers that are values by themselves, as `use` is given, come from the scanner (`rangesIn.all`, session 66), as the token before them is only a comma, which is also in `simp [foo, 5]`.
 - **Math in comments, when not drawn,** can still be opened with Ctrl+M: `editAsMath` looks for it in the text.
 
 ## What's typed in a field, as text (session 55)

@@ -1,12 +1,12 @@
 /**
  * Finds the variables, and the numbers given as arguments, in the Lean text around the math, so that they can look as they do in
- * math: the `x` and `1` of `exact eq_or_ne x 1`, and the `6` and `5` of `use 6, 5`. Only the look depends on this, so a wrong guess does no harm.
+ * math: the `x` and `1` of `exact eq_or_ne x 1`, and the `6` and `5` of `use 6, 5` or `⟨6, 5⟩`. Only the look depends on this, so a wrong guess does no harm.
  *
  * Hypotheses are left as code. Scope can't always tell, as after `intro x hx`, or for `h : Even n`, so then it goes by the name.
  */
 import { STATEMENTS, placedAt } from './declarations.ts'
 import { KEYWORDS } from './parser.ts'
-import { rangesIn } from './scanner.ts'
+import { isTermKind, rangesIn } from './scanner.ts'
 import { Scope, declarationsInScope, keptInScope, type NameKind } from './scope.ts'
 import { isSingleLetter } from './toLatex.ts'
 
@@ -38,8 +38,8 @@ export function mathNames(text: string): MathName[] {
 const namesIn = keptInScope((declaration, before): MathName[] => {
   const { tokens } = declaration
   const scope = new Scope(tokens, before)
-  /** Where the numbers are that `use` is given by themselves. In `use -6, 5`, the `-6` is drawn as math, and the `5` should look the same. */
-  const given = new Set(rangesIn.all(declaration).filter((r) => r.kind === 'argument' && r.expr?.kind === 'num').map((r) => r.start))
+  /** Where numbers are by themselves as values, as what `use` is given, in `⟨…⟩` or after `set x :=`. In `use -6, 5`, the `-6` is drawn as math, and the `5` should look the same. */
+  const given = new Set(rangesIn.all(declaration).filter((r) => isTermKind(r.kind) && r.expr?.kind === 'num').map((r) => r.start))
   const found: MathName[] = []
   // Outside statements, numbers are for commands such as `set_option`.
   let inStatement = false

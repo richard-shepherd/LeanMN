@@ -630,11 +630,11 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
 /**
  * Whether a key ends the math: `:`, or a closing bracket that has no partner, as `]` in `rw [show a = b]`. `earlier` is the
  * part of the expression on the lines before. In brackets, or after `∃ x`, a `:` is for a type. Outside the usual places for math, other
- * punctuation ends it too, and so does a comma after what `use` is given (`isArgument`), but not in brackets, or after `∃ x`.
+ * punctuation ends it too, and so does a comma after a value by itself, such as what `use` is given (`isValue`), but not in brackets, or after `∃ x`.
  */
-export function endsMath(field: MathfieldElement, key: string, earlier: string, place: Piece['place'], isArgument = false): boolean {
+export function endsMath(field: MathfieldElement, key: string, earlier: string, place: Piece['place'], isValue = false): boolean {
   if (field.mode !== 'math') return false
-  if (isArgument && /[,;]/.test(key)) return !isInBrackets(field) && !isInBinders(field)
+  if (isValue && /[,;]/.test(key)) return !isInBrackets(field) && !isInBinders(field)
   if (key === ':') return !isInBrackets(field) && !isInBinders(field)
   if (place && /[,;\]`]/.test(key)) return true
   if (key !== ')' && key !== '}' && key !== ']') return false
