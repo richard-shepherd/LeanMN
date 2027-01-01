@@ -17,7 +17,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since session 66, all that `use` is given), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way, and whether he'd want the names of variables in the infoview, such as `halfway`, in the math's font as in the editor.
+  - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
   - How session 66's changes look and type in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
   - Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
@@ -68,7 +68,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   web version stays possible.
 - **The extension's ID is `richard-shepherd.lean-mn`.** Nothing is published: `extension-plan.md` has what's needed first.
 - **The infoview** is the official one, run in our own panel (a separate panel, like the standard one), following our
-  cursor. **Goals and hypotheses are drawn in MN by default**, by the editor's rules for what's drawn, and so are the values of `set` and `let` variables (user, session 67); messages stay Lean's text.
+  cursor. **Goals and hypotheses are drawn in MN by default**, by the editor's rules for what's drawn, and so are the values of `set` and `let` variables (user, session 67); messages stay Lean's text. The names at the start of each line stay in the code font: he's happy with them as they are (session 67).
   In MN, Lean's hovers and clicks are lost, which the user is fine with, **as long as the switch gives back the original
   infoview** for anyone who wants them. What a tactic changed is highlighted as the whole expression, not the part.
 
