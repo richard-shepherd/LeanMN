@@ -107,6 +107,7 @@ npm run test:vscode                   # builds it, and runs its tests in a real 
 npm run test:lean                     # the same with real Lean (slower; needs elan and the Lean extension)
 npm test                              # the unit tests, and the page's own tests in Edge
 npm run test:syntax                   # Lean's own parser checks the conversions (15 s; needs Scratchpad's Mathlib)
+npm run survey:lean                   # the same for all the math drawn in Mathlib (2 minutes)
 npm run typecheck
 npm run check                         # npm test and the typecheck together, in about half the time
 ```
@@ -162,7 +163,7 @@ go through VS Code's own handling as they would for a person.
   browser tests' page (`test/page/`), which keeps the document in memory
 - `src/ui/`: the stylesheets, drawing math, the settings for how it looks, and noticing when a page is slow
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`), its tests (`test/`), and building and packing it
-- `scripts/`: the combined check (`npm run check`), the check against Lean's parser (`npm run test:syntax`), and surveys, of the math in Lean files and of typing it (`npm run survey:typing`)
+- `scripts/`: the combined check (`npm run check`), the checks against Lean's parser (`npm run test:syntax`, on random math, and `npm run survey:lean`, on real files), and surveys, of the math in Lean files and of typing it (`npm run survey:typing`)
 - `_notes/`: the notes (current state and decisions), a code map, technical notes, and the plan
 
 ## Acknowledgements

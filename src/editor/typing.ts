@@ -597,6 +597,24 @@ function space(field: MathfieldElement, before: Before, names: () => Names) {
   if (isSpace) field.insert(SPACE)
 }
 
+const BARS = /^(\||‖|\\vert|\\Vert|\\\|)$/
+
+/** For each bar that closes `|…|` or `‖…‖`, where its partner is. They're separate items, and look the same on both sides. */
+function barPartners(items: string[]): Map<number, number> {
+  const partners = new Map<number, number>()
+  const open: number[] = []
+  items.forEach((item, i) => {
+    if (!BARS.test(item.trim())) return
+    const isAfterOperand = i > 0 && !isEmpty(items[i - 1]) && !isOperator(items[i - 1]) && items[i - 1] !== SPACE
+    // The second bar of `|f |x||` starts an argument, and that of `|a | + b` doesn't.
+    const isBeforeOperator = i === items.length - 1 || isOperator(items[i + 1]) || items[i + 1] === SPACE
+    const last = open.at(-1)
+    if (last !== undefined && items[last]!.trim() === item.trim() && last < i - 1 && (isAfterOperand || (items[i - 1] === SPACE && isBeforeOperator))) partners.set(i, open.pop()!)
+    else open.push(i)
+  })
+  return partners
+}
+
 /** Selects everything that `/` divides in Lean, so that `a * b / c` has `a * b` on top. */
 function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
   let start = items.length
@@ -604,8 +622,15 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
   let depth = 0
   /** The same for an integral whose dx has come: all of it is divided. */
   let ended = 0
+  const partners = barPartners(items)
   for (; start > 0; start--) {
     const item = items[start - 1]!.trim()
+    if (BARS.test(item) && depth === 0 && ended === 0) {
+      const partner = partners.get(start - 1)
+      if (partner === undefined) break
+      start = partner + 1
+      continue
+    }
     if (item === DIFFERENTIAL) ended++
     else if (ended > 0 && INTEGRAL.test(item)) {
       ended--
@@ -630,13 +655,13 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
 /**
  * Whether a key ends the math: `:`, or a closing bracket that has no partner, as `]` in `rw [show a = b]`. `earlier` is the
  * part of the expression on the lines before. In brackets, or after `∃ x`, a `:` is for a type. Outside the usual places for math, other
- * punctuation ends it too, and so does a comma after a value by itself, such as what `use` is given (`isValue`), but not in brackets, or after `∃ x`.
+ * punctuation ends it too, and so does a comma after a value by itself, such as what `use` is given (`isValue`). Not a comma in brackets, or after `∃ x`.
  */
 export function endsMath(field: MathfieldElement, key: string, earlier: string, place: Piece['place'], isValue = false): boolean {
   if (field.mode !== 'math') return false
-  if (isValue && /[,;]/.test(key)) return !isInBrackets(field) && !isInBinders(field)
+  if ((isValue || place) && /[,;]/.test(key)) return !isInBrackets(field) && !isInBinders(field)
   if (key === ':') return !isInBrackets(field) && !isInBinders(field)
-  if (place && /[,;\]`]/.test(key)) return true
+  if (place && /[\]`]/.test(key)) return true
   if (key !== ')' && key !== '}' && key !== ']') return false
   if (isInBrackets(field)) return false
   // MathLive pairs up brackets itself, so only those that are split over several lines are left.

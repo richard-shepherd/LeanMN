@@ -350,7 +350,9 @@ async function savedText(page: Page): Promise<string> {
 }
 
 async function check(page: Page, line: Line, style: Style): Promise<Result | null> {
-  const { before, text } = line
+  const { text } = line
+  // As the page saves it, so that what was typed can be told apart.
+  const before = line.before.replace(/[ \t]+(?=\n)/g, '')
   const parts = style === 'as Lean' ? [{ text, isMath: false }] : asMath(line)
   const typed = parts.map((part) => part.text).join('')
   if (style === 'as math' && typed === text) return null

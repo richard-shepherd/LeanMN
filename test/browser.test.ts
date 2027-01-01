@@ -177,6 +177,9 @@ test.each([
     ['1+||x|-y|', '1 + |(|x| - y)|'],
     ['1+|y-|x||', '1 + |y - (|x|)|'],
     ['1+|y-(|x|)|', '1 + |y - ((|x|))|'],
+    ['|x-y|/2', '|x - y| / 2'],
+    ['1+3|x - |y-1|| / 2', '1 + 3 * |x - (|y - 1|)| / 2'],
+    ['- -x', '- -x'],
     // The first bar is the set's.
     ['x\\in {x|x>1}', 'x ∈ {x | x > 1}'],
     ['x\\in {x|y<|x|}', 'x ∈ {x | y < |x|}'],
@@ -192,6 +195,33 @@ test.each([
     await type('=y')
     await fileIs(`${START}\nexample {x y : ℝ} : ${lean} = y\n`)
   }
+})
+
+test("Lean that looks like the start of math stays as it's typed", { timeout: 30_000 }, async () => {
+  for (const [typed, lean] of [
+    // Maps that keep products or sums.
+    ['example (f : G \\to* H) (x : G)', 'example (f : G →* H) (x : G)'],
+    ['example (f : G \\to+* H) (x : G)', 'example (f : G →+* H) (x : G)'],
+    // The book's own notation, where what follows the `:` is a type.
+    ['example : foo_bar n : \\N, d n > 4 := by', 'example : foo_bar n : ℕ, d n > 4 := by'],
+    ['example : Even n := by', 'example : Even n := by'],
+  ] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open('variable {G H : Type*}\n')
+    await goToEnd()
+    await type(typed)
+    await press('End')
+    await fileIs(`variable {G H : Type*}\n${lean}\n`)
+  }
+})
+
+test('a comma in brackets belongs to math that was opened with Ctrl+M', async () => {
+  await open('example : p := by\n  exact foo ')
+  await goToEnd()
+  await press('Control+m')
+  await type('(1,x+2)')
+  await press('Enter')
+  await fileIs('example : p := by\n  exact foo (1, x + 2)\n')
 })
 
 test('math opens in by_cases, rintro, if and definitions, but not where a name could come first', { timeout: 30_000 }, async () => {

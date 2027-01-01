@@ -10,6 +10,7 @@ test.each([
   ['a<|', ' ', false], ['a = f <|', ' ', true], ['a <|', 'b', false],
   ['a = if ', 'x', true], ['a = if', 'x', false], ['a = gif ', 'x', false],
   ['x(a', ',', true], ['f(a', ',', false],
+  ['G →', '*', true], ['R →', '+', true], ['a → ', '+', false],
   ['s +', '+', true], ['s', '+', false],
   ['x⁻¹', '^', true], ['x', '^', false],
   ['⌊b⌋₊.', 'p', true], ['⌊b⌋₊', 'p', false], ['b.', 'p', false],
@@ -27,6 +28,8 @@ test.each([
   ['s ', '', ' ', { latex: '\\setminus', symbol: '\\' }],
   // Only the start of one of Lean's, if a field can hold it, and no letter follows.
   ['', 'fo', ' ', { latex: '\\forall', symbol: '∀' }], ['x ', 'ln', ' ', 'field'], ['', 'fo', 'x', 'field'],
+  // Maps, as in `G →* H`.
+  ['G ', 'to', '*', 'lean'], ['R ', 'r', '+', 'lean'], ['G ', 'to', ' ', 'field'],
   // Someone's own notation.
   ['a /', 'Q', ' ', 'lean'], ['x : ', 'Q', ' ', 'field'],
   // Its own, though they're Lean's symbols, not LaTeX's.

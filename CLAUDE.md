@@ -19,7 +19,8 @@ them. **Before changing code, read `_notes/code-map.md`** and go straight to the
   touches the infoview, starting Lean, `vscode/src/lean.ts` or `leanCheck.ts`, and after the Lean extension updates.
   Both open a VS Code window that takes the focus: **stop and ask the user first**, and wait for his OK. And `npm run test:syntax`
   (real Lean's parser, 15 s, no window) when it touches the conversion between Lean and MN, and after Mathlib updates.
-  When a change touches typing in math, `npm run survey:typing` (30 s, no window) as well: compare what it lists as different with `extension-plan.md`.
+  And `npm run survey:lean` (2 minutes, no window: real Lean on all the math drawn in Mathlib) when it touches `lexer.ts`, `parser.ts`, `scanner.ts` or the conversion.
+  When a change touches typing in math, `npm run survey:typing` (1 minute, no window) as well: compare what it lists as different with `extension-plan.md`.
   When packing changes (`vscode/package.ts`), run `npm run package:vscode`, then `node vscode/test/run.ts --packaged` (ask first, as it takes the focus too).
 - **Suggest a new session** when a step is committed and confirmed and there's more to do, after the check below. Not
   for a quick follow-up on the same code. Split big pieces of work into steps that can each be a session.

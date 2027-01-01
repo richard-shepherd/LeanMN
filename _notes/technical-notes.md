@@ -70,6 +70,16 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   mistakes, so a round trip alone finds none of them. It compares what we write with the same math with every part in brackets,
   through `runParserCategory`. Each fault then shows by itself in the pairs of one kind of expression inside another; those that
   need three together (`n % f x * (y)`) only show in deep random ones, and are rare, so they're in `EXAMPLES` too.
+- **Lean's parser on real files** (`npm run survey:lean`, session 68; `leanJudge.lean`): it imports all of Mathlib, and runs only the commands of each file that change how the rest is read (`open`, `namespace`, notation), so
+  nothing is proved. Mathlib, `Archive` and the corpora take 2 minutes, in twelve workers. A drawn expression has to be a node of Lean's tree by itself, with the same structure as ours in full brackets.
+  Of 270,000, our grouping differed nowhere: **every fault was in how the text is split into symbols**, or in where an expression ends. Our other surveys compare by our own tokens, so they can't see `SL (2, ℤ)` for `SL(2, ℤ)`.
+  - **What differs and isn't a fault:** `V(G).Nonempty` and `s(a, b).out` (we read the field as of `(G)`, but it's drawn right, and saved right), notation of the file's own (`(π₁ i, j, k)`, `Card H ∩ s`, and a second `+`, at level 50, in `Reproducing/Operations.lean`).
+  - **A project's own notation** is taken from the files it imports, without what's in Mathlib, and only the commands for it: reading those files whole took over 10 minutes. 136 in *The Mechanics of Proof*'s repository and 366 of Tao's are still `unread`.
+  - **`checkJudge`** has Lean judge 14 cases with known answers in each run, as a judge that sees nothing would look the same as no faults.
+  - Lean's parser panics, harmlessly, after an error at a character of several bytes, so `askLean.ts` only shows what Lean says if it fails.
+- **Lean's operators that end in a letter** (`LETTERED` and `PERCENT` in `lexer.ts`): `≤i`, `∘L`, `→o`, `dsimp%` and the like are one symbol, so they stay as text. Which there are depends on what the file imports (`0<m` is fine in the
+  book, but not with all of Mathlib, which has `<m`), so they count only with a space before them and an operand after. `SL(`, `Gal(` and `s(` are one symbol too: `keepJoined` in `fromLatex.ts` keeps them as they were, and `JOINED` has those that are also
+  kept when newly typed.
 - **Precedences** are in one table, `BINARY` and `LOGIC` in `tree.ts`. `fromLatex.ts` works left to right, so it learns that
   something needs brackets only at the next operator: it remembers where the last operand and the product so far start (`current`,
   `product`), and puts them in then, as in `(s ∩ t) \ u` and `(a / b) ∘ c`.
@@ -553,7 +563,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   After `⟨…⟩`, `set` and `let` (session 67), 149 lines with them gave nothing new. `Prod.snd''(s)`, typed without a space, is a name ending in `''` to Lean too.
 
 ## Typing survey (session 54)
-- `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
+- `scripts/typingSurvey.ts` types lines as Lean, then as MN, and has Lean compare what's saved, in the line's place in its file (session 68; by our own parser where Lean can't read the original).
+  "Only Lean sees it" marks what ours would have let through. `--wide` types 2,000 lines, from the corpora too, with a new seed each time. "Refused" is
   notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
   depended on speed.
 - **Run at most two at once.** One takes 30 to 60 s, but four together took 146 s each. To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.

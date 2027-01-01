@@ -911,8 +911,8 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     stopEditing(view, isBackspace ? piece.from : end)
     return true
   }
-  if (latex === '-' && key === '-' && !piece.place) {
-    // This is a comment, not math.
+  if (latex === '-' && key === '-' && !piece.place && !typedText(field)?.before.endsWith(' ')) {
+    // This is a comment, not math. `- -a` is math.
     const to = piece.from === piece.to ? piece.to : endOfExpression(pieces, piece)
     if (piece.from !== to) return false
     stopEditing(view, to)
@@ -1257,10 +1257,12 @@ function typeMath(event: KeyboardEvent, view: EditorView): boolean {
     return true
   }
 
-  if (key === ':' && typed?.math && main.empty && typed.pos === head) {
-    // It wasn't `:=`, but Lean's `::`.
+  // After a name and what it's applied to, as in the book's `forall_sufficiently_large n : ℕ, p n`. A statement's `:` is never for a type.
+  const isType = (text: string) => key === ' ' && /^\s*[\p{L}_][\p{L}\p{N}_'.₀-₉]*( +[\p{L}\p{N}_'.₀-₉]+)+\s*$/u.test(text)
+  if (typed?.math && main.empty && typed.pos === head && (key === ':' || isType(typed.math.text))) {
+    // It wasn't `:=`, but Lean's `::`, or a type.
     const { from, expression, text } = typed.math
-    const insert = `${text}::`
+    const insert = `${text}:${key}`
     view.dispatch({
       changes: { from, to: head, insert },
       effects: setTyping.of({ from: expression, to: from + insert.length }),

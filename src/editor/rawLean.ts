@@ -40,6 +40,8 @@ export function isOnlyLean(before: string, key: string, isInBrackets: boolean, n
   if (key === ':') return before.endsWith(':')
   // `x⁻¹ ^ 2` is (x⁻¹)², but the field would add to the exponent.
   if (key === '^') return /⁻¹\s*$/.test(before)
+  // `G →* H` and `R →+* S`, the maps that keep a product or a sum.
+  if ((key === '*' || key === '+') && before.endsWith('→')) return true
   // `l ++ m` joins lists.
   if (key === '/' || key === '+') return before.endsWith(key)
   if (key === '{') return before.endsWith('.')
@@ -122,6 +124,7 @@ export function commandKey(before: string, name: string, key: string): 'field' |
   if (/\/\s*$/.test(before) && /^[ℕℤℚℝℂ]$/.test(fieldSymbol(name) ?? '')) return 'lean'
   const symbol = abbreviationSymbols[name]
   // As in `isOnlyLean`.
+  if ((key === '*' || key === '+') && (symbol ?? fieldSymbol(name)) === '→') return 'lean'
   if (symbol === '⁻¹' && key === '^') return 'lean'
   if (isFieldName(name)) return 'field'
   if (symbol === undefined) {
