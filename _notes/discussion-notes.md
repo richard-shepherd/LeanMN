@@ -5,7 +5,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - `code-map.md`: which file does what, and where to start for each kind of change. Read before changing code.
 - `technical-notes.md`: what was found while building each part. Search it, don't read it all.
 - `extension-plan.md`: the work that's left. `parked.md`: things set aside.
-- `playground-plan.md`: history, and not to be relied on. `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
+- `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
 - **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). He hasn't tried either in VS Code yet. The session is finished, with nothing half done.
