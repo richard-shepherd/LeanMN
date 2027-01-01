@@ -415,6 +415,7 @@ function nameLatex(name: string): string {
   if (name in SYMBOL_LATEX) return SYMBOL_LATEX[name]!
   const nonnegative = /^([ℝℚ])≥0(∞?)$/u.exec(name)
   if (nonnegative) return `${nonnegative[1]}_{\\ge 0}${nonnegative[2] ? '^{\\infty}' : ''}`
+  if (/^(ℕ∞ω?|ℚ∞)$/u.test(name)) return name.replace('∞', '\\infty ')
   if (!isSingleLetter(name)) return `\\mathrm{${name.replaceAll('_', '\\_')}}`
   const subscript = name.replace(/[^₀-₉]/g, '').replace(/./g, (d) => String(d.charCodeAt(0) - 0x2080))
   const [letter] = name

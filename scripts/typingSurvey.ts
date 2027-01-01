@@ -1,7 +1,8 @@
 /**
  * Types lines of real Lean into the page (the one for the browser tests), one key at a time, and compares what's saved with the
  * original, to find typing that goes wrong before the user does. Run with `npm run survey:typing [-- --count 240] [-- folder ...]`.
- * It uses Edge, with no window. The default number of lines takes under a minute.
+ * It uses Edge, with no window. The default number of lines takes under a minute. `npm run survey:typing -- --wide` is for now and then: 2,000 lines,
+ * from other people's repositories too, and others each time. It says which seed it used, so `--wide --seed 123` repeats it.
  *
  * Each line is typed at the end of the proof it's from, as it is there, and then as math would be typed (`asMath`): `3ab`, not
  * `3 * a * b`. Then Enter, if a field is still open. The outcomes, worst first:
@@ -9,6 +10,9 @@
  * - brackets: only brackets differ, in math that we can't parse, so they may or may not matter
  * - refused: the page said that the math isn't saved, or left it open. Rare, as notation that isn't drawn becomes plain Lean
  * - same, brackets that don't matter aside, as typed ones are kept
+ *
+ * Lean's own parser decides, with what was saved put in the line's place in its file (`askLean.ts`). Where it can't read the original, we go by ours,
+ * and the line says so.
  *
  * It only types whole lines from left to right. It doesn't edit any, or check how they look.
  */
@@ -25,6 +29,7 @@ import { namesFor } from '../src/core/scope.ts'
 import { toLean } from '../src/core/toLean.ts'
 import type { Expr } from '../src/core/tree.ts'
 import { randomFrom } from '../test/randomMath.ts'
+import { judge } from './askLean.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const MATHLIB = 'D:/code/Lean/Scratchpad/.lake/packages/mathlib'
@@ -42,23 +47,29 @@ const option = (name: string) => {
   const i = args.indexOf(name)
   return i >= 0 ? args.splice(i, 2)[1] : undefined
 }
-const count = Number(option('--count') ?? 240)
+const isWide = args.includes('--wide')
+if (isWide) args.splice(args.indexOf('--wide'), 1)
+const count = Number(option('--count') ?? (isWide ? 2000 : 240))
 /** Which lines are picked. */
-const seed = Number(option('--seed') ?? 1)
+const seed = Number(option('--seed') ?? (isWide ? Math.floor(Math.random() * 1e6) : 1))
 /** Milliseconds between keys. If something only goes wrong at 0, it's from typing faster than anyone does. */
 const delay = Number(option('--delay') ?? 0)
 /** Only lines with this in them. */
 const only = option('--only')
 /** Where to write every result. */
 const jsonFile = option('--json')
-const dirs = args.length ? args : DEFAULT
+const CORPORA = 'D:/code/Lean/Corpora'
+const dirs = args.length ? args : isWide ? [...DEFAULT, ...readdirSync(CORPORA).map((name) => join(CORPORA, name))] : DEFAULT
 /** Typed in at once. */
-const PAGES = 8
+const PAGES = isWide ? 14 : 8
 
 interface Line {
   /** What's before it: the `variable` lines above its proof, the proof so far, and the line's indentation. */
   before: string
   text: string
+  /** Where it is in its file, with line endings of `\n`. */
+  path: string
+  start: number
 }
 /** Part of a line, in the order they're typed. */
 interface Part {
@@ -74,11 +85,15 @@ interface Result {
   typed: string
   saved: string
   before: string
+  path: string
+  start: number
+  /** Whether Lean was the judge. If not, it was our own parser. */
+  isLeans: boolean
 }
 
 function walk(path: string): string[] {
   if (!statSync(path).isDirectory()) return path.endsWith('.lean') ? [path] : []
-  return readdirSync(path).flatMap((name) => walk(join(path, name)))
+  return readdirSync(path).flatMap((name) => (name === '.lake' ? [] : walk(join(path, name))))
 }
 
 /** The lines of proofs and statements in a file that have some math. */
@@ -100,7 +115,7 @@ function linesOf(file: string): Line[] {
     const hasComment = comments.some((c) => c.start <= end && c.end > start)
     const indent = line.length - line.trimStart().length
     if (proof >= 0 && isMath && !hasComment && (!only || line.includes(only))) {
-      lines.push({ before: variables + text.slice(proof, start + indent), text: line.trim() })
+      lines.push({ before: variables + text.slice(proof, start + indent), text: line.trim(), path: file, start: start + indent })
     }
     start = end + 1
   }
@@ -353,7 +368,7 @@ async function check(page: Page, line: Line, style: Style): Promise<Result | nul
   const document = await savedText(page)
   const isRefused = !isTypeable || (await page.evaluate(() => window.document.querySelector('math-field, .math.unsaved') !== null))
   const outcome = compare(before + text, document, isRefused)
-  return { outcome, style, line: text, typed, saved: document.startsWith(before) ? document.slice(before.length).trim() : document, before }
+  return { outcome, style, line: text, typed, path: line.path, start: line.start, isLeans: false, saved: document.startsWith(before) ? document.slice(before.length).trim() : document, before }
 }
 
 const random = randomFrom(seed)
@@ -389,8 +404,29 @@ await Promise.all(
 await browser.close()
 await server.close()
 
+/** Has Lean judge what was saved, where the page didn't say that it wasn't. */
+async function judgeAll() {
+  const judged = results.filter((r) => r.outcome !== 'refused' && r.saved !== r.line)
+  const files = [...Map.groupBy(judged, (r) => r.path)]
+  const answers = await judge(files.map(([path, all]) => ({ path, checks: all.map(({ start, line, saved }) => ({ start, end: start + line.length, text: saved, isLine: true })) })))
+  files.forEach(([, all], i) =>
+    all.forEach((result, j) => {
+      const { verdict } = answers[i]![j]!
+      if (verdict === 'unread') return
+      const outcome = verdict === 'same' ? 'same' : 'different'
+      if (outcome === 'different' && result.outcome === 'same') hidden.push(result)
+      result.outcome = outcome
+      result.isLeans = true
+    }),
+  )
+}
+/** Those that our own parser would have let through. */
+const hidden: Result[] = []
+const typedIn = Math.round(performance.now() / 1000)
+await judgeAll()
+
 const OUTCOMES: Outcome[] = ['different', 'brackets', 'refused', 'same']
-console.log(`${lineCount} lines typed in ${Math.round(performance.now() / 1000)} s:`)
+console.log(`${lineCount} lines with seed ${seed}, typed in ${typedIn} s, and judged by Lean in ${Math.round(performance.now() / 1000) - typedIn}:`)
 for (const style of ['as Lean', 'as math']) {
   const of = (outcome: Outcome) => results.filter((r) => r.style === style && r.outcome === outcome).length
   console.log(`  ${style}: ${OUTCOMES.map((outcome) => `${of(outcome)} ${outcome}`).join(', ')}`)
@@ -398,8 +434,10 @@ for (const style of ['as Lean', 'as math']) {
 for (const outcome of OUTCOMES.slice(0, 3)) {
   const found = results.filter((r) => r.outcome === outcome)
   if (found.length) console.log(`\n${outcome}:`)
-  for (const { typed, saved, line, style } of found) {
-    console.log(`  ${typed}\n    → ${saved}${style === 'as math' ? `\n    of ${line}` : ''}`)
+  for (const result of found) {
+    const { typed, saved, line, style, isLeans } = result
+    const note = hidden.includes(result) ? '   (only Lean sees it)' : isLeans || outcome === 'refused' ? '' : '   (by our parser)'
+    console.log(`  ${typed}${note}\n    → ${saved}${style === 'as math' ? `\n    of ${line}` : ''}`)
   }
 }
 for (const error of errors) console.log(`\nError on the page: ${error}`)

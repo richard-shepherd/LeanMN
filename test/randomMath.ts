@@ -111,10 +111,13 @@ export function randomExpr(random: () => number, depth: number, brackets = 0, so
   return random() < brackets ? at({ kind: 'paren', body: e }) : e
 }
 
-const isLeaf = (e: Expr) => e.kind === 'name' || e.kind === 'num'
+const isLeaf = (e: Expr) => e.kind === 'name' || e.kind === 'num' || e.kind === 'hole'
+
+/** With these, `(b : β) → p` would be something else in Lean, so it has no more of them. */
+const hasBrackets = (e: Expr): boolean => e.kind === 'typed' || (e.kind === 'paren' && hasBrackets(e.body))
 
 /** Prints an expression with every part in brackets, whatever the precedences, so that it can be read in only one way. */
-export const inFull = (e: Expr): string => print(e, (part) => (isLeaf(part) ? print(part, inFull) : `(${inFull(part)})`))
+export const inFull = (e: Expr): string => print(e, (part) => (isLeaf(part) || hasBrackets(part) ? print(part, inFull) : `(${inFull(part)})`))
 
 /** Prints an expression with no brackets that aren't part of its notation, so it may well mean something else. */
 export const withoutBrackets = (e: Expr): string => print(e, withoutBrackets)
@@ -152,7 +155,12 @@ function print(e: Expr, part: (e: Expr) => string): string {
     case 'mark':
       return `${part(e.arg)}${e.op}`
     case 'app':
-      return [e.fn, ...e.args].map(part).join(' ')
+      // In a file, a name that's joined to its bracket may be notation with it, as in `SL(2, ℤ)`, so it stays joined.
+      return e.args.reduce((text, arg, i) => {
+        const before = i ? e.args[i - 1]! : e.fn
+        const isJoined = before.kind === 'name' && arg.end > 0 && arg.start === before.end && (arg.kind === 'paren' || arg.kind === 'tuple')
+        return `${text}${!isJoined ? ` ${part(arg)}` : arg.kind === 'paren' ? `(${print(arg, part)})` : print(arg, part)}`
+      }, part(e.fn))
     case 'binary':
     case 'logic':
       return `${part(e.left)} ${e.op} ${part(e.right)}`
@@ -169,7 +177,8 @@ function print(e: Expr, part: (e: Expr) => string): string {
     case 'field':
       return `(${part(e.obj)}).${e.name}`
     case 'setOf':
-      return `{${binders([e.binder])} | ${part(e.body)}}`
+      // What's after the `|` in `{f x | x ∈ s}` can't have brackets.
+      return `{${binders([e.binder])} | ${e.binder.names.length > 1 ? withoutBrackets(e.body) : part(e.body)}}`
     case 'bigOp':
     case 'quantifier':
       return `${e.op} ${binders(e.binders)}, ${part(e.body)}`

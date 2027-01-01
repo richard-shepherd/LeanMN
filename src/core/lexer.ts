@@ -24,8 +24,15 @@ const SUBSCRIPTS = '\\u2080-\\u2089\\u2090-\\u209C\\u1D62-\\u1D6A\\u2C7C'
 /** One part of a name, between dots, as a regular expression. */
 export const IDENT_PART = `[${IDENT_START}][${IDENT_START}0-9'!?${SUBSCRIPTS}]*`
 const IDENT = new RegExp(`${IDENT_PART}(?:\\.${IDENT_PART})*`, 'uy')
-/** Mathlib's `ℝ≥0`, `ℝ≥0∞` and `ℚ≥0` are names, not relations. */
-const NONNEGATIVE = /[ℝℚ]≥0∞?/y
+/** Mathlib's `ℝ≥0`, `ℝ≥0∞` and `ℚ≥0` are names, not relations, and so are `ℕ∞` and `ℕ∞ω`. */
+const NUMBER_TYPE = /[ℝℚ]≥0∞?|ℕ∞ω?|ℚ∞/uy
+/**
+ * Mathlib's operators that end in a letter or a `*`, as in `α ≤i β`, `f ∘L g` and `f _* F`, which would be drawn as ≤ iβ. We don't know what a file
+ * imports, and `a ≤r` may only be badly spaced, so it goes by what's around them too.
+ */
+const LETTERED = /(?<=\s)(?:(?:[≤<](?:ir|[ismrc])|=QL|∘(?:SL|[Lr])|→(?:C[oO]|qᵢ|[rog𝒄]))(?=\s+[\p{L}\p{N}(⟨{‖|↑⇑√∑∏⊤⊥])|_\*(?=\s))/uy
+/** `dsimp% x` and `T% f` are Lean's notation, though `n%2` is a remainder. */
+const PERCENT = new RegExp(`${IDENT_PART}%(?=\\s+[\\p{L}(⟨{\\[↑⇑])`, 'uy')
 const NUMBER = /0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d+(?:_+\d+)*(?:\.\d+(?:_+\d+)*)?(?:[eE][+-]?\d+)?/y
 const STRING = /"(?:\\[^]|[^"\\])*"?/y
 /** `r"…"`, in which `\` is an ordinary character, or `r#"…"#`, which can have a `"` in it. */
@@ -33,7 +40,7 @@ const RAW_STRING = /r(#*)"(?:[^]*?"\1|[^]*)/uy
 /** `'a'` or `'\n'`. Lean has tokens that end in a prime, such as `⁻¹'`, `''`, `∑'` and the `]'` of `a[i]'h`. */
 const CHARACTER = /(?<!['\]¹∘∑∏])'(?:\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|[^])|[^'\\])'/uy
 /** Multi-character symbols, longest first. `f ⁻¹' s` is a set's preimage, `f '' s` its image, `⌊x⌋₊` a natural number, `∑'` an infinite sum, and `∫⁻` Lebesgue's integral. Any other character is a symbol on its own. */
-const SYMBOL = /⁻¹'?|''|[∑∏]'|∫⁻(?!¹)|[⌋⌉]₊|<->|<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
+const SYMBOL = /⁻¹'o(?=\s)|⁻¹'?|''|[∑∏]'|∫⁻(?!¹)|[⌋⌉]₊|<->|<=>|:=|<=|>=|!=|==|=>|->|<-|\/\/|\|\||&&|<\||\|>|<;>|\+\+|::|\.\.|./suy
 
 function matchAt(re: RegExp, text: string, pos: number): string | null {
   re.lastIndex = pos
@@ -115,9 +122,10 @@ export function tokenizeUntil(text: string, isNext: (token: Token) => boolean, c
 
     let kind: TokenKind
     let value: string | null
-    if ((value = matchAt(NUMBER, text, pos))) kind = 'num'
+    if ((value = matchAt(LETTERED, text, pos) ?? matchAt(PERCENT, text, pos))) kind = 'sym'
+    else if ((value = matchAt(NUMBER, text, pos))) kind = 'num'
     else if ((value = matchAt(RAW_STRING, text, pos) ?? matchAt(CHARACTER, text, pos))) kind = 'string'
-    else if ((value = matchAt(NONNEGATIVE, text, pos) ?? matchAt(IDENT, text, pos))) kind = 'ident'
+    else if ((value = matchAt(NUMBER_TYPE, text, pos) ?? matchAt(IDENT, text, pos))) kind = 'ident'
     else if ((value = matchAt(STRING, text, pos))) kind = 'string'
     else {
       kind = 'sym'

@@ -146,6 +146,7 @@ test('what set and let give a name to', () => {
 
 test('calc starting with a bare term', () => {
   expect(scan('calc a + 1\n  _ = b := c')).toEqual(['calc: a + 1', 'calc: _ = b'])
+  expect(scan('calc a ∈ f b\n  _ ↔ a ∈ c := d')).toEqual(['calc: a ∈ f b', 'calc: _ ↔ a ∈ c'])
 })
 
 test('multi-line steps and comments between steps', () => {

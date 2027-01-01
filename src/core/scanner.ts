@@ -100,7 +100,7 @@ function scan(tokens: Token[], include: 'math' | 'all'): MathRange[] {
 
   const is = (i: number, value: string) => tokens[i]?.kind !== 'string' && tokens[i]?.text === value
   const isCalcContinuation = (i: number) =>
-    tokens[i]!.firstOnLine && is(i, '_') && isRelation(tokens[i + 1])
+    tokens[i]!.firstOnLine && is(i, '_') && (isRelation(tokens[i + 1]) || is(i + 1, '↔') || is(i + 1, '<->'))
 
   /** The first index at or after `from`, outside any brackets opened on the way, where `stop` holds. */
   const findOutsideBrackets = (from: number, stop: (i: number) => boolean): number => {

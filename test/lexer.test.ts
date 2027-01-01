@@ -37,3 +37,11 @@ describe('character literals and raw strings', () => {
 })
 
 test.each(['1_000', '0x1F', '0b101', '1e5', '1.5e-3', '2.5'])('%s is one number', (text) => expect(texts(text)).toEqual([text]))
+
+test.each([
+  ['α ≤i β', ['α', '≤i', 'β']], ['f ∘L g', ['f', '∘L', 'g']], ['u =QL 0', ['u', '=QL', '0']], ['f _* F', ['f', '_*', 'F']],
+  ["f ⁻¹'o r", ['f', "⁻¹'o", 'r']], ['dsimp% (f x)', ['dsimp%', '(', 'f', 'x', ')']], ['T% σ', ['T%', 'σ']], ['n : ℕ∞', ['n', ':', 'ℕ∞']], ['ℕ∞ω', ['ℕ∞ω']], ['G ≤s ⊥', ['G', '≤s', '⊥']], ['dsimp% ⇑f', ['dsimp%', '⇑', 'f']],
+])("the operators in '%s' are Mathlib's", (text, expected) => expect(texts(text)).toEqual(expected))
+test.each([
+  ['a ≤r', ['a', '≤', 'r']], ['0<m', ['0', '<', 'm']], ['a ≤m + 1', ['a', '≤', 'm', '+', '1']], ['n%2', ['n', '%', '2']], ['n% 2', ['n', '%', '2']], ['n % (m)', ['n', '%', '(', 'm', ')']],
+])("the operators in '%s' are ordinary ones, whatever the spacing", (text, expected) => expect(texts(text)).toEqual(expected))

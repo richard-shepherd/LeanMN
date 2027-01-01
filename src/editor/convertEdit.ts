@@ -1,4 +1,4 @@
-import { fromLatex, matchSpelling } from '../core/fromLatex.ts'
+import { fromLatex, keepJoined, matchSpelling } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
 import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.ts'
 import { findMathPlaces, isTermKind } from '../core/scanner.ts'
@@ -31,6 +31,9 @@ export function namesForPiece(text: string, piece: Piece, end: number): Names {
     : namesFor(text, piece.expression, end, !piece.isConversion)
 }
 
+/** The names declared before a piece, without those that it only uses. */
+const declaredBefore = (text: string, piece: Piece): Names => namesFor(text, piece.expression, piece.expression)
+
 /**
  * Works out what the file becomes when `piece` is changed to `latex`. `end` is where the piece's
  * whole expression ends. A line needn't make sense by itself, only as part of the expression.
@@ -42,7 +45,7 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
   const previous = tokenize(text.slice(piece.expression, piece.from)).at(-1)?.text
   let lean: string
   try {
-    lean = matchSpelling(fromLatex(latex, previous, namesForPiece(text, piece, end)), source)
+    lean = matchSpelling(fromLatex(latex, previous, namesForPiece(text, piece, end)), source, piece.isConversion ? declaredBefore(text, piece) : undefined)
   } catch (e) {
     if (e instanceof UnsupportedError) return { lean: null, text, problem: e.message, isFinished: false }
     throw e
@@ -78,7 +81,7 @@ export function tidied(text: string, piece: Piece, end: number): string {
     result += source.slice(done, t.start) + (SPELLINGS[t.text] ?? t.text)
     done = t.end
   }
-  return matchSpelling(result + source.slice(done), piece.leanBefore ?? '')
+  return keepJoined(matchSpelling(result + source.slice(done), piece.leanBefore ?? ''), typed, declaredBefore(text, piece))
 }
 
 function parse(lean: string, options?: ParseOptions): Expr | null {

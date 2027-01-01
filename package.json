@@ -18,7 +18,8 @@
     "test:syntax": "node scripts/syntaxCheck.ts",
     "survey": "node scripts/notationSurvey.ts",
     "survey:places": "node scripts/placesSurvey.ts",
-    "survey:typing": "node scripts/typingSurvey.ts"
+    "survey:typing": "node scripts/typingSurvey.ts",
+    "survey:lean": "node scripts/leanSurvey.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -15,7 +15,7 @@ after a folder list exactly its files, and that other files named here exist. Fi
 ## Where to start
 | To change | Start at |
 |---|---|
-| Notation (new symbol or operator) | "To add notation", below |
+| Notation (new symbol or operator) | "To add notation", below. Lean's that we must leave alone, such as `≤i`: `LETTERED` in `lexer.ts` |
 | Where math is drawn or opens | `scanner.ts`, `slot.ts`; then `npm run survey:places` |
 | When a field becomes plain Lean, and comes back | `rawLean.ts`; `Turned` in `math.ts` |
 | What a `\command` in math gives, and the list for it | `symbolList.ts`; `commandKey` in `rawLean.ts`, and `finishName` in `math.ts`. In the text: `abbreviations.ts`, `abbreviationList.ts` |
@@ -36,7 +36,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 5. `fromLatex.ts`: what MathLive gives for it, to Lean. The list of symbols (`symbolList.ts`) follows from its tables.
 6. Typing: `typing.ts` if it needs a shortcut or an abbreviation; `OPERATOR` and `canContinue` in `slot.ts` if a line can end or
    start with it; `PROOF_SYMBOLS` in `scope.ts` if it makes a statement.
-7. `test/randomMath.ts`, so that the random tests use it. Then `npm run test:syntax` (Lean agrees) and `npm run survey` (Mathlib).
+7. `test/randomMath.ts`, so that the random tests use it. Then `npm run test:syntax` and `npm run survey:lean` (Lean agrees), and `npm run survey` (what's drawn in Mathlib).
 
 ## `src/core/` (no editor)
 - `declarations` (splits a file up, so that what's found in each part is kept until it changes: anything run at each key should use it), `lexer`, `parser`, `tree` (nodes, precedence), `scanner` (where math is), `scope` (what names are)
@@ -66,7 +66,7 @@ In this order. `test/notation.test.ts` names any operator that one of the conver
 - `main` (the infoview's page), `drawGoals` (draws its goals in MN, beside Lean's own elements, which it hides)
 
 ## `scripts/`
-- `checkAll` (`npm run check`), `syntaxCheck` (`npm run test:syntax`: Lean's parser on our conversions, through `scripts/syntaxCheck.lean`), `notationSurvey` (`npm run survey`), `surveyParts` (its names for symbols, and Mathlib's famous theorems), `placesSurvey` (`npm run survey:places`), `typingSurvey` (`npm run survey:typing`: types real Lean into the page, and compares what's saved)
+- `checkAll` (`npm run check`), `syntaxCheck` (`npm run test:syntax`: Lean's parser on our conversions of random math, through `scripts/syntaxCheck.lean`), `leanSurvey` (`npm run survey:lean`: Lean's parser on all the math we draw in Mathlib and other repositories), `askLean` (runs Lean for these; its judge is `scripts/leanJudge.lean`, which is checked on `scripts/leanJudgeCases.lean`), `notationSurvey` (`npm run survey`), `surveyParts` (its names for symbols, and Mathlib's famous theorems), `placesSurvey` (`npm run survey:places`), `typingSurvey` (`npm run survey:typing`: types real Lean into the page, and has Lean compare what's saved)
 
 ## Tests
 - `test/<file>.test.ts` for each module; `test/browser.test.ts` types in the real page (`test/page/`), and has a page for the infoview's goals

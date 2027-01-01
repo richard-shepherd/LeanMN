@@ -70,9 +70,18 @@ test.each([
   ['a = f b^2', '', 'a = f b ^ 2'],
   ['a<=b->b>=a', '', 'a ≤ b → b ≥ a'],
   ['f=fun x=>x^2', '', 'f = fun x => x ^ 2'],
+  ['f(a+1)=b', '', 'f (a + 1) = b'],
+  ['g∈SL(2,ℤ)', '', 'g ∈ SL(2, ℤ)'],
 ])('tidied: %s, where there was %s', (typed, leanBefore, expected) => {
   const text = `example {a b : ℝ} {f : ℝ → ℝ} : ${typed} := by simp\n`
   const piece = findPieces(text).at(-1)!
   expect(text.slice(piece.from, piece.to)).toBe(typed)
   expect(tidied(text, { ...piece, leanBefore }, piece.to)).toBe(expected)
+})
+
+test("the rest of a line that's edited keeps the names that are joined to their bracket, as in SL(2, ℤ)", () => {
+  const text = 'example (h : ∃ g : SL(2, ℤ), (n : ℕ∞) = f (x) ∧ (m : ℕ∞ω) = 0) : p := by simp\n'
+  const piece = findPieces(text)[0]!
+  const edited = convertEdit(text, piece, piece.to, piece.latex.replace('=', '\\ne '))
+  expect(edited.lean).toBe('∃ g : SL(2, ℤ), (n : ℕ∞) ≠ f (x) ∧ (m : ℕ∞ω) = 0')
 })

@@ -1,4 +1,5 @@
 import { KEYWORDS, UnsupportedError, parseExpr } from './parser.ts'
+import { tokenize } from './lexer.ts'
 import { HAS_IMAGES, kindOf, withBinders, type Names } from './scope.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type IntegralOp, type Levels, type Next, type SetMapOp } from './tree.ts'
 
@@ -61,7 +62,7 @@ export function typedDifferentials(items: string[], names: Names): number[] {
 export const INTEGRAL_PROBLEM = 'the integral'
 
 /** Writes relations the way `source` does, so that editing `a <= b` doesn't turn it into `a ≤ b`. */
-export function matchSpelling(lean: string, source: string): string {
+export function matchSpelling(lean: string, source: string, declared?: Names): string {
   if (source.includes('<=') && !source.includes('≤')) lean = lean.replaceAll('≤', '<=')
   if (source.includes('>=') && !source.includes('≥')) lean = lean.replaceAll('≥', '>=')
   if (source.includes('<->') && !source.includes('↔')) lean = lean.replaceAll('↔', '<->')
@@ -70,6 +71,22 @@ export function matchSpelling(lean: string, source: string): string {
   // The type of an integral with limits is drawn at its end, in brackets: d(x : ℝ).
   if (/∫⁻? [^\s(]+ : [^,]* in /.test(source) && !/∫⁻? \([^,]*\) in /.test(source)) lean = lean.replace(/(∫⁻? )\(([^\s()]+ : [^,]*?)\) in /g, '$1$2 in ')
   for (const kind of ['MOD', 'PMOD']) if (source.includes(`[${kind} `) && !source.includes('[ZMOD ')) lean = lean.replaceAll('[ZMOD ', `[${kind} `)
+  return keepJoined(lean, source, declared)
+}
+
+/** Names that Mathlib's notation joins to a bracket, so that typing `SL(2, ℤ)` mustn't add a space. `GL (Fin 2) ℝ`, with one, is something else. */
+const JOINED = /(?<![\p{L}\p{N}_'.])(?:Gal|P?[SG]L|ofNat)$/u
+
+/**
+ * Takes out the space between a name and a bracket if `source` never has one there. In `SL(2, ℤ)` and `Gal(L/K)`, the name and the bracket are one
+ * symbol, so with a space it's an error, or something else. In what has just been typed as Lean, `f(x)` gets its usual space if `f` is `declared`, as
+ * it's then a function.
+ */
+export function keepJoined(lean: string, source: string, declared?: Names): string {
+  const joined = new Map<string, boolean>()
+  const names = (text: string) => tokenize(text).flatMap((t, i, all) => (t.kind === 'ident' && all[i + 1]?.text === '(' ? [{ name: t.text, end: t.end, bracket: all[i + 1]!.start }] : []))
+  for (const { name, end, bracket } of names(source)) joined.set(name, end === bracket && joined.get(name) !== false && !declared?.has(name))
+  for (const { name, end, bracket } of names(lean).reverse()) if (joined.get(name)) lean = lean.slice(0, end) + lean.slice(bracket)
   return lean
 }
 
@@ -691,6 +708,15 @@ class Line {
     else text = letterOf(token)
     if (!/^[\p{L}_][\p{L}\p{N}_'.!?]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}'`)
 
+    if ((text === 'ℕ' || text === 'ℚ') && (this.peek() === '\\infty' || this.peek() === '∞')) {
+      this.pos++
+      text += '∞'
+      this.skipSpaces()
+      if (text === 'ℕ∞' && (this.peek() === 'ω' || this.peek() === '\\omega')) {
+        this.pos++
+        text += 'ω'
+      }
+    }
     while (/^\d$/.test(this.peek() ?? '')) text += this.tokens[this.pos++]
     this.skipSpaces()
     if (this.peek() === '_') {
@@ -1298,7 +1324,9 @@ class Line {
 
   private openBracket(symbol: string, closer: string) {
     this.side = undefined
+    const name = symbol === '(' && !this.space ? JOINED.exec(this.text)?.[0] : undefined
     const isArgument = this.beforeOperand(true)
+    if (isArgument && name && !this.names.has(name)) this.text = this.text.trimEnd()
     this.open.push(isArgument)
     this.closers.push(closer)
     this.separated.push(false)

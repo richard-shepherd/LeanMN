@@ -11,18 +11,14 @@
  * - read: its Lean without any brackets, against what our parser makes of that. Math that we draw and Lean refuses is
  *   only counted, as we leave it to Lean to say what's valid.
  */
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
 import { fromLatex } from '../src/core/fromLatex.ts'
 import { UnsupportedError, parseExpr } from '../src/core/parser.ts'
 import { toLatex } from '../src/core/toLatex.ts'
 import { toLean } from '../src/core/toLean.ts'
 import type { Expr } from '../src/core/tree.ts'
 import { NAMES, inFull, pairs, randomExpr, randomFrom, withoutBrackets } from '../test/randomMath.ts'
+import { runLean } from './askLean.ts'
 
-const project = process.argv[2] ?? 'D:/code/Lean/Scratchpad'
 const RANDOM = 12_000
 /** Ones that went wrong, and are too rare to leave to chance. */
 const EXAMPLES = ['n % f x * (y)', '(a ∘ f b) ^ c', '|(|a| / b)|', '-f x * (y)']
@@ -100,27 +96,9 @@ for (const e of [...EXAMPLES.map((text) => parseExpr(text)), ...pairs(), ...Arra
   attempt(() => add('read', text, parseExpr(text)))
 }
 
-/** For each line of `text<TAB>text`, whether Lean reads both the same, as `syntaxCheck.lean` puts it. */
-function askLean(lines: string[]): string[] {
-  const packages = join(project, '.lake/packages')
-  const toolchain = readFileSync(join(project, 'lean-toolchain'), 'utf8').trim().replace('/', '--').replace(':', '---')
-  const lean = join(homedir(), '.elan/toolchains', toolchain, 'bin/lean')
-  const dir = mkdtempSync(join(tmpdir(), 'leanmn-syntax-'))
-  try {
-    const file = join(dir, 'cases')
-    writeFileSync(file, lines.join('\n'))
-    execFileSync(lean, [resolve(import.meta.dirname, 'syntaxCheck.lean')], {
-      env: { ...process.env, LEANMN_CASES: file, LEAN_PATH: readdirSync(packages).map((name) => join(packages, name, '.lake/build/lib/lean')).join(delimiter) },
-      stdio: 'inherit',
-    })
-    return readFileSync(`${file}.out`, 'utf8').split('\n')
-  } finally {
-    rmSync(dir, { recursive: true })
-  }
-}
-
 const all = [...cases.values()]
-const answers = askLean(all.map(({ text, meant }) => `${text}\t${meant}`))
+// For each line of `text<TAB>text`, whether Lean reads both the same, as `syntaxCheck.lean` puts it.
+const answers = (await runLean('syntaxCheck.lean', 'LEANMN_CASES', all.map(({ text, meant }) => `${text}\t${meant}`).join('\n'), process.argv[2])).split('\n')
 if (answers.length !== all.length) throw new Error(`Lean answered ${answers.length} of ${all.length}`)
 
 let onlyDrawn = 0

@@ -306,6 +306,17 @@ describe('logic, quantifiers and sets', () => {
     expect(matchSpelling('fun x ↦ x', 'f')).toBe('fun x ↦ x')
   })
 
+  test("names that Mathlib's notation joins to a bracket get no space, unless one is typed", () => {
+    expect(convert('g\\in SL\\left(2,ℤ\\right)')).toBe('g ∈ SL(2, ℤ)')
+    expect(convert('g\\in GL\\,\\left(Fin\\,2\\right)\\,ℝ')).toBe('g ∈ GL (Fin 2) ℝ')
+    expect(convert('foo\\left(x+1\\right)')).toBe('foo (x + 1)')
+  })
+
+  test('keeps a name joined to its bracket if it always was', () => {
+    expect(matchSpelling('Gal (L / K) = f (x)', 'Gal(L/K) = f (y)')).toBe('Gal(L / K) = f (x)')
+    expect(matchSpelling('f (x) = f (y)', 'f(x) = f (y)')).toBe('f (x) = f (y)')
+  })
+
   test('keeps the spelling of -> and <->', () => {
     expect(matchSpelling('p → q ↔ r', 'p -> q <-> r')).toBe('p -> q <-> r')
     expect(matchSpelling('p → q', 'p <-> q')).toBe('p → q')

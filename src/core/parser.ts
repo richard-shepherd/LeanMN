@@ -43,7 +43,7 @@ export class UnsupportedError extends Error {
 
 /** Words that are never variable or function names. */
 export const KEYWORDS = new Set(
-  `at by calc do else example exact extends finally for forall from fun have if in instance let match
+  `at by calc do else example exact extends finally for forall from fun have haveI if in instance let letI match
    mut nomatch obtain open return show sorry suffices then theorem lemma def abbrev Prop Type Sort
    termination_by try unless using where with`.split(/\s+/),
 )
