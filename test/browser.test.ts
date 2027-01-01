@@ -202,6 +202,7 @@ test("Lean that looks like the start of math stays as it's typed", { timeout: 30
     // Maps that keep products or sums.
     ['example (f : G \\to* H) (x : G)', 'example (f : G →* H) (x : G)'],
     ['example (f : G \\to+* H) (x : G)', 'example (f : G →+* H) (x : G)'],
+    ['example (f : G \\implies* H) (x : G)', 'example (f : G →* H) (x : G)'],
     // The book's own notation, where what follows the `:` is a type.
     ['example : foo_bar n : \\N, d n > 4 := by', 'example : foo_bar n : ℕ, d n > 4 := by'],
     ['example : Even n := by', 'example : Even n := by'],
@@ -212,6 +213,29 @@ test("Lean that looks like the start of math stays as it's typed", { timeout: 30
     await type(typed)
     await press('End')
     await fileIs(`variable {G H : Type*}\n${lean}\n`)
+  }
+})
+
+test('what comes after a subscript is not drawn in it', { timeout: 60_000 }, async () => {
+  for (const [typed, lean] of [
+    ['a_1-x', 'a₁ - x'], ['a_1*x', 'a₁ * x'], ['a_1/2', 'a₁ / 2'], ['a_1^2', 'a₁ ^ 2'], ['a_12+x', 'a₁₂ + x'], ['|a_1|', '|a₁|'],
+    ['\\all a_1:\\R,(x-a_1)(x-2)', '∀ a₁ : ℝ, (x - a₁) * (x - 2)'],
+    ['\\ex a_1 a_2,a_1', '∃ a₁ a₂, a₁'],
+    ['h_foo+x', 'h_foo + x'],
+    // Symbols with names, and Lean's own.
+    ['a_1\\cup a_12', 'a₁ ∪ a₁₂'], ['a_1\\implies h_foo', 'a₁ → h_foo'], ['a_1\\-1+x', 'a₁⁻¹ + x'], ['a_1\\bu x', 'a₁ • x'],
+  ] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open('example {x a₁ a₁₂ h_foo : ℝ} : x = 1 := by\n  have h : \n')
+    await goToEnd()
+    await press('ArrowUp')
+    await press('End')
+    await type(typed)
+    const latex = await page.evaluate(() => (document.querySelector('math-field') as unknown as { value: string }).value)
+    expect(latex, typed).not.toMatch(/_\{[^}]*[-+*/,|:^]/)
+    await type('=0')
+    await press('End')
+    await fileIs(`example {x a₁ a₁₂ h_foo : ℝ} : x = 1 := by\n  have h : ${lean} = 0\n`)
   }
 })
 

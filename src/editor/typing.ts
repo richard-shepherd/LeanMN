@@ -531,6 +531,34 @@ export function leaveForRound(field: MathfieldElement) {
 const isInBox = ({ branch, isNested, isInRoot }: Before) =>
   isNested && (isInRoot || ['superscript', 'subscript', 'below'].includes(branch))
 
+/** Whether a symbol can't be in a name's subscript, as only numbers and names can. */
+const endsSubscript = (symbol: string) => /^[^\p{L}\p{N}_'₊\\(){}[\].\s]/u.test(symbol)
+
+/** Whether an atom is in the subscript of a name, with something before it. A sum's limits can have much more in them. */
+const isInNameSubscript = (atom: Atom | undefined): boolean =>
+  atom?.parentBranch === 'subscript' && atom.type !== 'first' && ![atom.parent, atom.parent?.leftSibling].some((a) => a && BIG_OP.test(a.command ?? ''))
+
+/**
+ * Leaves the subscript of a name before a symbol that can't be in it, as in `a_1 - x`, `∀ a_1 : ℝ` and `a_1^2`. Not an empty one,
+ * which can be for the + of `⌊x⌋₊`.
+ */
+export function leaveSubscript(field: MathfieldElement, symbol: string) {
+  if (field.mode !== 'math' || !field.selectionIsCollapsed || !endsSubscript(symbol)) return
+  const isInside = () => isInNameSubscript(modelOf(field)?.at(field.position)) && !isEmpty(beforeCursor(field)?.items.at(-1))
+  if (!isInside()) return
+  // What was typed is only known for where the cursor was.
+  const typed = typedText(field)
+  while (isInside()) field.executeCommand('moveAfterParent')
+  if (typed) setTyped(field, typed)
+}
+
+/** Whether the `\command` being typed is for a symbol that has to leave a name's subscript first. */
+export function commandEndsSubscript(field: MathfieldElement, symbol: string): boolean {
+  let atom = modelOf(field)?.at(field.position)
+  while (atom && (atom.type === 'latex' || atom.type === 'latexgroup' || atom.parent?.type === 'latexgroup')) atom = atom.parent?.type === 'latexgroup' ? atom.parent : atom.leftSibling
+  return endsSubscript(symbol) && isInNameSubscript(atom)
+}
+
 /** The primes of a name, as MathLive writes them. */
 const PRIMES = /^\^\{?\s*(\\(double)?prime\s*)+\}?$/
 

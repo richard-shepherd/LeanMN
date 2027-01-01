@@ -68,7 +68,7 @@ import { STATEMENT_SYMBOL, canContinue, endsWithWord, findSlot, isValue } from '
 import { asLean, commandKey, continuesAbbreviation, continuesName, isOnlyLean, isTextbook, isUnfinished, lastWord, latexOf, startsProof } from './rawLean.ts'
 import { carryOnKeys, fieldSymbol, followKeys, noteKey, setTyped, typedText, type Typed } from './typedKeys.ts'
 import {
-  LEAN_COMMANDS, caretX, commandBeforeCursor, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
+  LEAN_COMMANDS, caretX, commandBeforeCursor, commandEndsSubscript, completeCommand, endingWord, endsMath, expandAbbreviations, finishCommand, goToEmptyBox, handleTyping, isAfterColon, isInBrackets, isInSubscript, isNested, leaveForRound, leaveSubscript, leaveUpperBoxes, noteFinished, openAtEnd, readLatex, restoreField, setUpTyping, stateOfField, typeInto, type FieldState,
 } from './typing.ts'
 import type { Selection } from './host.ts'
 import { handleSymbolKey, setUpSymbolList } from './symbolList.ts'
@@ -890,6 +890,7 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
   if (isMathKey(event)) return true
   if (event.altKey !== event.ctrlKey || event.metaKey) return false
   finishCommand(field, key)
+  leaveSubscript(field, key)
 
   if (key === 'Home' || key === 'End') {
     // The first press goes to the end of the math, and the next one to the end of the line.
@@ -1112,12 +1113,14 @@ function finishName(view: EditorView, field: MathfieldElement, key: string, chos
   if (what === 'field') {
     // Any key that can't be more of the name finishes it. In Lean, a space after a letter also separates it from what's next, as in `f \a \b`.
     const symbol = fieldSymbol(name, before) ?? abbreviationSymbols[name]
-    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !LEAVES_BOX.test(symbol) && !ENDS_ROUND.test(symbol) : continuesName(name, key))) return false
-    if (LEAVES_BOX.test(symbol) || ENDS_ROUND.test(symbol)) {
+    const leaves = symbol !== undefined && (LEAVES_BOX.test(symbol) || ENDS_ROUND.test(symbol) || commandEndsSubscript(field, symbol))
+    if (symbol === undefined || !isCharacter || (key === ' ' ? !/[\p{L}\p{N}∞⊤⊥∅]$/u.test(symbol) && !leaves : continuesName(name, key))) return false
+    if (leaves) {
       // While the command is there, the cursor counts as in that, not in a box.
       field.executeCommand(['complete', 'reject'])
+      leaveSubscript(field, symbol)
       if (ENDS_ROUND.test(symbol)) leaveForRound(field)
-      else leaveUpperBoxes(field)
+      else if (LEAVES_BOX.test(symbol)) leaveUpperBoxes(field)
       field.insert(LEAN_COMMANDS[name] ?? `\\${name}`)
       setTyped(field, { ...typed!, before: before + symbol })
     } else {
@@ -1131,6 +1134,8 @@ function finishName(view: EditorView, field: MathfieldElement, key: string, chos
   if (what === 'lean') {
     setTyped(field, { ...typed!, before })
     const lean = asLean({ ...typed!, before }, leanAtCursor(view, field))
+    // As `→*` isn't one of Lean's abbreviations, the arrow goes in as it is. `\implies` is only the field's name for it.
+    if ((key === '*' || key === '+') && (abbreviationSymbols[name] ?? fieldSymbol(name)) === '→') return editAsLean(view, { ...lean, before: `${lean.before}→${key}` }, turnedFrom(view, field, lean))
     editAsLean(view, { ...lean, before: `${lean.before}\\${name}` }, turnedFrom(view, field, lean))
     // The text finishes the abbreviation, or goes on with it.
     if (character) typeInText(view, character)
@@ -1156,6 +1161,7 @@ function finishName(view: EditorView, field: MathfieldElement, key: string, chos
 
 /** Puts in the symbol for one of Lean's abbreviations, outside any box that it can't be in. */
 function putSymbol(field: MathfieldElement, { symbol, latex }: { symbol: string; latex: string }) {
+  leaveSubscript(field, symbol)
   if (LEAVES_BOX.test(symbol)) leaveUpperBoxes(field)
   else if (ENDS_ROUND.test(symbol)) leaveForRound(field)
   // The ₁ of `h_pos₁`, where `h_pos` is drawn with a subscript.

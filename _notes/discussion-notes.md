@@ -8,7 +8,9 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 67 (2027-01-01).** From his screenshot: math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't said whether he's tried it. The session is finished, with nothing half done.
+- **Last session: 68 (2027-01-01).** Step 4 of validating on Mathlib: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`). Our grouping agrees with Lean's for 270,000 expressions. It found
+  faults in symbols and typing, now fixed: `α ≤i β` and `dsimp% x` were drawn as ordinary operators, `SL(2, ℤ)` and `ℕ∞` got a space when their line was edited, `G →* H` and `- -a` were saved wrongly when typed, `|a - b| / 2` couldn't be typed, and after `a_1` a `-`, `:` or comma was drawn in the subscript. He left Claude to it, so hasn't tried these.
+  Session 67: from his screenshot, math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't said whether he's tried it.
   Session 66: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). Then `\pi y` is a product (under Typing). He hasn't said whether he's tried these.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
   Sessions 58 to 64 are in git, and what was decided in them is below. He's tried 60 to 64, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
@@ -17,6 +19,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
+  - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or products and arguments as now (asked, session 68).
   - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
   - How session 66's changes look and type in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
@@ -38,7 +41,7 @@ rather than adding to it. This is the only one of these read every session, so t
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
   - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
-- **Next**, not agreed yet: **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next:** nothing is agreed. His notes from the book (*The Mechanics of Proof*) decide what's built, so ask for them: asked in session 68, and he gave none. Otherwise, what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -47,9 +50,9 @@ rather than adding to it. This is the only one of these read every session, so t
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,685 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,716 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
-  Lean's parser (`npm run test:syntax`).
+  Lean's parser, on random math (`npm run test:syntax`) and on all that's drawn in Mathlib (`npm run survey:lean`).
 
 ## Decisions
 
@@ -81,7 +84,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Brackets typed in MN stay in the MN** (user, session 44). Where Lean needs a pair that MN hides, a typed pair
   is saved as a second: (x+1) over 2 is `((x + 1)) / 2`, and `(x + 1) / 2` is drawn without. The same goes for `(n !) - 1` and `|(|x| - 1)|`. To lose them, he edits the MN.
   We can add brackets to the Lean that aren't in the MN, but never lose any that were typed, nor change the grouping, as `rw` depends on it.
-- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 86% to 94% in other teaching material, 73% of Mathlib's, and 78% of famous theorems'): → is ⟹ between
+- **Notation drawn** (chosen by surveying Mathlib; 92% of the book's statements, 86% to 94% in other teaching material, 72% of Mathlib's, and 77% of famous theorems'): → is ⟹ between
   statements and → in types, ↔ is ⟺ with wide spacing (the user's request), `a ≡ b [ZMOD n]` is `a ≡ b (mod n)`, `%` is
   mod, sets use ∣. `fun x ↦ e` is x ↦ e, in brackets inside anything larger. `x⁻¹` is x to the −1, and `x ^ (-1)` keeps its brackets there, to tell them apart; `f x⁻¹` is f (x to the −1), as it
   would look like 1/f(x) (Claude's choices, session 56, by readability and correctness, as he asked). Also quantifiers, sets, `|x|`, `‖x‖`, √, ∑, ∏, ⋃, ⋂, pairs, `n !`. Choices still to make: `parked.md`.
