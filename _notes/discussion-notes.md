@@ -12,7 +12,7 @@ rather than adding to it. This is the only one of these read every session, so t
   Session 66: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). Then `\pi y` is a product (under Typing). He hasn't said whether he's tried these.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
   Sessions 58 to 64 are in git, and what was decided in them is below. He's tried 60 to 64, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
-  On speed (session 62), he said hover on math "feels much better", and of typing in text "First impressions are good". Slow moments are noted in LeanMN's output.
+  On speed (session 62), he said hover on math "feels much better", and of typing in text "First impressions are good". Typing in math "seems fine" (session 67), so that's closed. Slow moments are noted in LeanMN's output.
   No feedback is waiting to be dealt with.
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
@@ -23,7 +23,7 @@ rather than adding to it. This is the only one of these read every session, so t
   - Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
   - How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`.
   - Whether to make the first in the text's list always what a space gives too: it isn't for 27 rare starts, such as `\bi` and `\(` (told, not asked for).
-  - Any more on how typing feels, in longer use: he'll say if there is. When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
+  - When selecting, copying or anything else feels sluggish: what LeanMN's output says for that time (lines with "Slow:"), or that it says nothing, and whether it was with the mouse or the keyboard.
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
@@ -39,7 +39,7 @@ rather than adding to it. This is the only one of these read every session, so t
     drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
   - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
-- **Next**, not agreed yet: what the slow moments show, or **typing math** (`extension-plan.md`, "Speed"), then **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
+- **Next**, not agreed yet: what the slow moments show, if he reports any, or **step 4**, Lean's own parser as the judge of what's saved (`extension-plan.md`, "Next"), a session of its own. Summarise it for him first. Ask too for any notes from the book (*The Mechanics of Proof*), which otherwise decide what's built.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.
@@ -174,6 +174,7 @@ The keys are in the README. Here are the decisions behind them.
   infoview, with a Start Lean button as a fallback.
 
 ### Speed
+- **Making typing in math faster is closed** (user, session 67). Only reopen it if he reports a problem, and don't suggest it. What's known is in `extension-plan.md`, "Speed".
 - **The work for a key shouldn't grow with the file** (user, session 62: reading all of it again was "complete overkill"). What's found in a declaration is kept until it changes (`declarations.ts`).
 - **Slow moments are noted all the time**, in LeanMN's output (his OK), as it costs nothing until something takes 50 ms. Never what was typed.
 

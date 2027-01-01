@@ -30,7 +30,7 @@ VS Code
 ## Speed
 Findings: `technical-notes.md`, "How fast it feels". Hover and typing in text are done, and slow moments are noted in LeanMN's output (session 62).
 1. **Selecting and copying:** no test shows them slow. Go by what's noted while he works. If nothing is when it feels sluggish, it's either under 50 ms, so add a finer check for a while, or outside our pages.
-2. **Typing math** (not agreed): profile it further. A key takes 15 to 20 ms of work, and is shown in about 20 (35 for the slowest tenth). It's spread between MathLive, our handling of keys, and the preview.
+2. **Typing math: closed** (user, session 67), as it seems fine to him. Only reopen it if he reports a problem. Then profile it further: a key takes 15 to 20 ms of work, and is shown in about 20 (35 for the slowest tenth). It's spread between MathLive, our handling of keys, and the preview.
    How to measure it: `technical-notes.md`, "Measuring the page".
 
 ## Next: validating on Mathlib, step 4 (a session of its own)
