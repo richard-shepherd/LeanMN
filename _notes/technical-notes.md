@@ -537,6 +537,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   in a field has to be followed by `setTyped`**, or the text is lost there, as it was after every `|`. A key that ends the math mustn't be noted, or it's in the text twice.
 - MathLive: `['complete', 'reject']` drops a `\command` that's being typed. While there is one, the cursor counts as in that, not in the exponent around it. The first key after it doesn't count
   as the first of two, as in `<=` (`noteFinished`). It writes `%` as `\%`, and a `₁` put in a subscript as `\_{1}`.
+- **`π`** (`kindOf` in `scope.ts`, session 66) counts as a number unless it's declared, or applied in the Lean that's there (`addNames`). `npm run survey` found that `π ⌊x⌋₊` has to count as applied: 6 lines of Mathlib would have been saved as products if edited.
 - **Names** (`scope.ts`): a `def` with only a type may have arguments from `variable (…)`, so isn't a number. In Lean that's there already, `d a` shows that `d` is a function.
 - In `JSON.stringify`, a replacer's own result isn't passed to it again, so taking off double brackets needs a loop.
 - **Getting the field back** (session 61; `Turned` in `math.ts`): going back through the text's undo steps to before the key leaves no step for the slip. The new field takes the old one's MathLive state and undo steps (`restoreField`),

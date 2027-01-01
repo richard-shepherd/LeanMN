@@ -116,6 +116,37 @@ test('editing a line leaves the letters of its names as they were, and saves the
   }
 })
 
+test('π and a space is a product, unless π is declared as a function or the math already applies it', { timeout: 60_000 }, async () => {
+  for (const [binders, typed, lean] of [
+    ['x y : ℝ', '\\pi y=x', 'π * y = x'],
+    ['x y : ℝ', 'x=2\\pi y^2', 'x = 2 * π * y ^ 2'],
+    ['π : ℝ → ℝ', '\\pi 2=1', 'π 2 = 1'],
+    ['x y : ℝ', '\\ex \\pi:\\R \\to \\R,\\pi y=x', '∃ π : ℝ → ℝ, π y = x'],
+  ] as const) {
+    if (page && !page.isClosed()) await page.context().close()
+    await open(START)
+    await goToEnd()
+    await type('\n')
+    await page.evaluate((t) => testHost.change(t), `${START}\nexample {${binders}} : `)
+    await press('Control+End')
+    await type(typed)
+    await fileIs(`${START}\nexample {${binders}} : ${lean}\n`)
+  }
+  for (const [math, added, lean] of [
+    ['π F = x', '+\\pi x', 'π F = x + π x'],
+    ['π ⌊x⌋₊ = x', '+1', 'π ⌊x⌋₊ = x + 1'],
+    ['π * 2 = x', '+\\pi x', 'π * 2 = x + π * x'],
+  ] as const) {
+    await page.context().close()
+    await open(`example {x : ℝ} : ${math} := by\n  simp\n`)
+    await openMath(0)
+    await press('End')
+    await type(added)
+    await press('Enter')
+    await fileIs(`example {x : ℝ} : ${lean} := by\n  simp\n`)
+  }
+})
+
 test('brackets typed around the parts of fractions and exponents reach the Lean', { timeout: 30_000 }, async () => {
   for (const [typed, lean] of [
     ['(x+1)/2', '((x + 1)) / 2'],

@@ -17,6 +17,12 @@ import { STATEMENTS, declarationsOf, type Declaration, type Placed } from './dec
 export type NameKind = 'value' | 'function' | 'proof' | 'unknown'
 export type Names = ReadonlyMap<string, NameKind>
 
+/**
+ * What a name is, if it's known. Nothing in a file declares `π`, the number, so it's one unless it's declared as something else, or the math
+ * already applies it, as in `π F` for a bundle, or `π ⌊x⌋₊` for counting primes (`addNames`).
+ */
+export const kindOf = (names: Names, name: string): NameKind | undefined => names.get(name) ?? (name === 'π' ? 'value' : undefined)
+
 const NUMBER_TYPES = new Set(['ℕ', 'ℤ', 'ℚ', 'ℝ', 'ℂ', 'ℝ≥0', 'ℝ≥0∞', 'ℚ≥0'])
 const PROOF_SYMBOLS = new Set(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∧', '∨', '¬', '∣', '∈', '↔'])
 const OPENERS = new Set(['(', '{', '[', '⦃', '⟨'])
@@ -264,6 +270,12 @@ export function withBinders(names: Names, binders: string): Names {
   return all
 }
 
+/**
+ * Symbols that can only start an argument. They matter for `π` alone, as any other name that isn't a number can be applied to what follows a
+ * space. `|` isn't here, as in `|π|` it's the end.
+ */
+const ARGUMENT_STARTS = new Set(['⌊', '⌈', '⟨', '{', '√', '↑', '⇑', '∅'])
+
 /** In `Names`, shows that the math already has the image or preimage of a set, so that f[s] is one, whatever f is. */
 export const HAS_IMAGES = "''"
 
@@ -283,7 +295,7 @@ function addNames(names: Map<string, NameKind>, tokens: Token[], isLean = false)
     // The `p` of `coeff p a` is only an argument.
     const isArgument = previous && !previous.firstOnLine === !tokens[i]!.firstOnLine && (previous.kind === 'num' || (previous.kind === 'ident' && !KEYWORDS.has(previous.text)) || (CLOSERS.has(previous.text) && previous.end < tokens[i]!.start))
     const isApplied =
-      !isBinding && !isArgument && next && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
+      !isBinding && !isArgument && next && (next.kind === 'num' || next.text === '(' || (name === 'π' && ARGUMENT_STARTS.has(next.text)) || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
     const known = names.get(name)
     // `3ab` typed as text is a product, so `ab` isn't a name.
     if (known === undefined && /^\p{L}{2,}$/u.test(name) && [...name].every((letter) => (names.get(letter) ?? 'proof') !== 'proof')) continue
@@ -293,7 +305,7 @@ function addNames(names: Map<string, NameKind>, tokens: Token[], isLean = false)
       names.set(name, 'unknown')
       factors.add(name)
     }
-    else if (known === undefined || known === 'proof') names.set(name, 'unknown')
+    else if (known === undefined || known === 'proof') names.set(name, (known === undefined && kindOf(names, name)) || 'unknown')
   }
   return names
 }

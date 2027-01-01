@@ -8,7 +8,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). He hasn't tried either in VS Code yet. The session is finished, with nothing half done.
+- **Last session: 66 (2027-01-01).** From his feedback: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). Then `\pi y` is a product (under Typing). He hasn't tried any of them in VS Code yet. The session is finished, with nothing half done.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
   Sessions 58 to 64 are in git, and what was decided in them is below. He's tried 60 to 64, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
   On speed (session 62), he said hover on math "feels much better", and of typing in text "First impressions are good". Slow moments are noted in LeanMN's output.
@@ -16,7 +16,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since session 66, all that `use` is given), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How session 66's two changes look in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n², and that the numbers of `use ⟨6, 5⟩` stay as code.
+  - How session 66's changes look and type in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n², and that the numbers of `use ⟨6, 5⟩` stay as code.
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
   - Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
   - How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`.
@@ -27,7 +27,6 @@ rather than adding to it. This is the only one of these read every session, so t
     Checked against how Lean prints them, but not looked at in a real infoview.
   - How session 58's notation looks and types in use (`∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others).
   - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which session 61 dealt with.
-  - Whether `\pi y` should be π·y. It's saved as `π y`, π applied to y, as the space that ends a `\command` counts as Lean's since session 55 (below), and π isn't a declared variable. `\pi*y`, `y\pi` and `\pi(y+1)` are products, and so is `\pi` finished with Tab or Enter and then `y`, as `fromLatex.ts` counts π as a variable when it's next to a letter, but not with a space between. The two are drawn almost the same. Claude's suggestion: count it as one with a space too. Found in session 66's review of the notes, and he's been told.
   - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
   - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
@@ -47,7 +46,7 @@ rather than adding to it. This is the only one of these read every session, so t
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,651 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,656 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser (`npm run test:syntax`).
 
@@ -137,6 +136,7 @@ The keys are in the README. Here are the decisions behind them.
 - **Letters:** next to each other, multiplied only if all are declared variables; otherwise one name, as in Lean (`xy`). Variables that the math binds itself count, up to the end of its bracket: `∃ a : ℝ, at < 0` (user, session 64).
   `tt` → `t * t` when `t` is a variable (yes for now; the user isn't sure). Hypotheses don't count as variables; `h1`
   is never split.
+- **`\pi y` is π·y** (user, session 66), though other names take what follows a space as an argument, as π is never declared. Not if π is declared as something else, or the math already applies it, as `π F` and `π ⌊x⌋₊` do in Mathlib.
 - **Functions:** a declared function, or an undeclared name of two letters or more, needs only a bracket, `f(x+1)`, `foo(x)`; any
   other name needs a space, `g x`. **A power after an argument is of the whole**, as in Lean: `f x^2` is `f x ^ 2`, drawn as (f x)² (user, session 54), and `f x^-1` is `(f x)⁻¹`.
   Lean's own `\-1` is of the argument alone, so `f x\-1` and `\u x\-1` turn into plain Lean, `f x⁻¹` and `↑x⁻¹` (the second: user, session 63). `\u x^-1` is `(↑x)⁻¹`.

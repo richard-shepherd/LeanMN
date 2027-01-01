@@ -42,8 +42,7 @@ _ = x                          x ^ 2 = 1 ∧ y = 2 ∨ x / 2 = 3
 | `x=1\and␣y=2` | `x = 1 ∧ y = 2` |
 | `x=1\or␣y=2` | `x = 1 ∨ y = 2` |
 | `x=\a␣+\b␣+\g␣+\e␣+\m␣` | `x = α + β + γ + ε + μ` |
-| `x=2\pi*y` | `x = 2 * π * y` |
-| `x=2\pi␣y` | `x = 2 * π y` (the space is Lean's, and π isn't declared, so it's taken for a function) |
+| `x=2\pi␣y`, `x=2\pi*y` | `x = 2 * π * y` |
 | `x=y!-1` | `x = (y !) - 1` |
 | `x=\|y\|-1` | `x = \|y\| - 1` |
 | `x=\|\|y\|-1\|` | `x = \|(\|y\| - 1)\|` |

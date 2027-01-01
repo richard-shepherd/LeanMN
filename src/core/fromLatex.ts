@@ -1,5 +1,5 @@
 import { KEYWORDS, UnsupportedError, parseExpr } from './parser.ts'
-import { HAS_IMAGES, withBinders, type Names } from './scope.ts'
+import { HAS_IMAGES, kindOf, withBinders, type Names } from './scope.ts'
 import { BINARY, LOGIC, PREC, barsNeedBrackets, bigOpPrec, boxNeedsBrackets, type BigOp, type Box, type IntegralOp, type Levels, type Next, type SetMapOp } from './tree.ts'
 
 /**
@@ -642,8 +642,8 @@ class Line {
       parts.push(part)
       text += part.text
     }
-    const isDeclared = (name: string) => (this.names.get(name) ?? 'proof') !== 'proof'
-    const isVariable = ({ text }: NamePart) => text === 'π' || isDeclared(text)
+    const isDeclared = (name: string) => (kindOf(this.names, name) ?? 'proof') !== 'proof'
+    const isVariable = ({ text }: NamePart) => isDeclared(text)
     // `mx` may be a name of its own, next to `m` and `x`. So may a hypothesis `hx`, where one could come: `f hx` or `⟨x, hx⟩`.
     const isHypothesis = this.names.has(text) && (this.isBeforeArgument() || this.last === ',' || this.text.endsWith('⟨'))
     // `x.y` is a part of `x`, as in Lean, whatever `y` is. And `map g p` is a function's name with its arguments, whatever `m`, `a` and
@@ -657,7 +657,7 @@ class Line {
       const atom = { text: name, prec: PREC.atom }
       if (power) this.operandWithPower(atom, power)
       else {
-        const kind = this.names.get(name) ?? (isLikelyFunction(name) ? 'function' : 'unknown')
+        const kind = kindOf(this.names, name) ?? (isLikelyFunction(name) ? 'function' : 'unknown')
         this.operand(atom, kind === 'function' ? 'yes' : kind === 'value' ? 'no' : 'with a space')
       }
     }
@@ -1285,7 +1285,7 @@ class Line {
   private canHaveParts(): boolean {
     if (this.last !== 'operand' || this.space || this.current.prec < PREC.app) return false
     const name = /[\p{L}_][\p{L}\p{N}_'.]*$/u.exec(this.text)?.[0]
-    return name ? this.names.get(name) !== 'value' : /[)}⟩]$/.test(this.text)
+    return name ? kindOf(this.names, name) !== 'value' : /[)}⟩]$/.test(this.text)
   }
 
   /** `|` or `‖`, which may open or close. */
