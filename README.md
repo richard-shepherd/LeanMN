@@ -33,6 +33,7 @@ in the gutter work as in VS Code, as do Go to Definition, Find and Replace, Rena
 - After `use`, each thing it's given is math of its own, as in `use x + 1, 2 * x`, and a comma ends it. Names, numbers, `f x`, `fun` and proofs stay as Lean. A capital, or an `h`, is typed as text, unless it's a variable.
   The value after `set x := ` or `let x := ` is the same.
 - In `⟨…⟩`, each thing is drawn by the same rule, as in `exact ⟨(a + b) / 2, h1, h2⟩`. As most are proofs, only a digit, a `-` or a number variable opens a math field. Other math is drawn once it's typed.
+  Before a minus sign, press Tab after `\<`, as `\<-` is Lean's ←.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
   `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it. Lean that can't be drawn, such as `if x = 1 then …`, does that by itself, and stays as you typed it.

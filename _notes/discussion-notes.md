@@ -8,13 +8,13 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 67 (2027-01-01).** From his screenshot: math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't tried it yet.
+- **Last session: 67 (2027-01-01).** From his screenshot: math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't said whether he's tried it. The session is finished, with nothing half done.
   Session 66: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). Then `\pi y` is a product (under Typing). He hasn't said whether he's tried these.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
   Sessions 58 to 64 are in git, and what was decided in them is below. He's tried 60 to 64, and said they look good, but hasn't said whether he's tried two parts of 63: `\u x\-1` turning into plain Lean, and MN's list having Lean's abbreviations. Nor has he said how 58's notation and 59's integrals are in use.
   On speed (session 62), he said hover on math "feels much better", and of typing in text "First impressions are good". Slow moments are noted in LeanMN's output.
   No feedback is waiting to be dealt with.
-- **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since session 66, all that `use` is given), are shown in
+- **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
   - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
@@ -128,7 +128,7 @@ The keys are in the README. Here are the decisions behind them.
   case of an `induction` (Claude's choice; he was told).
 - **After `use `, and each of its commas, a field opens** (user, session 65), as it can't be known at the `x` that `+1` is coming. Not for a capital, `h`, `⟨` or `_`, unless it's a declared variable. A comma or `;` ends it. `by` there is Lean's, even if `b` and `y` are variables,
   except that `use by` and Enter is b·y (Claude's choice). After `set x := ` and `let x := ` it's the same (user, session 67).
-- **In `⟨…⟩`, only a digit, `-` or a declared number variable opens a field** (user, session 67), as most things there are proofs, and `\` may be for another `⟨`. Other math is drawn once it's typed. Never in a pattern, as in `obtain ⟨x, hx⟩`.
+- **In `⟨…⟩`, only a digit, `-` or a declared number variable opens a field** (user, session 67), as most things there are proofs, and `\` may be for another `⟨`. Other math is drawn once it's typed. Never in a pattern, as in `obtain ⟨x, hx⟩`. For `⟨-x, …⟩`, Tab is needed after `\<`, as `\<-` is Lean's ← (told).
 - **`\` opens MN where a statement goes** (user, session 63: `(h : \ex` should be math, `{a : \Q}` shouldn't): in goals, after `have h : `, `by_cases`, `if`, `show` and so on, and in
   `(h : ` if the name starts with `h`, `H` or `ih`: he thinks he always starts hypotheses with `h`, and is happy with exceptions, as long as they're rare and safe. To Lean, `(n : ℕ)` and `(h : n > 2)` are the same, so there's only the name to go by. In `(pos : \ex` it's text until the
   symbol turns out to be ∀, ∃ or ¬, which opens MN with it. It's text in `{x : `, the arguments of a `def`, and tactics. So `\int` is ∫ where a statement goes, and ℤ where a type does.

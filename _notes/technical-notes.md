@@ -452,8 +452,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   statement (or its type is `Prop`), and values: what `use` is given, what's in `⟨…⟩`, and what's after `set x :=` (not statements, so `npm run survey` leaves them out of its count). Typing after `h : ` opens math in all of these but `let` (usually a type). Where a
   name could come first (`by_cases |`, `suffices |`, `if |`), and in a `Prop` definition's body, only a digit, `(`, `-`, `|`, `\`, `∀`, `∃`, `¬`
   or a number variable's letter opens it; other math is drawn once it's typed.
-- **`npm run survey:places`** counts `=`, `≤`, `∀` etc. outside the places scanned. After session 32, inside: the book
-  94.7%, Mathlib 93.3%. Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
+- **`npm run survey:places`** counts `=`, `≤`, `∀` etc. outside the places scanned. After session 67, inside: the book
+  94.8%, Mathlib 94.2% (94.7% and 93.3% after session 32). Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
   the same Lean (results in `_notes/survey/run*.json`). After run 10 (session 59), 72.6% of Mathlib's statements are
@@ -550,6 +550,7 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
 - **When more math opens fields, Lean that MN can't draw goes through them too.** `⌊b⌋₊.primesLE` and `a /ℚ n` were taken for products, and `suffices ‖∑' n : ℕ` got a `:=`. `npm run survey:typing` found all three, with `--seed 1` to `3`: compare with the last commit.
   After `use` (session 65), it was `by simp`, taken for b·y·simp (`startsProof` in `rawLean.ts`), and the `++` of lists. If a change adds places, the seed picks other lines, so type the lines that differ on the last commit too: a `git worktree` outside the repo, with a junction to
   `node_modules` (delete the junction before removing the worktree). `--only 'use '` picks the lines with that in them.
+  After `⟨…⟩`, `set` and `let` (session 67), 149 lines with them gave nothing new. `Prod.snd''(s)`, typed without a space, is a name ending in `''` to Lean too.
 
 ## Typing survey (session 54)
 - `scripts/typingSurvey.ts` types lines as Lean, then as MN, and compares what's saved, by our own parser with needless brackets left out. "Refused" is
