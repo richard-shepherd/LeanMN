@@ -791,6 +791,82 @@ test.each(['"', '$', '&', '?', '@', ';', '~'])('deleting a slip, %s, that turned
   await fileIs(`${proof}have g : a ^ 2 ≤\n`)
 })
 
+/** Opens `a = b` with the cursor in a new line after it, as Shift+Enter leaves it. */
+async function startSecondLine() {
+  await openAgain('example (a b c d : ℕ) :\n    ')
+  await type('a=b')
+  await press('Shift+Enter')
+}
+const fieldHolds = (latex: string) => vi.waitFor(async () => expect(await page.locator('math-field').evaluate((f) => (f as unknown as { value: string }).value, null, { timeout: 500 })).toBe(latex), 5000)
+const backspace = async (times: number) => {
+  for (let i = 0; i < times; i++) {
+    await press('Backspace')
+    await pause(30)
+  }
+}
+
+test.each(['nd', 'adn', 'zz'])('a misspelt name, \\%s, stays in the field, and one Backspace deletes it', { timeout: 30_000 }, async (name) => {
+  await startSecondLine()
+  await type(`\\${name} `)
+  await page.locator('.unsaved-note').waitFor({ timeout: 3000 })
+  expect(await page.locator('.math').count()).toBe(1)
+  await backspace(1)
+  await type('\\and c=d')
+  await fileIs('example (a b c d : ℕ) :\n    a = b\n    ∧ c = d\n')
+})
+
+test('deleting a slip on a later line opens its field again, whatever was typed after it', { timeout: 90_000 }, async () => {
+  const saved = 'example (a b c d : ℕ) :\n    a = b\n    ∧ c = d\n'
+  // More after it, with a space; a space before it; symbols that aren't drawn; and Enter, whose line has to be deleted too.
+  for (const [before, slip, count] of [['\\and c=', '~ + 1', 5], ['\\and c= ', '"', 1], ['\\and c= ', '\\otimes ', 2], ['\\and c= ', '\\l ', 2], ['\\and c=', '"\n', 4]] as const) {
+    await startSecondLine()
+    await type(before)
+    await type(slip)
+    expect(await fieldCount()).toBe(0)
+    await backspace(count)
+    await page.waitForSelector('math-field', { timeout: 3000 })
+    await type('d')
+    await fileIs(saved)
+  }
+})
+
+test('deleting a slip that started a new line leaves its empty field open', { timeout: 60_000 }, async () => {
+  for (const [slip, count] of [['"', 1], ['\\l ', 2], ['\\ot c', 3]] as const) {
+    await startSecondLine()
+    await type(slip)
+    expect(await fieldCount()).toBe(0)
+    await backspace(count)
+    await fieldHolds('')
+    // So the next one joins the lines, as it does without the slip.
+    await backspace(1)
+    await type('+1')
+    await fileIs('example (a b c d : ℕ) :\n    a = b + 1\n')
+  }
+  // Undo does the same.
+  await startSecondLine()
+  await type('"')
+  await press('Control+z')
+  await fieldHolds('')
+})
+
+test('math can be started again once Lean that a slip started is all deleted', { timeout: 30_000 }, async () => {
+  await openAgain('example (a b c d : ℕ) :\n    ')
+  await type('\\ot ')
+  await backspace(2)
+  expect(await fieldCount()).toBe(0)
+  await type('\\ex x, x=a')
+  await fileIs('example (a b c d : ℕ) :\n    ∃ x, x = a\n')
+})
+
+test('deleting in Lean after Ctrl+L carries on to a space, and past it', { timeout: 30_000 }, async () => {
+  await startSecondLine()
+  await type('\\and c=d')
+  await press('Control+l')
+  await backspace(5)
+  await type('d=c')
+  await fileIs('example (a b c d : ℕ) :\n    a = b\n    ∧ d=c\n')
+})
+
 test('math that a slip turned into Lean is saved as math is, once it is drawn, but not after Ctrl+L', { timeout: 40_000 }, async () => {
   const proof = 'example {a b : ℝ} : a = b := by\n  '
   for (const [before, after, saved] of [

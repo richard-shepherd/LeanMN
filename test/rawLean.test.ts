@@ -21,7 +21,7 @@ test.each([
   // The field's own.
   ['x ', 'l', 'e', 'field'], ['x ', 'alpha', ' ', 'field'],
   // Lean's, for what a field can hold, and can't.
-  ['x ', 'r', ' ', { latex: '\\implies', symbol: '→' }], ['x', 'otime', 's', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '_1', ' ', { latex: '_{1}', symbol: '₁' }], ['→', '_1', ' ', 'lean'],
+  ['x ', 'r', ' ', { latex: '\\implies', symbol: '→' }], ['x', 'otime', 's', 'wait'], ['x', 'otimes', ' ', 'lean'], ['x', 'ot', ' ', 'lean'], ['x', '-', '1', 'wait'], ['x', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '-1', '^', 'lean'], ['f x', '-1', ' ', 'lean'], ['f(x)', '-1', ' ', 'lean'], ['(x + 1)', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['x', '_1', ' ', { latex: '_{1}', symbol: '₁' }], ['→', '_1', ' ', 'lean'],
   ['x : ℕ', 'infty', ')', 'lean'],
   ['↑x', '-1', ' ', 'lean'], ['a * ↑ x', '-1', ' ', 'lean'], ['↑(a + (b))', '-1', ' ', 'lean'], ['↑⌊x⌋₊', '-1', ' ', 'lean'], ['⇑f', '-1', ' ', 'lean'],
   ['↑x * y', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }], ['↑(a) * (b)', '-1', ' ', { latex: '^{-1}', symbol: '⁻¹' }],
@@ -36,6 +36,8 @@ test.each([
   ['s ', 'subset', ' ', 'field'], ['s ', 'ssubset', ' ', 'field'],
   // Nobody's.
   ['x ', 'qqq', ' ', 'field'],
+  // Slips for `\and`, which could start a name, or follow Lean's `\n`.
+  ['x ', 'n', 'd', 'field'], ['x ', 'nd', ' ', 'field'], ['x ', 'a', 'd', 'wait'], ['x ', 'ad', 'n', 'field'], ['x ', 'adn', ' ', 'field'],
 ])('commandKey: %s, \\%s then %s', (before, name, key, expected) => expect(commandKey(before, name, key)).toEqual(expected))
 
 test.each([

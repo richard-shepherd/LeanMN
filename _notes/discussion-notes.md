@@ -8,7 +8,7 @@ rather than adding to it. This is the only one of these read every session, so t
 - `typing-checks.md`: checks for typing by hand. `survey/`: the results of `npm run survey` on all of Mathlib.
 
 ## Where we are
-- **Last session: 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). Built and tested on the test page; he hasn't tried it yet.
+- **Last session: 69 (2027-01-01).** Math can be typed over several lines, which he raised with 2.5.8 of the book (under Typing, "Several lines"). He's tried it in VS Code: "it looks good". Then he found it harder than expected to get back to MN after a slip, such as `\nd ` after Shift+Enter. Fixed (under Typing, "Back from raw Lean" and "A misspelt name"); he hasn't tried the fixes yet.
   Session 68: step 4 of validating on Mathlib: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`). Our grouping agrees with Lean's for 270,000 expressions. It found
   faults in symbols and typing, now fixed: `α ≤i β` and `dsimp% x` were drawn as ordinary operators, `SL(2, ℤ)` and `ℕ∞` got a space when their line was edited, `G →* H` and `- -a` were saved wrongly when typed, `|a - b| / 2` couldn't be typed, and after `a_1` a `-`, `:` or comma was drawn in the subscript. He hasn't tested these yet (told Claude so at the end of the session). Nothing is half done.
   Session 67: from his screenshot, math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't said whether he's tried it.
@@ -19,7 +19,8 @@ rather than adding to it. This is the only one of these read every session, so t
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - How typing on several lines feels (session 69): whether Enter after `∧` or a comma going to a new line is ever unwanted, and whether the new line should be lined up with the math, as it is, or only indented.
+  - Whether getting back after a slip is now easy enough (session 69).
+  - How typing on several lines feels in longer use (session 69; he says it looks good): whether Enter after `∧` or a comma going to a new line is ever unwanted, and whether the new line should be lined up with the math, as it is, or only indented.
   - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or get a space or a `*` as now (asked, session 68; not answered). Claude suggested joining `s(` and `C(`, but not `V(`, as V could be a variable.
   - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
   - How session 66's changes look and type in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
@@ -45,7 +46,7 @@ rather than adding to it. This is the only one of these read every session, so t
 A VS Code extension (`vscode/`) with a custom editor, **LeanMN** (`leanMN.editor`), offered for `*.lean` but not the
 default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The README describes it for users.
 - The whole file, with math drawn in place and typed as MN, VS Code's and Lean's usual features, and the infoview, with goals in MN and a **MN / Lean** switch.
-- **Tests:** 1,751 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
+- **Tests:** 1,765 unit and browser tests on a minimal test page (`npm test`), 42 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 14 with real Lean (`npm run test:lean`), and our conversions against
   Lean's parser, on random math (`npm run test:syntax`) and on all that's drawn in Mathlib (`npm run survey:lean`).
 
@@ -119,6 +120,9 @@ The keys are in the README. Here are the decisions behind them.
 - **Back from raw Lean** (user, session 61): once a key that turned the field into Lean is deleted, or undone, the field opens again as it was, with its own undo. If he carries on in Lean and it ends up drawn, it's respelled and
   spaced as MN would be (`≤`, `a ^ 2`), but keeps its brackets, `=>`, and any `<=` that was there before. That's until the cursor leaves it, and never after Ctrl+L. Advised against, and agreed: ignoring keys such as `"`, and going back
   to MN whenever the text could be drawn.
+  It works on any line of the math, whatever was typed after the slip, even Enter, as long as nothing else in the file has changed. An empty new line, as after Shift+Enter, gets its empty field back (session 69).
+- **A misspelt name** (session 69): `\nd ` or `\adn ` stays in the field, marked as not saved, and one Backspace deletes it. Before, a name turned the math into Lean as soon as it couldn't be one that MN can draw. Now it's only
+  once it's finished, as `\ot ` is for ⊗.
 - **MN by default:** typing where math belongs (calc steps, `(h : `, goals, `have h : `, after `show` and `change`, after
   `h : ` in `by_cases`, `obtain`, `suffices` and so on, the next line of an unfinished expression) opens a math field. After `(h : `, a capital
   or ℝ stays as text. `|` opens one too (user, session 46), but not on the line after a calc step, where it's more likely the next

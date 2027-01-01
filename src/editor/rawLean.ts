@@ -116,7 +116,8 @@ export function commandKey(before: string, name: string, key: string): 'field' |
     const next = name + key
     if (/^[a-zA-Z]+$/.test(next) && fieldNames.some((n) => n.startsWith(next))) return 'field'
     const possible = abbreviations.filter(([a]) => a.startsWith(next))
-    if (possible.length > 0) return possible.some(([, symbol]) => latexFor(symbol, before) !== undefined) ? 'wait' : 'lean'
+    // A name of letters may yet be a slip, such as `\adn`, so it's only Lean once it's finished.
+    if (possible.length > 0) return /^[a-zA-Z]+$/.test(next) || possible.some(([, symbol]) => latexFor(symbol, before) !== undefined) ? 'wait' : 'lean'
   }
   // Mathlib's `ℕ∞` is a name.
   if (fieldSymbol(name) === '∞' && before.endsWith('ℕ')) return 'lean'
@@ -131,6 +132,8 @@ export function commandKey(before: string, name: string, key: string): 'field' |
     // Only the start of one, such as `\fo`. Not before a letter, which makes it another name, maybe one of MathLive's.
     const short = /^[a-zA-Z]$/.test(key) ? undefined : symbolStarting(name)
     const latex = short && latexFor(short, before)
+    // The text finishes it as VS Code does, as `\ot` for ⊗.
+    if (short !== undefined && !latex && !fieldNames.some((n) => n.startsWith(name))) return 'lean'
     return latex ? { latex, symbol: short } : 'field'
   }
   const latex = latexFor(symbol, before)

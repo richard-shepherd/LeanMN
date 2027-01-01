@@ -3,9 +3,12 @@ import { AbbreviationProvider } from '@leanprover/unicode-input'
 
 const provider = new AbbreviationProvider({ abbreviationCharacter: '\\', customTranslations: {}, eagerReplacementEnabled: true })
 const symbols = provider.getSymbolsByAbbreviation()
-/** Each abbreviation's symbol, by its name without the backslash. */
+/**
+ * Each abbreviation's symbol, by its name without the backslash. Lean's `\n` isn't one, as it gives `\n` itself, for strings. In math,
+ * it would make a slip such as `\nd` look like a symbol that isn't drawn.
+ */
 export const abbreviationSymbols: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(symbols).map(([name, symbol]) => [name, symbol.replace('$CURSOR', '')]),
+  Object.entries(symbols).filter(([name, symbol]) => symbol !== `\\${name}`).map(([name, symbol]) => [name, symbol.replace('$CURSOR', '')]),
 )
 const isWord = (name: string) => /^[a-zA-Z]+$/.test(name)
 /** Shortest first, as the most used have short names, and words before the likes of `\l=` for ⇐. */
