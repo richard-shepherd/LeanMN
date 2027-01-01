@@ -66,3 +66,9 @@ The review (sessions 41 to 48) is finished. Its findings and plan are in git: `g
 - Whether warnings, errors or ✓✓ marks still show on the wrong line, after session 38's fix. Ask for the text around it.
 - Whether the infoview always ends on the goal at the cursor.
 - Whether changing session 51's keys works for him (F12, Alt+←/→, F3, Shift+F3, the infoview's). Tested, but he hasn't said.
+- Whether to make the first in the text's list always what a space gives too: it isn't for 27 rare starts, such as `\bi` and `\(` (told, not asked for).
+- How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
+- How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
+- How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
+- **Goals in MN in the infoview**: which goals left as Lean's text he'd want
+  drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.

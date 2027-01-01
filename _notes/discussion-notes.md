@@ -9,7 +9,7 @@ rather than adding to it. This is the only one of these read every session, so t
 
 ## Where we are
 - **Last session: 68 (2027-01-01).** Step 4 of validating on Mathlib: Lean's own parser now judges what we draw, save and type, in real files (`npm run survey:lean`, and `npm run survey:typing`). Our grouping agrees with Lean's for 270,000 expressions. It found
-  faults in symbols and typing, now fixed: `α ≤i β` and `dsimp% x` were drawn as ordinary operators, `SL(2, ℤ)` and `ℕ∞` got a space when their line was edited, `G →* H` and `- -a` were saved wrongly when typed, `|a - b| / 2` couldn't be typed, and after `a_1` a `-`, `:` or comma was drawn in the subscript. He left Claude to it, so hasn't tried these.
+  faults in symbols and typing, now fixed: `α ≤i β` and `dsimp% x` were drawn as ordinary operators, `SL(2, ℤ)` and `ℕ∞` got a space when their line was edited, `G →* H` and `- -a` were saved wrongly when typed, `|a - b| / 2` couldn't be typed, and after `a_1` a `-`, `:` or comma was drawn in the subscript. He hasn't tested these yet (told Claude so at the end of the session). Nothing is half done.
   Session 67: from his screenshot, math in `⟨…⟩` and after `set x := ` and `let x := ` is drawn and typed as MN, and so are those variables' values in the infoview (under Drawing and Typing). He hasn't said whether he's tried it.
   Session 66: numbers and names in math keep their colours next to a minus sign, a bracket or a comma, as in `use -6, -5`, where they were black. Then every number given to `use` has the math's font, so the 5 of `use 6, 5` matches the 6 (his request). Then `\pi y` is a product (under Typing). He hasn't said whether he's tried these.
   Session 65: math after `use` is drawn and typed as MN (under Drawing and Typing). He's tried it in VS Code: "it looks good".
@@ -19,29 +19,23 @@ rather than adding to it. This is the only one of these read every session, so t
 - **On trial since session 53:** variables in the text around the math, and numbers given as arguments (since sessions 66 and 67, all those by themselves after `use`, in `⟨…⟩` or after `set x :=`), are shown in
   the math's font (`exact eq_or_ne x 1`). He said "looks good", and he'll live with it for a while.
 - **Awaiting from him:**
-  - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or products and arguments as now (asked, session 68).
+  - Whether `s(a, b)`, `V(G)` and `C(X, Y)`, newly typed, should be names with brackets, as `SL(2, ℤ)` is, or get a space or a `*` as now (asked, session 68; not answered). Claude suggested joining `s(` and `C(`, but not `V(`, as V could be a variable.
   - How session 67's changes look and type, above all whether a field opening in `⟨p, hp⟩` gets in the way.
   - How session 66's changes look and type in VS Code. He's been told, and hasn't said whether he minds, that the minus sign of −6 stays dark, as in −x and m² − n².
   - How `\` opening MN feels in longer use (he'll say if he sees anything), whether going by the `h` of a name is right, and whether MN ever opens where he doesn't want it.
   - Whether it bothers him that ℚ is still in the math's font while its math is being edited, with no space after `∃`, and changes when the field is left (told, session 64).
   - How MN's list feels with Lean's abbreviations and order, such as σ before ∑ for `\s`.
-  - Whether to make the first in the text's list always what a space gives too: it isn't for 27 rare starts, such as `\bi` and `\(` (told, not asked for).
   - Only if it comes up in longer use: whether the new box for math gets in the way, as it's over the next lines, and Lean's info can be long. It could be made shorter.
   - How integrals look and type, and Claude's choices for them (under Drawing and Typing). In the infoview, Lean always gives the variable's type, so a goal has d(x : ℝ) where the file has dx: would he rather have dx there too?
     Checked against how Lean prints them, but not looked at in a real infoview.
   - How session 58's notation looks and types in use (`∑'`, `•`, `↑`, `⇑`, `∠`, `⌊x⌋`, `f '' s` and others).
   - How it feels when a field turns into raw Lean as he types (`if x = 1 …`): helpful, or jarring? A slip that did it was a nuisance, which session 61 dealt with.
-  - How typing math feels since session 54: a space leaves the fraction as well as the exponent, and since session 55 the space that ends `\a` counts too (`f \a \b`).
-  - How x ↦ x² for `fun x ↦ x ^ 2`, and x^{-1} for `x⁻¹`, look and type (Claude's choices, session 56; under Drawing).
   - Any problems with the math's font in the text: hypotheses in italics, variables left as code, or `sq_nonneg (x - 1)`, where the `x` is in the math's
     font and the `- 1` isn't. If that bothers him, the next step is in `extension-plan.md`. To undo it all, revert `e0b638f`.
-  - How keeping typed brackets feels in use: `(x+1)/2` typed as in Lean is saved as `((x + 1)) / 2`.
-  - Older questions, at the end of `parked.md`: how things built up to session 46 look and feel, and what he'd want.
-  - **Goals in MN in the infoview**: which goals left as Lean's text he'd want
-    drawn (`Even n`?), and whether highlighting the whole of a changed expression is all right.
+  - Older questions, at the end of `parked.md`: how things built up to session 58 look and feel, and what he'd want.
   - In longer use, whether a field opening even for `use 7` or `use x` gets in the way (session 65).
   - Whether he wants any of these, which he's been told about but hasn't answered: `exists x + 1` like `use`; and `a^(t+2)*b` leaving the exponent at the `)` (`extension-plan.md`, "Known, and rare").
-- **Next:** nothing is agreed. His notes from the book (*The Mechanics of Proof*) decide what's built, so ask for them: asked in session 68, and he gave none. Otherwise, what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
+- **Next:** he's carrying on with the book (*The Mechanics of Proof*), and will give feedback as it comes up (his plan, end of session 68). That decides what's built, so start by asking what he's found. Nothing else is agreed. Suggestions if there's nothing: what the judge still lists (`extension-plan.md`, "Known, and rare"), or a sample of Lean from the wild.
 - **Sessions:** he'd like fewer, with related steps combined and less for him to do in between. Say when something is better separate.
 - **New keys** go the same way as Ctrl+M, as remappable VS Code bindings. Not Ctrl+K Ctrl+M: that's VS Code's Maximize,
   which he uses.

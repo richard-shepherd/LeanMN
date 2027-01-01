@@ -466,8 +466,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   94.8%, Mathlib 94.2% (94.7% and 93.3% after session 32). Left out on purpose: structure fields (`where`), inside `fun x ↦ …` and terms, `[∀ i, …]` in
   headers, sets as a `def`'s body, and the book's `#push_neg` and `#truth_table`.
 - **`npm run survey`** counts notation: what Mathlib's statements stop on first, and whether drawn lines convert back to
-  the same Lean (results in `_notes/survey/run*.json`). After run 10 (session 59), 72.6% of Mathlib's statements are
-  drawn, and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
+  the same Lean (results in `_notes/survey/run*.json`). After run 10 (session 59), 72.6% of Mathlib's statements were
+  drawn (72.5% since session 68, as some drawn wrongly are now text), and all of the fixtures' (the whole book: 92.3%). A statement stays plain if it has any notation the parser lacks.
 - **The survey finds what's missing, not the tests,** which only check that what's drawn is right. It once counted by our own tokens, so everything stopping at a `'` was one entry, and `∑'` was hidden behind `f '' s`
   (the user found it, session 58). It now goes by the whole Lean symbol (`wholeSymbol` in `surveyParts.ts`), with two examples each, and lists what's plain in **famous theorems** (Mathlib's `docs/100.yaml` and `1000.yaml`):
   77.6% of 416 statements drawn after run 10 (66.7% before `•`, `∠` and so on), with `[` first, then `∀ᵐ`. Statements such as `Even n` aren't counted at all.
@@ -569,6 +569,8 @@ feature name, or read the one section (`grep -n '^## ' _notes/technical-notes.md
   "Only Lean sees it" marks what ours would have let through. `--wide` types 2,000 lines, from the corpora too, with a new seed each time. "Refused" is
   notation the page says it can't save, so not a fault. `--seed` picks other lines, and `--delay` puts time between keys, but nothing it found
   depended on speed.
+- **To compare with** (end of session 68). Seed 1: as Lean all 240 the same, as math 5 different. `--wide --seed 810907`: as Lean 3 different and 1 refused, as math 25 and 1. `npm run survey:lean`: 45 read and 15 saved differently, all known.
+  After a change to typing, repeat the same seed: it showed that the first fix for subscripts lost part of 6 lines, which the tests and the 240 lines hadn't.
 - **Run at most two at once.** One takes 30 to 60 s, but four together took 146 s each. To compare with the last commit, run it in a copy (`git archive HEAD`, with a junction to `node_modules`), with the same seed.
 - **What it finds may be its own mistake:** `5⁻¹¹` was, as it typed the ¹ again once `\-1` had turned the field into Lean. Type the line by hand before looking for a fault in the editor.
 - `--only ∫` keeps to lines with that symbol. As MN, integrals are typed as in a textbook if all of an expression's can be, and `⁻¹` as `\-1`.
